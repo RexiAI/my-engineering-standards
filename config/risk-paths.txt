@@ -1,0 +1,16 @@
+# Risk-path patterns for the spec pipeline (spec 046).
+#
+# Language-agnostic file-name shapes, not one language's directory convention.
+# A path named in `10-tasks.md` or listed by `git diff --name-only <base>...HEAD`
+# that matches any pattern sets `risk=high`: extra deterministic gates and human
+# review, never more agents.
+#
+# One pattern per line; `#` starts a comment. Bash case-pattern matching is
+# used, so `*` spans path separators and `**/` matches any leading directories.
+**/auth*
+**/*Auth*
+**/payments*
+**/*Payment*
+**/migrations/**
+**/*Migration*
+**/pii*
