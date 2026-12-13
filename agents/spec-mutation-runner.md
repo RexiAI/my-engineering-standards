@@ -1,5 +1,9 @@
 ---
+name: spec-mutation-runner
 description: Runs mutation testing per the project's conformance tier and writes tests that kill surviving mutants. Stage 5a of the spec pipeline — see docs/SPEC_PIPELINE.md. Requires the Verifier's PASS before running. Writes 30-report.md; does not commit, push, or open PRs.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:

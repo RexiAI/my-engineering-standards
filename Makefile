@@ -1,7 +1,7 @@
-.PHONY: help validate validate-docs validate-refs validate-all lint format stats test test-scripts test-shell test-java test-go test-js mutation property-tests ci-fast ci ci-full judgment-up judgment-down judgment-status install-media uninstall-media smoke-media install-voice uninstall-voice smoke-voice eval-sandbox
+.PHONY: help validate validate-docs validate-refs validate-skills validate-antigravity validate-all lint format stats test test-scripts test-shell test-java test-go test-js mutation property-tests ci-fast ci ci-full judgment-up judgment-down judgment-status install-media uninstall-media smoke-media install-voice uninstall-voice smoke-voice eval-sandbox
 
 DOCS := AGENTS.md README.md \
-  docs/AGENTS_AND_SKILLS.md \
+  docs/AGENTS_AND_SKILLS.md docs/ANTIGRAVITY.md \
   docs/ARCHITECTURE.md docs/CI_CD.md docs/CODING_CONVENTIONS.md \
   docs/CONFORMANCE_TIERS.md \
   docs/CONTRACT_TESTING.md docs/DATA_STORAGE_DECISIONS.md \
@@ -82,7 +82,10 @@ validate-refs:
 validate-skills:
 	@./scripts/check-skills.sh
 
-validate-all: validate validate-docs validate-refs validate-skills
+validate-antigravity:
+	@./scripts/check-antigravity.sh
+
+validate-all: validate validate-docs validate-refs validate-skills validate-antigravity
 	@echo "All validations passed."
 
 lint:

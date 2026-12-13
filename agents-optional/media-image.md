@@ -1,5 +1,9 @@
 ---
+name: media-image
 description: Generates and edits images through a user-configured media backend. Use for text-to-image, image edit, and multi-image merge.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: all
 permission:
   read:

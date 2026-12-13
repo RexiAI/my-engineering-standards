@@ -1,5 +1,9 @@
 ---
+name: spec-pipeline
 description: Orchestrates the spec pipeline (Specifier, Coder, Refactorer, Verifier, Architect). Invoked by /spec and /build, not directly.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: primary
 permission:
   edit:

@@ -27,6 +27,7 @@
 #                 session-scripts   session hygiene scripts (chmod +x)
 #                 git-hook          .githooks/pre-commit (chmod +x + hooksPath)
 #                 opencode-wiring   .opencode/{agents,commands,skills} symlink or copy
+#                 antigravity-wiring .agents/{skills.json,hooks.json,agents,skills} symlink or copy
 #                 copy-template     copy every files item (see syntax below)
 #                 merge-tsconfig    merge strict flags into tsconfig*.json
 #                 none              no local write; effect comes from init_ci
@@ -66,6 +67,7 @@ core-session-hygiene|Session hygiene scripts|Core wiring|none|--with-core|yes|se
 core-git-hook|guard-env pre-commit hook|Core wiring|none|--with-core|yes|git-hook|.githooks/pre-commit:templates/githooks-pre-commit||
 agent-spec-pipeline|Spec pipeline agents + commands|Agent pipeline|none|--with-spec-pipeline|yes|opencode-wiring|.opencode/agents .opencode/commands .opencode/skills||
 agent-pr-review|PR review agent|Agent pipeline|ci|--with-pr-review|no|none|{ci}|--with-pr-review|
+agent-antigravity|Antigravity agents, skills + hooks|Agent pipeline|none|--with-antigravity|no|antigravity-wiring|.agents/skills.json .agents/hooks.json .agents/agents .agents/skills||
 stack-java|Java (Maven)|Backend stacks|backend|--stack java|no|copy-template|checkstyle.xml:language-specific/java/checkstyle.xml spotbugs-include.xml:language-specific/java/spotbugs-include.xml pmd-rules.xml:language-specific/java/pmd-rules.xml +.gitignore:templates/.gitignore.java|--backend java|
 stack-go|Go|Backend stacks|backend|--stack go|no|copy-template|.golangci.yml:language-specific/go/golangci.yml Makefile:ci/templates/Makefile.go +.gitignore:templates/.gitignore.go|--backend go|
 stack-node|Node.js backend|Backend stacks|backend|--stack node|no|copy-template,merge-tsconfig|eslint.config.js:language-specific/javascript/eslint.config.js prettier.config.js:language-specific/javascript/prettier.config.js +.gitignore:templates/.gitignore.node|--backend node|

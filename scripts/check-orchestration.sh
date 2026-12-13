@@ -163,19 +163,24 @@ check_agent_refs() {
   done < <(find "$ROOT/commands" "$ROOT/agents" -maxdepth 1 -name '*.md' -type f 2>/dev/null | relative_to_root)
 }
 
+# strip_frontmatter <file> — print everything after the leading YAML --- block.
+strip_frontmatter() {
+  awk 'NR==1 && $0=="---" {fm=1; next} fm && $0=="---" {fm=0; next} !fm' "$1"
+}
+
 # ── 2. Skill references ──────────────────────────────────────────────────────
-# check_skill_refs — every skill cited in agents/ resolves to its SKILL.md.
+# check_skill_refs — every skill cited in agents/ body resolves to its SKILL.md.
 check_skill_refs() {
   local relsrc
   echo "Checking skill references (agents/)..."
   while IFS= read -r relsrc; do
     # 2a. backtick-quoted name on a line mentioning `skill`
     dangling_skill_names "$relsrc" skill skills \
-      < <(grep -P 'skill' "$ROOT/$relsrc" 2>/dev/null \
+      < <(strip_frontmatter "$ROOT/$relsrc" | grep -P 'skill' 2>/dev/null \
           | grep -oP '`[a-z][a-z0-9-]*`' | tr -d '`' | sort -u || true)
-    # 2b. `name: <name>` assignment form (e.g. `name: design-taste-frontend`)
+    # 2b. `name: <name>` assignment form in body (e.g. `name: design-taste-frontend`)
     dangling_skill_names "$relsrc" \
-      < <(grep -oP 'name:\s+\K[a-z][a-z0-9-]*' "$ROOT/$relsrc" 2>/dev/null || true)
+      < <(strip_frontmatter "$ROOT/$relsrc" | grep -oP 'name:\s+\K[a-z][a-z0-9-]*' 2>/dev/null || true)
   done < <(find "$ROOT/agents" -maxdepth 1 -name '*.md' -type f 2>/dev/null | relative_to_root)
 }
 

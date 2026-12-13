@@ -1,5 +1,9 @@
 ---
+name: spec-specifier
 description: Turns an informal spec into numbered tasks and Given/When/Then acceptance scenarios. Stage 1 of the spec pipeline — see docs/SPEC_PIPELINE.md. Invoked via /spec.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   edit:
