@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Run Stage 1 (Specifier) and Stage 1.5 (UX Designer) of the spec pipeline on an informal spec, then stop at the human review gate. Trigger with /spec, "run the specifier", or "formalize informal spec".
+description: Run Stage 1 (Specifier) of the spec pipeline on an informal spec, including the conditional design read, then stop at the human review gate. Trigger with /spec, "run the specifier", or "formalize informal spec".
 license: See repo root
 ---
 
@@ -40,14 +40,11 @@ Read `docs/SPEC_PIPELINE.md` (`§Stages`, `§Artifact layout`, `§Stop-and-Ask d
    - `Role`: `"Stage 1 Specifier"`
    - `Prompt`: Pass the target `specs/NNN-slug/00-informal.md` path and whether autopilot is `on` or `off`.
    Wait for the subagent notification. If it returns `BLOCKED — <question>` (normal mode), relay that single question verbatim and stop.
-5. **Stage 1.5 — Delegate to `spec-ux`**:
-   Call `invoke_subagent` with:
-   - `TypeName`: `"spec-ux"`
-   - `Role`: `"Stage 1.5 UX Designer"`
-   - `Prompt`: Pass `specs/NNN-slug/` and whether autopilot is `on` or `off`.
-   Wait for the subagent notification:
-   - If `spec-ux` reports `BLOCKED — <question>`, relay it verbatim and stop.
-   - If `spec-ux` reports `SKIPPED — ...`, note the skip reason.
+5. **Design read (conditional, inside the specifier)**:
+   The specifier loads `skills/design-read/SKILL.md` and writes
+   `specs/NNN-slug/15-design.md` only when the informal spec names a UI surface;
+   otherwise it records `Design: skipped (no UI surface)` in `10-tasks.md`. There
+   is no separate UX stage or agent.
 6. **Human review gate (or autopilot continuation)**:
    - **Normal mode**: Print the clickable paths to `specs/NNN-slug/10-tasks.md`, `specs/NNN-slug/20-acceptance/`, and `specs/NNN-slug/15-design.md` (if created), plus any open questions raised by `spec-specifier`. **Stop here** — never proceed to Stage 2 (`/build`) without human approval.
    - **Autopilot mode**: Do not pause for human review; immediately execute the `build` skill procedure for `NNN-slug` with autopilot enabled.
@@ -55,7 +52,7 @@ Read `docs/SPEC_PIPELINE.md` (`§Stages`, `§Artifact layout`, `§Stop-and-Ask d
 ## What it is not
 
 - Not an implementation command: never edit application source code, tests, or git branches during `/spec` (outside autopilot continuation).
-- Not an improvised planner: every artifact must follow `docs/spec-pipeline/specifier.md` and `docs/spec-pipeline/ux.md`.
+- Not an improvised planner: every artifact must follow `docs/spec-pipeline/specifier.md` and `skills/design-read/SKILL.md`.
 
 ## Validation
 

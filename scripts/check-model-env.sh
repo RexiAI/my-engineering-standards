@@ -63,9 +63,12 @@ validate_model_wiring() {
     # $schema stripped first so its URL slash cannot false-positive.
     local scan
     scan="$(sed -E 's/"[[:space:]]*\$schema[[:space:]]*"[[:space:]]*:[[:space:]]*"[^"]*"[[:space:]]*[,]?//' "$file")"
+    # A `{file:...}` prompt reference is not a model id; strip it before the
+    # provider/model-token scan so the known non-model key cannot false-positive.
+    scan="$(sed -E 's/"prompt"[[:space:]]*:[[:space:]]*"\{file:[^}]*\}"/"prompt":"reference"/g' <<< "$scan")"
     scan="$(sed -E '/^[[:space:]]*"provider"[[:space:]]*:/,$d' <<< "$scan")"
     local literal_line
-    literal_line="$(printf '%s\n' "$scan" | grep -nE '[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' | head -1 || true)"
+    literal_line="$(printf '%s\n' "$scan" | grep -nE '"model"[[:space:]]*:[[:space:]]*"[^"]*[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' | head -1 || true)"
     if [ -n "$literal_line" ]; then
       fail "$label: literal provider/model id found (line $literal_line) — every agent.*.model must be an {env:SPEC_*_MODEL} reference"
     fi

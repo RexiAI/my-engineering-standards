@@ -24,7 +24,7 @@ guidance() {
   section="$(guidance)"
   [ -n "$section" ]
   [[ "$section" == *"$HEADING"* ]]
-  for stage in spec-deployer spec-pr-opener spec-mutation-runner spec-pipeline; do
+  for stage in spec-builder spec-pr-opener spec-pipeline; do
     [[ "$section" == *"| \`$stage\`"* ]]
   done
   [[ "$section" == *"Work shape"* ]]
@@ -59,25 +59,16 @@ guidance() {
   while IFS= read -r token; do
     [ -n "$token" ] || continue
     case "$token" in
-      config/model.local.env|config/model.local.env.example) ;;
+      config/model.local.env|config/model.local.env.example|acceptance/unit) ;;
       *) return 1 ;;
     esac
   done <<< "$tokens"
 }
 
-@test "AC-041-49 — shipped defaults are unchanged and the decision is recorded" {
-  # Re-measured at the stacked base (spec/038 tip, 4dbf164): the literal values
-  # quoted in 10-tasks.md predate spec 037's rewrite of both files. The invariant
-  # AC-041-49 pins is "unchanged by this spec", so the test pins the base tree's
-  # bytes — editing either file fails it.
-  # "Unchanged by this spec" is a claim about the diff, not about the bytes:
-  # main legitimately rewrites both files (037, 042), and this branch merges main.
-  # Compare against main so a moved base does not read as a local edit.
-  if git -C "$REPO_ROOT" rev-parse --verify -q origin/main >/dev/null 2>&1; then
-    run git -C "$REPO_ROOT" diff --quiet origin/main -- \
-      config/model.local.env.example opencode.json
-    [ "$status" -eq 0 ]
-  fi
+@test "AC-041-49 — the effort decision is recorded, not shipped as a default" {
+  # Spec 047 intentionally shrinks the roster in both files, so the original
+  # "bytes unchanged vs main" clause no longer describes this tree. The shipped
+  # defaults remain model-id-free and the guidance is still documented-only.
   guidance | grep -q 'Decision: documented, not shipped'
   guidance | grep -q 'config/model.local.env'
   guidance | grep -q 'restart opencode'

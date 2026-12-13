@@ -45,9 +45,9 @@ fixture_agent() {
   } > "$root/agents/$name"
 }
 
-@test "AC-041-01 — coder points at the seven named sections, not §Formatting" {
+@test "AC-041-01 — the builder stage doc points at the seven named sections, not §Formatting" {
   local line anchors
-  line="$(grep -m1 'docs/CODING_CONVENTIONS\.md' "$REPO_ROOT/agents/spec-coder.md")"
+  line="$(grep -m1 'docs/CODING_CONVENTIONS\.md' "$REPO_ROOT/docs/spec-pipeline/builder.md")"
   for anchors in '§Naming' '§File Organization' '§Design Principles' \
                  '§Error Handling Philosophy' '§Logging' '§Exception Handling' \
                  '§Imports Ordering'; do
@@ -56,11 +56,12 @@ fixture_agent() {
   [[ "$line" != *'§Formatting'* ]]
 }
 
-@test "AC-041-02 — refactorer points at §Design Principles only" {
-  local line
-  line="$(grep -m1 'docs/CODING_CONVENTIONS\.md' "$REPO_ROOT/agents/spec-refactorer.md")"
-  [[ "$line" == *'docs/CODING_CONVENTIONS.md §Design Principles'* ]]
-  [ "$(grep -o '§' <<< "$line" | wc -l | tr -d ' ')" -eq 1 ]
+@test "AC-041-02 — the builder stage doc keeps the complexity rules at §Design Principles" {
+  local doc
+  doc="$REPO_ROOT/docs/spec-pipeline/builder.md"
+  grep -qF 'docs/CODING_CONVENTIONS.md §Design Principles' "$doc"
+  grep -qF 'Cyclomatic complexity' "$doc"
+  grep -qF 'at or below 6' "$doc"
 }
 
 @test "AC-041-03 — checker passes on the repo tree with one [OK] per scanned file" {

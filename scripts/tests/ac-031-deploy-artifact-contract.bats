@@ -67,8 +67,8 @@ EOF
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-031-17 — 40-deploy.md evidence format is defined in the audit-contract Deploy Verifier row" {
-  run grep -F '| Deploy Verifier | `40-deploy.md` |' "$DOC"
+@test "AC-031-17 — 40-deploy.md evidence format is defined in the audit-contract deploy row" {
+  run grep -F '| Deploy verification | `40-deploy.md` |' "$DOC"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Deploy URL"* ]]
   [[ "$output" == *"build status (pass/fail/skip)"* ]]
@@ -154,4 +154,14 @@ teardown() { teardown_tmpdir; }
   run bash -c "cd '$root' && bash '$GATE' 901-be specs"
   [ "$status" -ne 0 ]
   [[ "$output" == *"empty 40-deploy.md"* ]]
+}
+
+# Spec 047: the evidence producer is the script, not an agent. The artifact
+# fields the contract row names are the fields the script writes.
+@test "AC-031-17b — verify-production-deploy.sh writes the contract fields and never deploys" {
+  local script="$REPO_ROOT/scripts/verify-production-deploy.sh" field
+  for field in "Deploy URL:" "Build status:" "Health check:" "E2E:" "Verdict:" "Reason:"; do
+    grep -qF "$field" "$script" || { echo "script missing field: $field" >&2; return 1; }
+  done
+  ! grep -qE 'vercel deploy|vercel --prod' "$script"
 }

@@ -11,7 +11,7 @@
 #              matrix` section: authoritative declaration, all 12 condition
 #              rows with deterministic actions, the dirty-tree STOP semantics,
 #              and no Confluence reference.
-#   AC-009-02  each of the 9 pipeline agents references the matrix section
+#   AC-009-02  each of the 5 surviving pipeline agents references the matrix section
 #              title and states it is authoritative; no other agent file is
 #              changed.
 #   AC-009-03  no pipeline agent's permission.edit allows editing
@@ -61,13 +61,9 @@ AGENT_DIR="$ROOT/agents"
 AGENT_FILES=(
   spec-pipeline.md
   spec-specifier.md
-  spec-ux.md
-  spec-coder.md
-  spec-refactorer.md
+  spec-builder.md
   spec-verifier.md
-  spec-mutation-runner.md
   spec-pr-opener.md
-  spec-deployer.md
 )
 
 # Forbidden gate-config paths: the gate script itself (incl. the `.standards/`
@@ -329,7 +325,7 @@ for f in "${AGENT_FILES[@]}"; do
   fi
 done
 if [ "$AGENTS_OK" -eq 1 ]; then
-  pass "AC-009-02-01 — all 9 pipeline agents reference the matrix section title"
+  pass "AC-009-02-01 — all 5 surviving pipeline agents reference the matrix section title"
 fi
 
 AUTH_OK=1
@@ -346,9 +342,9 @@ if [ "$AUTH_OK" -eq 1 ]; then
   pass "AC-009-02-02 — every agent reference states the matrix is authoritative for that agent"
 fi
 
-# AC-009-02-03 — no other agent file changed beyond the 8 listed. A deleted
+# AC-009-02-03 — no other agent file changed beyond the 5 listed. A deleted
 # agent (e.g. retiring a capability) is not a change to the pipeline roster:
-# the rule guards against adding or editing agents outside the 9, so only
+# the rule guards against adding or editing agents outside the 5, so only
 # added/modified paths are judged.
 EXTRA_AGENTS=""
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -367,9 +363,9 @@ if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   done < <(git -C "$ROOT" status --porcelain -- agents/ || true)
 fi
 if [ -z "$EXTRA_AGENTS" ]; then
-  pass "AC-009-02-03 — no changed agent file outside the 9 pipeline agents"
+  pass "AC-009-02-03 — no changed agent file outside the 5 pipeline agents"
 else
-  fail "AC-009-02-03 — unexpected changed agent file(s):$EXTRA_AGENTS (only the 9 pipeline agents may change)"
+  fail "AC-009-02-03 — unexpected changed agent file(s):$EXTRA_AGENTS (only the 5 pipeline agents may change)"
 fi
 
 echo ""

@@ -130,3 +130,19 @@ seed_finished_spec() {
   grep -qF '"$SPEC_DIR/30-report.md"' "$REPO_ROOT/scripts/archive-spec.sh"
   grep -qF "git ls-files 'specs/*/30-report.md'" "$REPO_ROOT/scripts/check-specs-archived.sh"
 }
+
+@test "AC-047-28 (ordering) — the deploy verdict gate runs after the 30-report gate" {
+  local repo="$TMPDIR_HELPER/repo"
+  seed_finished_spec "$repo"
+  # finished report but no deploy evidence: refused, folder intact
+  run bash -c "cd '$repo' && bash '$REPO_ROOT/scripts/archive-spec.sh' 902-ev"
+  [ "$status" -eq 1 ]
+  [ -d "$repo/specs/902-ev" ]
+  [[ "$output" == *"40-deploy.md"* ]]
+  # the 30-report gate still wins when the spec is unfinished
+  rm "$repo/specs/902-ev/30-report.md"
+  printf 'Verdict: PASS\n' > "$repo/specs/902-ev/40-deploy.md"
+  run bash -c "cd '$repo' && bash '$REPO_ROOT/scripts/archive-spec.sh' 902-ev"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not finished"* ]]
+}

@@ -63,7 +63,7 @@ run_bootstrap() {
   [ -L "$CHILD/.agents/hooks.json" ]
   [ -L "$CHILD/.agents/agents" ]
   [ -L "$CHILD/.agents/skills" ]
-  [ -f "$CHILD/.agents/agents/spec-coder.md" ]
+  [ -f "$CHILD/.agents/agents/spec-builder.md" ]
   [ -f "$CHILD/.agents/skills/spec/SKILL.md" ]
   [ ! -e "$CHILD/.agents/agents.json" ]
 

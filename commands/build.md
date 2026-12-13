@@ -1,81 +1,70 @@
 ---
-description: Run the Coder, Refactorer, Verifier, and Architect stages of the spec pipeline after a reviewed spec, ending in a draft PR.
+description: Run the build stages of the spec pipeline after a reviewed spec, ending in a draft PR.
 agent: spec-pipeline
 ---
 
-Run stages 2-5 of the spec pipeline (`docs/SPEC_PIPELINE.md`) for: `specs/$ARGUMENTS/`
+# Goal
+Turn one reviewed spec (`specs/$ARGUMENTS/`) into a gated draft PR: a builder
+implements each task, a split-only verifier checks it, scripts record deploy and
+archive evidence, and the PR Opener commits, pushes, and opens the draft.
 
-# Autopilot detection
+# Why
+The dispatcher sequences; it does not reason. Predictable steps run in scripts
+that fail deterministically, so one procedure owns the order.
 
-Before delegating, run `autopilot-trigger.sh $ARGUMENTS` (named in
-`docs/SPEC_PIPELINE.md §Autopilot mode`). When it prints
-`autopilot`, remove the literal token from the arguments and run stages 2-5 in
-autopilot (`docs/SPEC_PIPELINE.md §Autopilot mode`): `spec-coder`,
-`spec-refactorer`, `spec-verifier`, and the stage-5 agents resolve every ask per
-the autopilot disposition and never emit a `BLOCKED` question; they never wait for input.
-When it prints `normal`, behavior is unchanged. Detection is delegated to
-the script; do not re-implement the token match here.
+# Completion criteria
+- `10-tasks.md` and `20-acceptance/` exist and were reviewed before this run.
+- The resolved profile is `single` or `split`; in split the verifier's verdict is
+  PASS before stage 5b.
+- `30-report.md` is green, including the `## Mutation testing` block written by
+  `scripts/run-mutation.sh --evidence`.
+- `40-deploy.md` carries `Verdict: PASS` or `Verdict: SKIP`, and the archive
+  script ran before the PR Opener reported the draft PR URL.
+- A repeated failure stops at the max-3 remediation budget and escalates.
 
-Confirm `specs/$ARGUMENTS/10-tasks.md` and `specs/$ARGUMENTS/20-acceptance/` exist.
-If not, tell the user to run `/spec $ARGUMENTS` first and stop.
+# Gates
 
-# Pipeline mode
+Gate ids and owners, recorded through `scripts/record-gate-run.sh`; the scripts
+own their gates, so this command never re-runs one as a substitute for the
+verifier.
 
-Before delegating, apply the resolved mode. The rules, the resolver's script
-paths, and the classifier's bounds are all in `docs/SPEC_PIPELINE.md §Lite mode`
-— read that section rather than guessing. The resolver reads the spec folder
-and the arguments you were given, prints `lite` or `full`, reports a tier
-refusal on stderr, and appends one entry to
-`specs/$ARGUMENTS/45-decisions.md`. Never choose the mode yourself, and never
-re-implement the trigger match or the classifier: each has exactly one
-implementation.
+- `traceability` — `scripts/check-scenario-traceability.sh`
+- `complexity-and-principles` — `scripts/check-code-principles.sh`
+- `secrets` — `scripts/check-no-hardcoded-secrets.sh`
+- `mutation` — `scripts/run-mutation.sh`
+- `audit-trail` — `scripts/check-audit-trail.sh`
 
-When the resolved mode is `lite`, run `spec-coder` → `spec-verifier` →
-`spec-pr-opener` (5b) → `spec-pr-opener` (5d) and skip the rest; `spec-refactorer`,
-`spec-mutation-runner`, `spec-ux`, and `spec-deployer` are not invoked. A
-structural or complexity BLOCK re-delegates to `spec-coder` instead of
-`spec-refactorer`, under the same phase-1 cap. The Verifier writes the lite
-`30-report.md` (`Pipeline mode: lite`, skipped stages and the mutation score as
-`skipped (lite)`), which the PR Opener accepts as green.
+# Procedure
 
-When the resolved mode is `full`, the stage list below is unchanged.
-
-Otherwise delegate in order: `spec-coder`, then `spec-refactorer`, then `spec-verifier`,
-then `spec-mutation-runner` (stage 5a), then `spec-pr-opener` (stage 5b). Each stage
-must report green before the next starts. The Verifier's verdict must be PASS
-before stage-5 runs at all.
-
-On a Verifier BLOCK, run the bounded phase-1 loop (docs/SPEC_PIPELINE.md
-§Remediation budget): re-delegate the failing fix back to `spec-coder` (behavior
-failures) or `spec-refactorer` (structural/complexity failures), then re-invoke
-`spec-verifier` for scoped re-verification — at most **3** cycles. On the 3rd
-BLOCK, stop the pipeline: relay the failing gate IDs and the last evidence from
-`25-verification.md` verbatim and escalate to the human; there is no 4th
-re-delegation. A separate post-PR CI loop exists with its own independent
-max-3 budget (spec 014's territory) — this command does not implement it.
-
-If the Mutation Runner reports the suite is no longer green, stop and relay
-its report; do not run the PR Opener anyway. If any stage stops with a
-question or a failing gate, relay it verbatim and stop the pipeline — do not
-attempt to resolve it yourself or skip ahead.
-
-On success the PR Opener opens a draft PR. Report its URL. On failure, report
-`specs/$ARGUMENTS/30-report.md`'s explanation of what failed.
-
-After the PR Opener reports the PR URL, run the bounded phase-2 loop (see
-`docs/spec-pipeline/post-pr-loops.md §Post-PR CI check-and-remediate loop (phase 2)`):
-
-1. Invoke `spec-verifier` for the post-PR CI check.
-2. On PASS, report the PR URL and stop.
-3. On FAIL, route the diagnosed fix to `spec-coder` (behavior) or
-   `spec-refactorer` (structure), re-invoke `spec-pr-opener` to commit and push
-   the fix round, then re-invoke `spec-verifier` for a scoped re-check of the
-   previously-failing checks. Each re-push re-triggers the Self CI workflow; the
-   re-check waits for the re-triggered run.
-4. The loop runs at most 3 rounds: the phase-2 counter is independent of Phase 1
-   and capped at max 3, per spec 008's remediation-budget section (do not
-   re-declare the budget).
-5. On the 3rd FAIL the pipeline stops: relay the failing check IDs and the last
-   log evidence from `25-verification.md` verbatim and escalate to the human —
-   no 4th round. A CI failure is never reported as green without a fixing round
-   having passed; the outcome is recorded per round in `25-verification.md`.
+1. Run `scripts/autopilot-trigger.sh $ARGUMENTS`. On `autopilot`, strip the
+   token and use the disposition table in `docs/SPEC_PIPELINE.md §Autopilot mode`;
+   never emit `BLOCKED` and never wait for input.
+2. Confirm `specs/$ARGUMENTS/10-tasks.md` and `20-acceptance/` exist; otherwise tell the user to run `/spec $ARGUMENTS` first and stop.
+3. Run `scripts/resolve-pipeline-mode.sh specs/$ARGUMENTS $ARGUMENTS` and use
+   its printed profile; it is the only owner of the decision
+   (`docs/spec-pipeline/harness-modes.md`). Exit 2 is a usage or
+   invalid-profile error: relay stderr and stop, never a mode decision.
+4. `single`: invoke `spec-builder`, then continue at step 6. `split`: invoke
+   `spec-builder`, then the optional `spec-verifier` (split mode only), then
+   `scripts/run-mutation.sh --evidence specs/$ARGUMENTS/30-report.md`, then
+   continue at step 6 only when the verifier verdict is PASS.
+5. On a verifier BLOCK, re-delegate the failing fix back to `spec-builder`, then
+   re-invoke `spec-verifier` for scoped re-verification — at most **3** cycles.
+   On the 3rd BLOCK relay the failing gate IDs and the last evidence from
+   `25-verification.md` and escalate to the human; no 4th re-delegation, and
+   stage-5 runs only after a PASS before stage-5.
+6. Before stage 5b run `scripts/detect-risk-profile.sh --diff <base>`; a
+   `risk=high` result adds gates and human review, never an agent. Invoke
+   `spec-pr-opener` for stage 5b only: it verifies `30-report.md` green, runs
+   `scripts/check-audit-trail.sh $ARGUMENTS`, commits per task, pushes the spec
+   branch, and opens the draft PR.
+7. Run `scripts/verify-production-deploy.sh specs/$ARGUMENTS`; it writes
+   `40-deploy.md`. A FAIL or an exhausted phase-3 budget stops the run.
+8. Invoke `spec-pr-opener` for stage 5d: it runs
+   `scripts/archive-spec.sh $ARGUMENTS` before committing and pushing the
+   archived state; no archival agent exists.
+9. Run the post-PR CI check phase-2 loop: `spec-verifier` checks, a diagnosed fix goes to `spec-builder`, and `spec-pr-opener` re-pushes; each re-push re-triggers Self CI and the re-check waits for the re-triggered run.
+   It is at most 3 rounds (max 3) with an independent max-3 budget, independent of Phase 1 (spec 008).
+   On the 3rd FAIL relay the failing check ids and last logs verbatim, never reported as green, and escalate to the human — no 4th round.
+   The loop's mechanics live in `docs/spec-pipeline/post-pr-loops.md`.
+10. Report the draft PR URL. On failure, report `30-report.md`'s explanation.

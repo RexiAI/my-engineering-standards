@@ -1,173 +1,258 @@
 #!/bin/bash
-# resolve-pipeline-mode.sh — Resolve and record this run's pipeline mode.
+# resolve-pipeline-mode.sh — Resolve and record this run's pipeline profile.
 #
-# Spec 039 Tasks 3-4 (docs/SPEC_PIPELINE.md §Lite mode). One script owns the
-# precedence so no agent re-implements it:
+# Spec 046 (docs/spec-pipeline/harness-modes.md). One script owns the whole
+# decision: no command or agent re-implements a class-to-profile mapping, and
+# the output domain is closed at one or two implementing agents.
 #
-#   tier guard  >  explicit human token  >  deterministic classifier
+# Ordered rules, first match wins:
+#   1. an explicit `--profile` flag (recorded as an override, never silent);
+#   2. high risk adds deterministic gates and mandatory human review, never
+#      agents, so rules 3-5 still decide the agent count;
+#   3. an unknown or undeclared class -> split (`strength=unverified`);
+#   4. `standard`/`small` -> split when the verifier is at least as strong;
+#   5. `frontier` -> single on every conformance tier (Decision D2);
+#   6. a request for a third build agent is refused, never resolved.
 #
-#   - Tier guard comes first: a `production` or `multi-service` repo, and a
-#     repo whose tier cannot be detected, never resolve to `lite`. A refused
-#     `lite` is reported on stderr and recorded as `Chosen: full`.
-#   - The human token (`scripts/lite-trigger.sh`) overrides the classifier in
-#     both directions, subject to the tier guard.
-#   - With no token the classifier (`scripts/classify-spec-size.sh`) decides.
+# Class order: frontier (3) > standard (2) > small (1) > unknown (0). Split is
+# permitted only when rank(verifier) >= rank(implementer) for two known
+# classes. A weaker verifier falls back to single + scripts and records
+# `reason=split-refused-weak-verifier`.
 #
-# Every invocation appends exactly one entry to `<spec>/45-decisions.md` in the
-# six-line `Condition: / Options: / Chosen: / Why: / Reversibility: / At:`
-# format, via `scripts/autopilot-decisions.sh`. Nothing outside the spec folder
-# is written.
+# Capability is read from the environment (SPEC_IMPLEMENTER_CLASS,
+# SPEC_VERIFIER_CLASS), declared per machine in gitignored config. The resolver
+# never prompts for it.
 #
 # Usage:
-#   scripts/resolve-pipeline-mode.sh specs/NNN-slug [ARG ...]
+#   scripts/resolve-pipeline-mode.sh specs/NNN-slug [--profile TOKEN | TOKEN]
+#     TOKEN: single | split | lite | full
+#   scripts/resolve-pipeline-mode.sh specs/NNN-slug --agents 1|2
 #
-# Output: the resolved mode on stdout — `lite` or `full`.
+# Output (stdout): profile=, implements=, risk=, human_review=, strength=,
+# reason=; plus required_gates= when risk=high.
 #
 # Exit codes:
-#   0 — a mode was resolved and recorded
-#   2 — usage error, missing spec folder, or conflicting mode tokens
+#   0 — a profile was resolved and recorded
+#   2 — usage error, missing spec folder, or an invalid/conflicting token
+#
+# Every successful invocation appends exactly one six-line entry to
+# `<spec>/45-decisions.md` via scripts/autopilot-decisions.sh.
 #
 # Standards reference:
-#   docs/SPEC_PIPELINE.md §Lite mode
-#   docs/spec-pipeline/lite-mode.md
+#   docs/spec-pipeline/harness-modes.md
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TRIGGER="$SCRIPT_DIR/lite-trigger.sh"
-CLASSIFIER="$SCRIPT_DIR/classify-spec-size.sh"
 DECISIONS="$SCRIPT_DIR/autopilot-decisions.sh"
+RISK_DETECTOR="$SCRIPT_DIR/detect-risk-profile.sh"
+RISK_GATES="check-no-hardcoded-secrets.sh,check-code-principles.sh,check-scenario-traceability.sh,run-mutation.sh"
 
-# require_spec_dir <dir> — the argument contract: a missing argument is a usage
-# error, a missing folder names the path it looked for, both exit 2.
-require_spec_dir() {
-  if [ -z "$1" ]; then
-    echo "usage: scripts/resolve-pipeline-mode.sh specs/NNN-slug [ARG ...]" >&2
-    exit 2
-  fi
-  if [ ! -d "$1" ]; then
-    echo "resolve-pipeline-mode: spec folder not found: $1" >&2
-    exit 2
-  fi
+spec_dir=""
+explicit=""
+
+die() { echo "resolve-pipeline-mode: $1" >&2; exit 2; }
+
+usage() {
+  echo "usage: scripts/resolve-pipeline-mode.sh specs/NNN-slug [--profile single|split|lite|full] [--agents 1|2]" >&2
 }
 
-# field <n> <line> — field <n> of a `<first>\t<rest>` line.
-field() {
-  printf '%s\n' "$2" | cut -f"$1"
+# normalize <token> — the accepted tokens; legacy aliases stay two-agent.
+normalize() {
+  case "$1" in
+    single) printf 'single' ;;
+    split|lite|full) printf 'split' ;;
+    *) return 1 ;;
+  esac
 }
 
-# tier_in_dir <dir> — the `Conformance tier:` value declared by a file directly
-# in <dir>, if any (docs/CONFORMANCE_TIERS.md §How to declare a tier).
-tier_in_dir() {
-  local file tier
-  for file in "$1"/AGENTS.md "$1"/AGENTS_*.md; do
-    [ -f "$file" ] || continue
-    tier="$(grep -oE 'Conformance tier: (mvp|production|multi-service)' "$file" 2>/dev/null \
-      | head -1 | awk '{print $3}')"
-    if [ -n "$tier" ]; then
-      printf '%s' "$tier"
-      return 0
-    fi
+# add_request <token> — record one explicit request; conflicting tokens refuse.
+add_request() {
+  local profile
+  profile="$(normalize "$1")" || return 1
+  if [ -n "$explicit" ] && [ "$explicit" != "$profile" ]; then
+    die "conflicting profile tokens: '$explicit' and '$profile'"
+  fi
+  explicit="$profile"
+}
+
+# parse_args <argv...> — spec folder first, then request tokens/flags.
+parse_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --profile)
+        [ $# -ge 2 ] || die "missing value for --profile"
+        add_request "$2" || die "invalid profile token: '$2'"
+        shift 2 ;;
+      --agents)
+        [ $# -ge 2 ] || die "missing value for --agents"
+        case "$2" in
+          1) add_request single ;;
+          2) add_request split ;;
+          *) die "invalid profile token: '--agents $2' (only one or two implementing agents exist)" ;;
+        esac
+        shift 2 ;;
+      -h|--help)
+        usage
+        exit 0 ;;
+      --*)
+        die "unknown option: '$1'" ;;
+      *)
+        if [ -z "$spec_dir" ]; then
+          spec_dir="$1"
+        else
+          add_request "$1" || die "invalid profile token: '$1'"
+        fi
+        shift ;;
+    esac
   done
 }
 
-# detect_tier <dir> — the nearest `Conformance tier:` declaration at or above
-# <dir>. Prints nothing when no declaration is reachable: an undetectable tier
-# is a refusal, never a default to `mvp` that could permit lite on an
-# undeclared production repo.
-detect_tier() {
-  local dir="$1" tier next
-  while [ -n "$dir" ]; do
-    tier="$(tier_in_dir "$dir")"
-    if [ -n "$tier" ]; then
-      printf '%s' "$tier"
-      return 0
-    fi
-    next="$(dirname "$dir")"
-    # `.` and `/` are both terminal because `dirname` is idempotent there: a
-    # relative path bottoms out at `.` (`dirname .` is `.`) and an absolute one
-    # at `/`. Without this guard the walk never reaches its stop condition.
-    if [ "$next" = "$dir" ] || [ "$next" = "." ]; then
-      return 0
-    fi
-    dir="$next"
-  done
+# read_class <value> — closed set; anything unset or unrecognised is unknown.
+read_class() {
+  case "${1:-}" in
+    frontier|standard|small) printf '%s' "$1" ;;
+    *) printf 'unknown' ;;
+  esac
 }
 
-# classifier_result <spec-dir> — `<mode>\t<reason>` from the classifier, with the
-# documented `full` fallback when it produced nothing usable.
-classifier_result() {
-  local out
-  if ! out="$(bash "$CLASSIFIER" "$1")"; then
-    printf 'full\tclassifier produced no usable output\n'
+# rank <class> — the fixed class order.
+rank() {
+  case "$1" in
+    frontier) printf '3' ;;
+    standard) printf '2' ;;
+    small) printf '1' ;;
+    *) printf '0' ;;
+  esac
+}
+
+# strength_for <implementer> <verifier> — verified only for two known classes
+# whose ranks permit the verifier to check the implementer.
+strength_for() {
+  if [ "$1" = unknown ] || [ "$2" = unknown ]; then
+    printf 'unverified'
     return 0
   fi
-  printf '%s\t%s\n' \
-    "$(printf '%s\n' "$out" | head -1)" \
-    "$(printf '%s\n' "$out" | sed -n 's/^Reason: //p' | head -1)"
-}
-
-# request_of <trigger> <classifier-result> — `<requested>\t<why>`. An explicit
-# token wins both directions and is its own why; with no token the classifier's
-# verdict and reason carry through.
-request_of() {
-  if [ "$1" = "lite" ] || [ "$1" = "full" ]; then
-    printf "%s\targument: explicit '%s' token requested\n" "$1" "$1"
+  if [ "$(rank "$2")" -lt "$(rank "$1")" ]; then
+    printf 'unverified'
     return 0
   fi
-  printf '%s\tclassifier: %s\n' "$(field 1 "$2")" "$(field 2 "$2")"
+  printf 'verified'
 }
 
-# permitted_mode <tier> <requested> — `mvp` permits either request; every other
-# tier, undetectable included, refuses `lite`.
-permitted_mode() {
-  if [ "$1" = "mvp" ] || [ "$2" != "lite" ]; then
-    printf '%s' "$2"
+# split_strength_ok <implementer> <verifier> — two known classes whose order
+# permits the verifier to check the implementer.
+split_strength_ok() {
+  [ "$1" != unknown ] || return 1
+  [ "$2" != unknown ] || return 1
+  [ "$(rank "$2")" -ge "$(rank "$1")" ]
+}
+
+# class_result <implementer> <verifier> — `<profile> <reason>` from the class
+# rules alone (rules 3-5). A split that the verifier cannot match refuses.
+class_result() {
+  local impl="$1" ver="$2"
+  if [ "$impl" = unknown ]; then
+    printf 'split unknown-class'
     return 0
   fi
-  printf 'full'
-}
-
-# refusal_note <tier> <requested> — a refused `lite` is reported, never silent.
-refusal_note() {
-  [ "$2" = "lite" ] || return 0
-  [ "$1" != "mvp" ] || return 0
-  echo "resolve-pipeline-mode: lite mode refused — conformance tier '${1:-undetectable}' does not permit it" >&2
-}
-
-# decision_why <tier> <mode> <request> — the `Why:` line. A tier refusal
-# explains itself; otherwise the request's own why stands.
-decision_why() {
-  if [ "$2" != "$(field 1 "$3")" ]; then
-    printf 'tier: %s refuses lite mode' "${1:-undetectable}"
+  if [ "$impl" = frontier ]; then
+    printf 'single frontier-class'
     return 0
   fi
-  field 2 "$3"
+  if ! split_strength_ok "$impl" "$ver"; then
+    printf 'single split-refused-weak-verifier'
+    return 0
+  fi
+  printf 'split fast-class'
 }
 
-# record_decision <spec-dir> <mode> <why> — append the six-line entry.
+# explicit_result <requested> <implementer> <verifier> — `<profile> <reason>`.
+# The explicit flag wins unless it asks for a split the verifier cannot match.
+explicit_result() {
+  local requested="$1" impl="$2" ver="$3"
+  if [ "$requested" = single ]; then
+    printf 'single override'
+    return 0
+  fi
+  if [ "$impl" = unknown ]; then
+    printf 'split override'
+    return 0
+  fi
+  if ! split_strength_ok "$impl" "$ver"; then
+    printf 'single split-refused-weak-verifier'
+    return 0
+  fi
+  printf 'split override'
+}
+
+# detect_risk <spec-dir> — the detector's risk value; fail closed to high when
+# the detector exists but cannot read its input. No detector yet means standard.
+detect_risk() {
+  local spec="$1" out=""
+  if [ ! -f "$RISK_DETECTOR" ]; then
+    printf 'standard'
+    return 0
+  fi
+  if ! out="$(bash "$RISK_DETECTOR" "$spec" 2>/dev/null)"; then
+    echo "resolve-pipeline-mode: risk detector could not read $spec — failing closed to risk=high" >&2
+    printf 'high'
+    return 0
+  fi
+  printf '%s\n' "$out" | sed -n 's/^risk=//p' | head -1
+}
+
+# record_decision <spec-dir> <profile> <why> — append one six-line entry.
 record_decision() {
   bash "$DECISIONS" add "$1/45-decisions.md" \
-    --condition "Pipeline mode for $1" \
-    --options "lite, full" \
+    --condition "Pipeline profile for $1" \
+    --options "single, split" \
     --chosen "$2" \
     --why "$3" \
-    --reversibility "append a new entry with an explicit lite or full token"
+    --reversibility "append a new entry with an explicit --profile token"
 }
 
-spec_dir="${1:-}"
-require_spec_dir "$spec_dir"
-# Canonicalise before the tier walk: the documented usage passes a relative
-# path, and walking upwards from a relative path is only well-defined once it
-# is absolute (see detect_tier's terminal guard).
+parse_args "$@"
+[ -n "$spec_dir" ] || { usage; exit 2; }
+[ -d "$spec_dir" ] || die "spec folder not found: $spec_dir"
 spec_dir="$(cd -P -- "$spec_dir" && pwd)"
-shift
 
-tier="$(detect_tier "$spec_dir")"
-trigger="$(bash "$TRIGGER" "$@")" || exit 2
-request="$(request_of "$trigger" "$(classifier_result "$spec_dir")")"
-mode="$(permitted_mode "$tier" "$(field 1 "$request")")"
+impl="$(read_class "${SPEC_IMPLEMENTER_CLASS:-}")"
+ver="$(read_class "${SPEC_VERIFIER_CLASS:-}")"
 
-refusal_note "$tier" "$(field 1 "$request")"
-record_decision "$spec_dir" "$mode" "$(decision_why "$tier" "$mode" "$request")"
+if [ -n "$explicit" ]; then
+  result="$(explicit_result "$explicit" "$impl" "$ver")"
+else
+  result="$(class_result "$impl" "$ver")"
+fi
+read -r profile reason <<< "$result"
 
-printf '%s\n' "$mode"
+if [ "$reason" = split-refused-weak-verifier ]; then
+  echo "resolve-pipeline-mode: split refused — implementer class '$impl' cannot be checked by verifier class '$ver'; falling back to single + scripts" >&2
+fi
+
+risk="$(detect_risk "$spec_dir")"
+[ -n "$risk" ] || risk=high
+
+strength="$(strength_for "$impl" "$ver")"
+if [ "$profile" = single ]; then implements=1; else implements=2; fi
+
+human_review="optional"
+if [ "$risk" = high ] || [ "$explicit" = single ]; then
+  human_review="required"
+fi
+
+why="class: implementer=$impl verifier=$ver; rule=$reason"
+if [ -n "$explicit" ]; then
+  why="$why; override=explicit (requested=$explicit)"
+fi
+record_decision "$spec_dir" "$profile" "$why"
+
+printf 'profile=%s\n' "$profile"
+printf 'implements=%s\n' "$implements"
+printf 'risk=%s\n' "$risk"
+printf 'human_review=%s\n' "$human_review"
+printf 'strength=%s\n' "$strength"
+printf 'reason=%s\n' "$reason"
+if [ "$risk" = high ]; then
+  printf 'required_gates=%s\n' "$RISK_GATES"
+fi

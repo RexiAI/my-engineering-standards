@@ -1,13 +1,14 @@
 #!/usr/bin/env bats
 # ac-031-non-frontend-skip.bats — acceptance tests for spec 031 Task 8
 # (specs/031-vercel-deploy-lane/20-acceptance/AC-031-non-frontend-skip.md).
-# AC-42/45-49 pin the spec-deployer contract (agent file); AC-43 exercises the
-# audit-trail gate; AC-44 pins GHCR-path independence of the shipped CI files.
+# Spec 047 retired the spec-deployer agent; AC-42/45-49 now pin the surviving
+# evidence procedure in docs/spec-pipeline/deployer.md and the script contract.
+# AC-43 exercises the audit-trail gate; AC-44 pins GHCR-path independence.
 
 load test_helper
 bats_require_minimum_version 1.5.0
 
-AGENT="$REPO_ROOT/agents/spec-deployer.md"
+AGENT="$REPO_ROOT/docs/spec-pipeline/deployer.md"
 GATE="$REPO_ROOT/scripts/check-audit-trail.sh"
 WF_NEXTJS="$REPO_ROOT/.github/workflows/ci-nextjs.yml"
 WF_VERCEL="$REPO_ROOT/.github/workflows/ci-vercel-production-verify.yml"
@@ -28,7 +29,7 @@ seed_folder() {
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-031-42 — non-frontend repo: agent writes 40-deploy.md with SKIPPED verdict and the skip reason" {
+@test "AC-031-42 — non-frontend procedure records 40-deploy.md with SKIPPED verdict and the skip reason" {
   flat="$(tr '\n' ' ' < "$AGENT")"
   [[ "$flat" == *"Verdict: SKIPPED"* ]]
   [[ "$flat" == *"Non-frontend repo — deploy verification not applicable"* ]]
@@ -76,10 +77,10 @@ teardown() { teardown_tmpdir; }
   [[ "$flat" == *"record the response code or the"*"timeout"* ]]
 }
 
-@test "AC-031-48 — E2E failure against the live preview URL records FAIL and routes to spec-coder" {
+@test "AC-031-48 — E2E failure against the live preview URL records FAIL and routes to the builder" {
   flat="$(tr '\n' ' ' < "$AGENT")"
   [[ "$flat" == *"E2E runner exits non-zero"* ]]
-  [[ "$flat" == *"routed to spec-coder"* ]]
+  [[ "$flat" == *"routed to spec-builder"* ]]
   [[ "$flat" == *"runner's exit code and failure details"* ]]
 }
 

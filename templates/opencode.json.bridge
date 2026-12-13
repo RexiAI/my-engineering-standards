@@ -1,14 +1,88 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "agent": {
-    "spec-specifier": { "model": "{env:SPEC_SPECIFIER_MODEL}" },
-    "spec-ux": { "model": "{env:SPEC_UX_MODEL}" },
-    "spec-verifier": { "model": "{env:SPEC_VERIFIER_MODEL}" },
-    "spec-mutation-runner": { "model": "{env:SPEC_MUTATION_RUNNER_MODEL}" },
-    "spec-pr-opener": { "model": "{env:SPEC_PR_OPENER_MODEL}" },
-    "spec-deployer": { "model": "{env:SPEC_DEPLOYER_MODEL}" },
-    "spec-coder": { "model": "{env:SPEC_CODER_MODEL}" },
-    "spec-refactorer": { "model": "{env:SPEC_REFACTORER_MODEL}" },
+    "spec-specifier": { "model": "{env:SPEC_SPECIFIER_MODEL}",
+      "prompt": "{file:.standards/agents/spec-specifier.md}",
+      "permission": {
+        "edit": {
+          "specs/**": "allow",
+          "*": "deny"
+        },
+        "bash": {
+          "git push*": "deny",
+          "*": "ask"
+        }
+      }
+    },
+    "spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}",
+      "prompt": "{file:.standards/agents/spec-builder.md}",
+      "permission": {
+        "read": {
+          "specs/*/00-informal.md": "deny",
+          "*": "allow"
+        },
+        "edit": {
+          "specs/*/00-informal.md": "deny",
+          "specs/*/20-acceptance/**": "deny",
+          "**/check-code-principles.sh": "deny",
+          "**/pmd*.xml": "deny",
+          "**/*golangci*.yml": "deny",
+          "**/.eslintrc*": "deny",
+          "scripts/check-*.sh": "deny",
+          "scripts/record-gate-run.sh": "deny",
+          "scripts/run-mutation.sh": "deny",
+          "scripts/verify-production-deploy.sh": "deny",
+          "scripts/archive-spec.sh": "deny",
+          "scripts/model-env.*": "deny",
+          "runs.jsonl": "deny",
+          "specs/*/45-decisions.md": "deny",
+          "*": "allow"
+        },
+        "bash": {
+          "git push*": "deny",
+          "*": "allow"
+        }
+      }
+    },
+    "spec-verifier": { "model": "{env:SPEC_VERIFIER_MODEL}",
+      "prompt": "{file:.standards/agents/spec-verifier.md}",
+      "permission": {
+        "read": {
+          "specs/*/00-informal.md": "deny",
+          "*": "allow"
+        },
+        "edit": {
+          "specs/*/25-verification.md": "allow",
+          "*": "deny"
+        },
+        "bash": {
+          "git commit*": "deny",
+          "git push*": "deny",
+          "*": "allow"
+        }
+      }
+    },
+    "spec-pr-opener": { "model": "{env:SPEC_PR_OPENER_MODEL}",
+      "prompt": "{file:.standards/agents/spec-pr-opener.md}",
+      "permission": {
+        "read": {
+          "specs/*/00-informal.md": "deny",
+          "docs/changes/*.md": "deny",
+          "*": "allow"
+        },
+        "edit": {
+          "**/check-code-principles.sh": "deny",
+          "**/pmd*.xml": "deny",
+          "**/*golangci*.yml": "deny",
+          "**/.eslintrc*": "deny",
+          "*": "ask"
+        },
+        "bash": {
+          "git push*": "ask",
+          "*": "allow"
+        }
+      }
+    },
     "spec-pipeline": { "model": "{env:SPEC_PIPELINE_MODEL}" },
     "pr-review": { "model": "{env:SPEC_PR_REVIEW_MODEL}" }
   },

@@ -25,3 +25,8 @@ and stop. Do not guess or infer a slug from the working tree.
 Before each queue item run `scripts/autopilot-preflight.sh <slug>`; on a non-zero
 exit stop the queue. At the first hard stop write the morning report with
 `scripts/autopilot-report.sh`, then stop the queue — do not skip to the next slug.
+
+On an environment or tool problem (missing file, broken credential), call
+`scripts/record-harness-issue.sh specs/<slug> --kind <environment|task|tool>
+--task <label> --detail <text>` and then continue or stop per the existing
+matrix. A harness issue is not a gate failure, and it is never a pass.

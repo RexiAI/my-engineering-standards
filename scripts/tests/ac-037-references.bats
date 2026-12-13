@@ -60,7 +60,7 @@ SCOPE=(agents commands AGENTS.md docs scripts skills)
 
 @test "AC-037-03-03: each stage agent reads its own stage file plus named index sections" {
   local agent stage
-  for agent in specifier ux coder refactorer verifier mutation-runner pr-opener deployer; do
+  for agent in specifier builder verifier pr-opener; do
     local file="$REPO_ROOT/agents/spec-$agent.md"
     [ -f "$file" ] || { echo "missing agents/spec-$agent.md" >&2; return 1; }
     stage="$DIR/$agent.md"

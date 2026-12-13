@@ -90,7 +90,7 @@ fi
 echo ""
 echo "== AC-024-01-12 change-set guard — hermetic git fixtures (ADR 0009 amendment) =="
 
-# seed_gate_repo — a scratch repo carrying exactly the 8 spec-pipeline agent
+# seed_gate_repo — a scratch repo carrying exactly the 5 surviving spec-pipeline agent
 # files at a committed base, so only the change-set clause is under test.
 # Verdict lines are grepped from full output (other checks may legitimately
 # fail in the minimal fixture; the FAIL/PASS color prefix is escape-coded,
@@ -99,8 +99,8 @@ GATE="$TMP/gate"
 seed_gate_repo() {
   local a
   mkdir -p "$GATE/agents" "$GATE/docs/adr"
-  for a in spec-coder spec-mutation-runner spec-pipeline spec-pr-opener \
-    spec-refactorer spec-specifier spec-ux spec-verifier; do
+  for a in spec-builder spec-pipeline spec-pr-opener spec-specifier \
+    spec-verifier; do
     printf '# agent\n' > "$GATE/agents/$a.md"
   done
   git -C "$GATE" init -q
@@ -127,7 +127,7 @@ gate_out() {
 }
 
 # (a) undocumented spec-agent change must FAIL the clause
-printf '# changed agent\n' > "$GATE/agents/spec-ux.md"
+printf '# changed agent\n' > "$GATE/agents/spec-builder.md"
 OUT="$(gate_out "$GATE_BASE")"
 case "$OUT" in
   *"AC-024-01-12: change set modifies agents/spec-*.md without adding or modifying a docs/adr/*.md"*)

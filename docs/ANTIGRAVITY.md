@@ -30,9 +30,8 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
 - `subagent: true` and `mainAgent: false`: registers the definition as an
   invocable background subagent without replacing the primary session agent.
 - `tools`:
-  - Write- and test-capable stage subagents (`spec-specifier`, `spec-ux`,
-    `spec-coder`, `spec-refactorer`, `spec-verifier`, `spec-mutation-runner`,
-    `spec-pr-opener`, `spec-deployer`, `e2e-runner`, and opt-in
+  - Write- and test-capable subagents (`spec-specifier`, `spec-builder`,
+    `spec-verifier`, `spec-pr-opener`, `spec-pipeline`, `e2e-runner`, and opt-in
     `agents-optional/media-*.md`) declare
     `tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]`.
   - Read-only T0 agents (`pr-review` and opt-in `voice-concierge`) omit `tools:`,
@@ -43,6 +42,13 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
   inherit the active session model by default; callers may pass Antigravity's
   abstract model tiers (`inherit`, `flash_lite`, `flash`, `pro`) to
   `invoke_subagent` or `run_workflow` per `docs/spec-pipeline/model-config.md`.
+- **OpenCode surface (`ADR 0033`)**: OpenCode rejects the Antigravity `tools:`
+  list, so it loads `spec-specifier`, `spec-builder`, `spec-verifier`, and
+  `spec-pr-opener` from `opencode.json` `agent.<name>` entries whose `prompt` is
+  a `{file:agents/<name>.md}` reference (and a child-relative
+  `{file:.standards/agents/<name>.md}` reference in the bridge template). The
+  canonical prompt stays in `agents/<name>.md`; the config entry copies the
+  permission rules and no prose.
 
 ---
 
@@ -55,12 +61,13 @@ slash commands:
 1. **`/spec <slug, path, or informal spec text>`**
    Runs `scripts/judgment-preflight.sh` and `scripts/autopilot-trigger.sh`,
    creates or locates `specs/NNN-slug/00-informal.md`, delegates Stage 1 to
-   `spec-specifier` and Stage 1.5 to `spec-ux` via `invoke_subagent`, and pauses
-   at the human review gate (`10-tasks.md`, `20-acceptance/`, and optional
-   `15-design.md`).
+   `spec-specifier` via `invoke_subagent`, and pauses at the human review gate.
+   The specifier loads `skills/design-read/SKILL.md` only when the informal spec
+   names a UI surface; there is no separate UX stage or agent.
 2. **`/build <NNN-slug> [lite|full]`**
-   Resolves `lite` vs `full` mode via `scripts/resolve-pipeline-mode.sh` and
-   delegates Stages 2–5 sequentially via `invoke_subagent`, enforcing the
+   Resolves the pipeline profile via `scripts/resolve-pipeline-mode.sh`, the
+   single owner of the decision (rules: `docs/spec-pipeline/harness-modes.md`),
+   and delegates Stages 2–5 sequentially via `invoke_subagent`, enforcing the
    bounded max-3 remediation loops across Phase 1 (pre-PR local/design gates),
    Phase 2 (post-PR CI checks), and Phase 3 (live preview deploy verification),
    ending in an archived spec and draft PR.

@@ -11,7 +11,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 SKILL="$REPO_ROOT/skills/ci-triage/SKILL.md"
-AGENT="$REPO_ROOT/agents/spec-ux.md"
+AGENT="$REPO_ROOT/skills/design-read/references/ux.md"
 SCRIPT="$REPO_ROOT/scripts/typed-judgment.sh"
 BATS_SCRIPTS="$REPO_ROOT/scripts/tests/typed-judgment.bats"
 MODEL_EX="$REPO_ROOT/config/model.local.env.example"
@@ -152,8 +152,8 @@ md_tracked_excluding() {
   grep_file "$AGENT" 'fallback' '"reason"' 'unconfigured' 'unreachable'
 }
 
-@test "AC-028-37: spec-ux bash permission allow-list includes scripts/typed-judgment.sh" {
-  awk '/^permission:/,/^---$/' "$AGENT" | grep -q 'scripts/typed-judgment.sh'
+@test "AC-028-37: the design procedure calls scripts/typed-judgment.sh (agent retired into the skill)" {
+  grep -q 'scripts/typed-judgment.sh' "$AGENT"
 }
 
 @test "AC-028-38: spec-ux fast-path is skipped entirely when credentials are absent (stock behavior unchanged)" {
@@ -347,7 +347,7 @@ config_threshold_value() {
   grep_file "$SPIKE" \
     '^## Candidate results' \
     '^### Kev-4B' '^### Kev-9B/8B' '^### CLM vLLM-FP8' '^### CLM llama.cpp-GGUF' '^### CLM CPU' \
-    'VRAM' 'p50 latency' 'ci-triage' 'spec-ux' 'confidence distribution' \
+    'VRAM' 'p50 latency' 'ci-triage' 'design' 'confidence distribution' \
     'process count' 'startup time' 'download size'
 }
 
@@ -593,7 +593,7 @@ config_threshold_value() {
   # flight and its ADR is present. After the change is committed the diff is
   # empty and this test passes unchanged.
   local diff_out
-  diff_out="$(git -C "$REPO_ROOT" diff HEAD -- skills/ci-triage/SKILL.md agents/spec-ux.md || true)"
+  diff_out="$(git -C "$REPO_ROOT" diff HEAD -- skills/ci-triage/SKILL.md skills/design-read/references/ux.md || true)"
   [ -z "$diff_out" ] && return 0
   # Spec 037 rewrites the shared reading instructions in agents/spec-ux.md, so
   # the documented-change rule is checked generally: an in-flight spec folder

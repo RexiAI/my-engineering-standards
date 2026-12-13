@@ -18,13 +18,13 @@
 #      the 30-report.md record, and the carve-out reconciliation (AC-008-01)
 #   2. agents/spec-verifier.md encodes the per-phase cap, scoped
 #      re-verification, and the attempt-index/phase record (AC-008-02)
-#   3. agents/spec-coder.md and agents/spec-refactorer.md encode the re-fix
-#      cap, unchanged frontmatter, no open-ended re-run phrasing (AC-008-03)
+#   3. agents/spec-builder.md encodes the re-fix cap, its no-push
+#      frontmatter, and no open-ended re-run phrasing (AC-008-03)
 #   4. commands/build.md and agents/spec-pipeline.md run a bounded phase-1
 #      loop, stop on the 3rd BLOCK with the escalation payload, still gate
 #      stage-5 on a Verifier PASS, and only acknowledge phase 2 (AC-008-04)
-#   5. agents/spec-mutation-runner.md requires the remediation record in
-#      30-report.md, carried forward not invented (AC-008-05)
+#   5. agents/spec-builder.md carries the remediation record into 30-report.md,
+#      carried forward not invented (AC-008-05)
 #   6. .github/workflows/self-ci.yml runs this script, and this script is
 #      executable (AC-008-01 wiring + AC-008-04 no-new-infra)
 #
@@ -56,11 +56,9 @@ echo ""
 
 PIPELINE_DOC="$ROOT_DIR/docs/SPEC_PIPELINE.md"
 VERIFIER="$ROOT_DIR/agents/spec-verifier.md"
-CODER="$ROOT_DIR/agents/spec-coder.md"
-REFACTORER="$ROOT_DIR/agents/spec-refactorer.md"
+BUILDER="$ROOT_DIR/agents/spec-builder.md"
 BUILD_CMD="$ROOT_DIR/commands/build.md"
 ORCHESTRATOR="$ROOT_DIR/agents/spec-pipeline.md"
-MUTATION_RUNNER="$ROOT_DIR/agents/spec-mutation-runner.md"
 SELF_CI="$ROOT_DIR/.github/workflows/self-ci.yml"
 
 # collapse_whitespace <file>
@@ -106,7 +104,7 @@ echo "── Check 1: docs/SPEC_PIPELINE.md (AC-008-01) ──"
 if require_file "AC-008-01" "docs/SPEC_PIPELINE.md missing" "$PIPELINE_DOC"; then
   assert_contains "AC-008-01" "remediation-budget section present" "## Remediation budget" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 — Pre-PR loop named" "Phase 1 — Pre-PR loop" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "BLOCK hands back to Coder/Refactorer" "hands the failing fix back to the Coder (behavior failures) or the Refactorer (structural/complexity failures)" "$PIPELINE_DOC"
+  assert_contains "AC-008-01" "BLOCK hands back to the builder" "hands the failing fix back to \`spec-builder\`" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 budget is max 3" "Phase 1 budget is **max 3**" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 — Post-PR loop named" "Phase 2 — Post-PR loop" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 budget is max 3" "budget is **max 3**" "$PIPELINE_DOC"
@@ -157,22 +155,15 @@ if require_file "AC-008-02" "agents/spec-verifier.md missing" "$VERIFIER"; then
 fi
 echo ""
 
-# ── Check 3: agents/spec-coder.md + agents/spec-refactorer.md (AC-008-03) ─────
-echo "── Check 3: fixer prompts (AC-008-03) ──"
-if require_file "AC-008-03" "agents/spec-coder.md missing" "$CODER"; then
-  assert_contains "AC-008-03" "Coder stops re-fixing after 3 attempts per BLOCK" "stop re-fixing after **3** attempts per BLOCK" "$CODER"
-  assert_contains "AC-008-03" "Coder does not accept another re-fix request" "do not accept another re-fix request" "$CODER"
-  assert_contains "AC-008-03" "Coder hands back with failing gate IDs and last evidence" "failing gate IDs and the last evidence" "$CODER"
-  assert_contains "AC-008-03" "Coder frontmatter denies pushes" '"git push*": deny' "$CODER"
-  assert_contains "AC-008-03" "Coder still forbids commit/push" "Do not commit or push" "$CODER"
-  assert_absent  "AC-008-03" "Coder: no open-ended re-run phrasing" "re-run until green" "$CODER"
-fi
-if require_file "AC-008-03" "agents/spec-refactorer.md missing" "$REFACTORER"; then
-  assert_contains "AC-008-03" "Refactorer at most 3 structural re-fixes per BLOCK" "**max 3** structural re-fixes per BLOCK" "$REFACTORER"
-  assert_contains "AC-008-03" "Refactorer reports at cap, no further requests" "report and do not accept further re-fix requests" "$REFACTORER"
-  assert_contains "AC-008-03" "Refactorer frontmatter denies pushes" '"git push*": deny' "$REFACTORER"
-  assert_contains "AC-008-03" "Refactorer still forbids commit/push" "Do not commit or push" "$REFACTORER"
-  assert_absent  "AC-008-03" "Refactorer: no open-ended re-run phrasing" "re-run until green" "$REFACTORER"
+# ── Check 3: agents/spec-builder.md (AC-008-03) ───────────────────────────
+echo "── Check 3: builder re-fix cap (AC-008-03) ──"
+if require_file "AC-008-03" "agents/spec-builder.md missing" "$BUILDER"; then
+  assert_contains "AC-008-03" "Builder stops re-fixing after 3 attempts per BLOCK" "stop re-fixing after **3** attempts per BLOCK" "$BUILDER"
+  assert_contains "AC-008-03" "Builder does not accept another re-fix request" "do not accept another re-fix request" "$BUILDER"
+  assert_contains "AC-008-03" "Builder hands back with failing gate IDs and last evidence" "failing gate IDs and the last evidence" "$BUILDER"
+  assert_contains "AC-008-03" "Builder frontmatter denies pushes" '"git push*": deny' "$BUILDER"
+  assert_contains "AC-008-03" "Builder still forbids commit/push" "Do not commit or push" "$BUILDER"
+  assert_absent  "AC-008-03" "Builder: no open-ended re-run phrasing" "re-run until green" "$BUILDER"
 fi
 echo ""
 
@@ -193,7 +184,7 @@ if require_file "AC-008-04" "commands/build.md missing" "$BUILD_CMD"; then
 fi
 if require_file "AC-008-04" "agents/spec-pipeline.md missing" "$ORCHESTRATOR"; then
   assert_contains "AC-008-04" "spec-pipeline.md: BLOCK re-delegates failing fix" "re-delegate the failing fix back to" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: routes behavior to Coder, structural to Refactorer" "behavior failures) or \`spec-refactorer\` (structural/complexity failures" "$ORCHESTRATOR"
+  assert_contains "AC-008-04" "spec-pipeline.md: routes the failing fix to the builder" 're-delegate the failing fix back to `spec-builder`' "$ORCHESTRATOR"
   assert_contains "AC-008-04" "spec-pipeline.md: up to 3 cycles" "up to **3** cycles" "$ORCHESTRATOR"
   assert_contains "AC-008-04" "spec-pipeline.md: 3rd BLOCK stops the pipeline" "On the 3rd BLOCK" "$ORCHESTRATOR"
   assert_contains "AC-008-04" "spec-pipeline.md: relays failing gate IDs and last evidence from 25-verification.md" "failing gate IDs and the last evidence from \`25-verification.md\`" "$ORCHESTRATOR"
@@ -206,24 +197,23 @@ if require_file "AC-008-04" "agents/spec-pipeline.md missing" "$ORCHESTRATOR"; t
 fi
 echo ""
 
-# ── Check 5: agents/spec-mutation-runner.md (AC-008-05) ───────────────────────
-echo "── Check 5: agents/spec-mutation-runner.md (AC-008-05) ──"
-if require_file "AC-008-05" "agents/spec-mutation-runner.md missing" "$MUTATION_RUNNER"; then
-  assert_contains "AC-008-05" "Report section requires a remediation record" "Remediation record" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "record states phase (1 or 2) and attempt count per BLOCK" "the phase (1 or 2) and the attempt count" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "record states none when no BLOCK occurred" "\`none\` when no BLOCK occurred" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "record carried from 25-verification.md" "record forward from \`25-verification.md\`" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "record carried from the orchestrator's loop summary" "orchestrator's loop summary" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "not invented or guessed" "never guessed or invented" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "missing attempt info reported, not fabricated" "no \`25-verification.md\` attempt information is present" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "missing info says so rather than fabricating" "rather than fabricating" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "Verifier's verdict carried forward" "Verifier's verdict (carried forward)" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "mutation score / tier skip reason kept" "skipped — \`<tier>\` tier" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "complexity summary kept" "Complexity summary carried from the Refactorer" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "equivalent mutants kept" "Every equivalent mutant" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "final test status kept" "Final test status" "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "frontmatter denies commits and pushes" '"git push*": deny' "$MUTATION_RUNNER"
-  assert_contains "AC-008-05" "does not commit, push, or open a PR" "commit, push, or open a PR" "$MUTATION_RUNNER"
+# ── Check 5: agents/spec-builder.md report (AC-008-05) ──────────────────────
+echo "── Check 5: builder report (AC-008-05) ──"
+if require_file "AC-008-05" "agents/spec-builder.md missing" "$BUILDER"; then
+  assert_contains "AC-008-05" "Report section requires a remediation record" "remediation record" "$BUILDER"
+  assert_contains "AC-008-05" "record states phase (1 or 2) and attempt count per BLOCK" "the phase (1 or 2) and the attempt count" "$BUILDER"
+  assert_contains "AC-008-05" "record states none when no BLOCK occurred" "\`none\` when no BLOCK occurred" "$BUILDER"
+  assert_contains "AC-008-05" "record carried from 25-verification.md" "carry it forward from \`25-verification.md\`" "$BUILDER"
+  assert_contains "AC-008-05" "record carried from the orchestrator's loop summary" "orchestrator's loop summary" "$BUILDER"
+  assert_contains "AC-008-05" "not invented or guessed" "never guessed or invented" "$BUILDER"
+  assert_contains "AC-008-05" "missing attempt info reported, not fabricated" "no \`25-verification.md\` attempt information is present" "$BUILDER"
+  assert_contains "AC-008-05" "missing info says so rather than fabricating" "rather than fabricating" "$BUILDER"
+  assert_contains "AC-008-05" "Verifier's verdict carried forward" "Verifier strength:" "$BUILDER"
+  assert_contains "AC-008-05" "complexity summary kept" "complexity summary" "$BUILDER"
+  assert_contains "AC-008-05" "final test status kept" "final test status" "$BUILDER"
+  assert_contains "AC-008-05" "mutation block written by the script only" "\`## Mutation testing\` block" "$BUILDER"
+  assert_contains "AC-008-05" "frontmatter denies commits and pushes" '"git push*": deny' "$BUILDER"
+  assert_contains "AC-008-05" "never opens a PR" "open the PR" "$BUILDER"
 fi
 echo ""
 

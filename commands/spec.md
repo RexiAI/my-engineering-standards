@@ -10,7 +10,10 @@ directly. Otherwise treat `$ARGUMENTS` as the informal spec content itself: pick
 next sequence number, choose a short slug from the content, create
 `specs/NNN-slug/00-informal.md` with that content verbatim, then proceed.
 
-Delegate to the `spec-specifier` subagent. When it finishes, print the paths to
+Delegate to the `spec-specifier` subagent. The specifier loads
+`skills/design-read/SKILL.md` only when the informal spec names a UI surface and
+writes `15-design.md`; otherwise it records `Design: skipped (no UI surface)` in
+`10-tasks.md`. There is no separate UX agent. When it finishes, print the paths to
 `10-tasks.md` and `20-acceptance/`, and any open questions it raised. When it
 prints `normal`, stop — do not run `/build` automatically. The human reviews these
 files before continuing.

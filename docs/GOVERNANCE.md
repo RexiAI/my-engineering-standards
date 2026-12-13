@@ -39,15 +39,11 @@ T3 prohibitions apply to all agents regardless of tier.
 
 | Agent | Stage | Trust tier | Frontmatter basis (real) | Policy override (if any) |
 |---|---|---|---|---|
-| `spec-verifier` | 4 | **T0** | edit only `specs/*/25-verification.md` (`*: deny`); `git commit*`/`git push*` denied | none — reads, runs gates, writes only its report |
-| `spec-specifier` | 1 | **T1** | edit `specs/**` allow, `*` deny; `git *` allow | none |
-| `spec-coder` | 2 | **T1** | read denies only `00-informal.md`; `git push*` denied, other git allowed | prose says never commit/push — frontmatter would allow `git commit` |
-| `spec-refactorer` | 3 | **T1** | read denies `specs/**`; `git push*` denied, other git allowed | prose says never commit/push — frontmatter would allow `git commit` |
-| `spec-mutation-runner` | 5a | **T1** | read denies `00-informal.md`; `git commit*`/`git push*` denied | none — edits tests/report, no git write |
-| `spec-pr-opener` | 5b | **T2** | read denies `00-informal.md`; `git push*` is `ask`; git commit allowed | none — the only push-capable agent |
-| `spec-deployer` | 5c | **T1** | read denies `00-informal.md`; edit gate-path denies + `*: ask`; bash denies `vercel deploy*`, `git commit*`, `git push*` | none — records `40-deploy.md` evidence, no git writes, no deployments created (ADR 0008) |
-| `spec-ux` | 1.5 | **T2 (frontmatter) / T1 (policy)** | read `*` allow; `git commit*` ask, `git push*` ask | prose says "Do not commit or push" — frontmatter permits push only on human confirmation |
-| `spec-pipeline` | orchestrator | **T1 (policy)** | no `permission` block at all — opencode primary defaults grant full access | policy (its instructions) forbids commit/push; frontmatter imposes no restriction |
+| `spec-verifier` | 4 (split profile only) | **T0** | edit only `specs/*/25-verification.md` (`*: deny`); `git commit*`/`git push*` denied | none — reads, runs gates, writes only its report |
+| `spec-specifier` | 1 | **T1** | edit `specs/**` allow, `*` deny; `git push*` denied | none |
+| `spec-builder` | 2 | **T1** | read denies only `00-informal.md`; edit allows implementation but denies `20-acceptance/**`, gate config, every gate/evidence path, and `45-decisions.md`; `git push*` denied | prose says never push — the PR Opener owns the carve-out |
+| `spec-pr-opener` | 5b / 5d | **T2** | read denies `00-informal.md`; `git push*` is `ask`; git commit allowed | none — the only push-capable agent |
+| `spec-pipeline` | orchestrator | **T1 (policy)** | edit `*: ask` with gate-config denies; bash `git push*` denied | policy (its instructions) forbids commit/push; frontmatter denies push |
 | `media-image` | media family | **T1** | bash allow `ffmpeg`/`ffprobe`, edit allow `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — configured backend commands are confirmed by the permission layer |
 | `media-video` | media family | **T1** | bash allow `ffmpeg`/`ffprobe`, edit `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — batch renders require explicit user approval |
 | `media-voice` | media family | **T1** | bash allow `ffmpeg`/`ffplay`/`ffprobe`/`arecord`, edit `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — turn-based only; no realtime app ships |

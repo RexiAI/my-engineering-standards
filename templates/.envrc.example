@@ -19,6 +19,12 @@
 #   2. config/model.local.env — gitignored per-machine override.
 #   3. config/agent.local.env — gitignored per-machine credentials
 #      (GITHUB_TOKEN, GH_TOKEN).
+#   4. config/capability.local.env.example — committed abstract capability
+#      defaults (`unknown`, `unknown`).
+#   5. config/capability.local.env — gitignored per-machine capability
+#      override. A machine that has not declared a class keeps `unknown`.
 dotenv_if_exists config/model.local.env.example
 dotenv_if_exists config/model.local.env
 dotenv_if_exists config/agent.local.env
+dotenv_if_exists config/capability.local.env.example
+dotenv_if_exists config/capability.local.env

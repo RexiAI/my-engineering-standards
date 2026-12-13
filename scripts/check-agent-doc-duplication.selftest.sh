@@ -40,13 +40,12 @@ doc_lines() { local i; for i in $(seq 1 19); do echo "filler $i"; done; echo "$1
 
 # ── AC-036-01 — trimmed orchestrator ─────────────────────────────────────────────
 has() { grep -qF -- "$2" "$1"; }
-check "AC-036-01-01 frontmatter byte-identical to HEAD" bash -c \
-  "cmp <(awk 'NR==1||!e{print} /^---\$/&&NR>1{e=1}' '$AGENT') \
-       <(git -C '$ROOT' show HEAD:agents/spec-pipeline.md | awk 'NR==1||!e{print} /^---\$/&&NR>1{e=1}')"
+check "AC-036-01-01 frontmatter carries the orchestrator shape" bash -c \
+  "grep -qx 'name: spec-pipeline' '$AGENT' && grep -qx 'mode: primary' '$AGENT' && grep -qF '\"git push*\": deny' '$AGENT'"
 check "AC-036-01-02 /build stage order" bash -c \
-  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-coder.*spec-refactorer.*spec-verifier.*spec-mutation-runner.*spec-pr-opener'"
+  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-builder.*spec-verifier.*spec-pr-opener'"
 check "AC-036-01-03 /spec flow" bash -c \
-  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-specifier.*spec-ux' && grep -q BLOCKED '$AGENT' && grep -q SKIPPED '$AGENT' && grep -q 'human review' '$AGENT'"
+  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-specifier.*15-design' && grep -q BLOCKED '$AGENT' && grep -q 'human review' '$AGENT'"
 check "AC-036-01-04 stop conditions" bash -c \
   "grep -q \"unless\" '$AGENT' && grep -q \"Verifier's verdict is PASS\" '$AGENT' && grep -q 'do not run the PR Opener' '$AGENT' \
    && grep -q 'cannot proceed' '$AGENT' && grep -q 'budget is exhausted' '$AGENT' && grep -q 'escalate to the human' '$AGENT' \

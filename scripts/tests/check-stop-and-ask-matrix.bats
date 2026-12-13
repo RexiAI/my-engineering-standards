@@ -90,12 +90,12 @@ strip_autopilot_section() {
 
 @test "AC-035-32 — an unconditional question phrase with no autopilot reference FAILs AC-035-32" {
   make_autopilot_fixture "$TMPDIR_HELPER"
-  printf '\nAsk the user before continuing.\n' >> "$TMPDIR_HELPER/agents/spec-coder.md"
+  printf '\nAsk the user before continuing.\n' >> "$TMPDIR_HELPER/agents/spec-builder.md"
   run bash "$REPO_ROOT/scripts/check-stop-and-ask-matrix.sh" "$TMPDIR_HELPER"
   [ "$status" -eq 1 ]
   [[ "$output" == *$'\033[0;31mFAIL'* ]]
   [[ "$output" == *"AC-035-32"* ]]
-  [[ "$output" == *"spec-coder.md"* ]]
+  [[ "$output" == *"spec-builder.md"* ]]
 }
 
 @test "unit — the complete fixture passes the autopilot checks (exit 0)" {

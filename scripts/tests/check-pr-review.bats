@@ -31,11 +31,10 @@ teardown() { teardown_tmpdir; }
 # output, color codes and all (the FAIL/PASS prefix is separated by an
 # escape sequence, hence grepping from 'AC-024-01-12' onward).
 
-seed_gate_repo() { # a scratch repo with the exact 8-agent spec roster committed
+seed_gate_repo() { # a scratch repo with the exact 5-agent spec roster committed
   local repo="$TMPDIR_HELPER/gate" a
   mkdir -p "$repo/agents" "$repo/docs/adr"
-  for a in spec-coder spec-mutation-runner spec-pipeline spec-pr-opener \
-    spec-refactorer spec-specifier spec-ux spec-verifier; do
+  for a in spec-builder spec-pipeline spec-pr-opener spec-specifier spec-verifier; do
     printf '# agent\n' > "$repo/agents/$a.md"
   done
   git -C "$repo" init -q
@@ -50,7 +49,7 @@ seed_gate_repo() { # a scratch repo with the exact 8-agent spec roster committed
   local repo base
   repo="$(seed_gate_repo)"
   base="$(git -C "$repo" rev-parse HEAD)"
-  printf '# changed agent\n' > "$repo/agents/spec-ux.md"
+  printf '# changed agent\n' > "$repo/agents/spec-builder.md"
   run env GITHUB_BASE_SHA="$base" GITHUB_BASE_REF= bash "$REPO_ROOT/scripts/check-pr-review.sh" "$repo"
   [[ "$output" == *"AC-024-01-12: change set modifies agents/spec-*.md without adding or modifying a docs/adr/*.md"* ]]
 }
@@ -59,7 +58,7 @@ seed_gate_repo() { # a scratch repo with the exact 8-agent spec roster committed
   local repo base
   repo="$(seed_gate_repo)"
   base="$(git -C "$repo" rev-parse HEAD)"
-  printf '# changed agent\n' > "$repo/agents/spec-ux.md"
+  printf '# changed agent\n' > "$repo/agents/spec-builder.md"
   printf '# ADR\n' > "$repo/docs/adr/0099-selftest-documented-change.md"
   run env GITHUB_BASE_SHA="$base" GITHUB_BASE_REF= bash "$REPO_ROOT/scripts/check-pr-review.sh" "$repo"
   [[ "$output" == *"AC-024-01-12: change set modifies agents/spec-*.md as a documented pipeline change"* ]]
@@ -68,7 +67,7 @@ seed_gate_repo() { # a scratch repo with the exact 8-agent spec roster committed
 @test "unit: AC-024-01-12 fails loudly when no base ref can be resolved — never a vacuous PASS" {
   local repo
   repo="$(seed_gate_repo)"
-  printf '# changed agent\n' > "$repo/agents/spec-ux.md"
+  printf '# changed agent\n' > "$repo/agents/spec-builder.md"
   # no remote/origin/main, no GITHUB_BASE_* — the old code passed vacuously here.
   # GITHUB_EVENT_NAME is pinned to pull_request so the expectation is hermetic:
   # CI exports it, and a non-pull_request event legitimately skips this clause.
@@ -81,7 +80,7 @@ seed_gate_repo() { # a scratch repo with the exact 8-agent spec roster committed
 @test "unit: AC-024-01-12 skips the change-set clause on a non-pull_request CI event" {
   local repo
   repo="$(seed_gate_repo)"
-  printf '# changed agent\n' > "$repo/agents/spec-ux.md"
+  printf '# changed agent\n' > "$repo/agents/spec-builder.md"
   # A push/schedule/workflow_dispatch event has no base ref by definition, and at
   # fetch-depth 1 there is no HEAD^ either. The pull_request run of the same
   # workflow evaluates the clause, so skipping here is not a vacuous PASS.

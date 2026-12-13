@@ -67,7 +67,7 @@ ROWS
 }
 
 @test "unit: index keeps the stage table rows 5a-5d" {
-  for row in '| 5a | Mutation Runner |' '| 5b | PR Opener |' '| 5c | Deploy Verifier |' '| 5d | Archiver |'; do
+  for row in '| 5a | Mutation evidence |' '| 5b | PR Opener |' '| 5c | Deploy verification |' '| 5d | Archive + PR Opener |'; do
     grep -qF "$row" "$DOC" || { echo "missing stage row: $row" >&2; return 1; }
   done
 }

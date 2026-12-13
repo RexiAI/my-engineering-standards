@@ -63,7 +63,7 @@ not as literals in `opencode.json`.
 
    | Line | File | Role |
    |---|---|---|
-   | 1 | `config/model.local.env.example` | placeholder defaults for the 10 `SPEC_*_MODEL` vars |
+   | 1 | `config/model.local.env.example` | placeholder defaults for the 6 `SPEC_*_MODEL` vars |
    | 2 | `config/model.local.env` | gitignored per-machine override |
    | 3 | `config/agent.local.env` | gitignored per-machine credentials (`GITHUB_TOKEN`, `GH_TOKEN`) |
 
@@ -168,18 +168,16 @@ into child repos (`init-ci.sh --with-pr-review`).
 
 ## Mechanical-stage model and effort guidance
 
-Four pipeline seats do bounded, well-specified work: `spec-deployer`,
-`spec-pr-opener`, `spec-mutation-runner`, and the `spec-pipeline` orchestrator
-(driving `/spec` and `/build`). They are worth right-sizing separately from the
-seats that carry judgment — the Specifier's ambiguity detection, the UX
-Designer's design read, the Verifier's adversarial re-check, and the standalone
-PR review agent's diff read.
+Three pipeline seats do bounded, well-specified work: `spec-builder`,
+`spec-pr-opener`, and the `spec-pipeline` orchestrator (driving `/spec` and
+`/build`). They are worth right-sizing separately from the seats that carry
+judgment — the Specifier's ambiguity detection, the Verifier's adversarial
+re-check, and the standalone PR review agent's diff read.
 
 | Stage | Work shape | Capability class | Preferred effort |
 |---|---|---|---|
-| `spec-deployer` | deterministic waits for the Vercel preview deployment, one HTTP health check, record assembly into `40-deploy.md` | smallest model that reliably follows a multi-step procedure | `low` |
+| `spec-builder` | acceptance/unit tests, the implementation, complexity and duplication cleanup, `30-report.md` assembly | smallest model that reliably follows a multi-step procedure with enough reasoning for structural work | `medium` |
 | `spec-pr-opener` | git and gh invocations, one conventional commit per task, the archive move, PR body assembly | smallest model that reliably follows a multi-step procedure | `low` |
-| `spec-mutation-runner` | mutation-tool runs, survivor triage, one targeted test per reachable survivor, `30-report.md` assembly | smallest model that reliably follows a multi-step procedure, with enough reasoning for survivor triage | `medium` |
 | `spec-pipeline` (orchestrator) | queue dispatch, stage sequencing, gate routing, decision recording | smallest model that reliably follows a multi-step procedure | `low` |
 
 ### Where `effort` actually lives

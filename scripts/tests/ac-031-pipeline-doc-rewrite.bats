@@ -13,13 +13,13 @@ DOC="$REPO_ROOT/docs/SPEC_PIPELINE.md"
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-031-11 — stage table lists 5a, 5b (no longer archives), 5c Deploy Verifier (spec-deployer), 5d Archiver (spec-pr-opener)" {
+@test "AC-031-11 — stage table lists 5a, 5b (no longer archives), 5c script, 5d PR Opener" {
   run section "Stages"
-  [[ "$output" == *"| 5a | Mutation Runner | \`spec-mutation-runner\`"* ]]
+  [[ "$output" == *"| 5a | Mutation evidence | \`scripts/run-mutation.sh\`"* ]]
   [[ "$output" == *"| 5b | PR Opener | \`spec-pr-opener\`"* ]]
   [[ "$output" == *"no longer archives"* ]]
-  [[ "$output" == *"| 5c | Deploy Verifier | \`spec-deployer\`"* ]]
-  [[ "$output" == *"| 5d | Archiver | \`spec-pr-opener\`"* ]]
+  [[ "$output" == *"| 5c | Deploy verification | \`scripts/verify-production-deploy.sh\`"* ]]
+  [[ "$output" == *"| 5d | Archive + PR Opener | \`scripts/archive-spec.sh\`, \`spec-pr-opener\`"* ]]
   # exactly one 5c row and one 5d row
   [ "$(printf '%s\n' "$output" | grep -c '^| 5c ')" -eq 1 ]
   [ "$(printf '%s\n' "$output" | grep -c '^| 5d ')" -eq 1 ]
