@@ -19,7 +19,7 @@ enforces it mechanically at pipeline end (see §The gate below).
 | Coder | the tests in the project suite carrying `AC-NNN-NN` IDs | Leaves no report artifact — the build/test commands it ran and their exit codes are re-recorded by the Verifier in `25-verification.md` |
 | Refactorer | gates re-run by the Verifier | The gates it applied (complexity, duplication, property tests) with before/after measurements — re-recorded by the Verifier; the complexity summary is carried into `30-report.md` |
 | Verifier | `25-verification.md` | Per check: the exact command, its real output, its exit code, and a timestamp |
-| Mutation Runner | `30-report.md` | Mutation score (or skip reason), equivalent mutants, final test status |
+| Mutation evidence | `30-report.md` | Mutation score (or skip reason), equivalent mutants, final test status — written by `scripts/run-mutation.sh --evidence`; no mutation agent exists |
 | PR Opener | `30-report.md` | PR URL and commit count, appended after the PR opens |
 | Deploy Verifier | `40-deploy.md` | Deploy URL, build status (pass/fail/skip), health check status, E2E verdict (pass/fail/skip), timestamp, phase-3 attempt count, verdict (PASS/FAIL/ESCALATED/SKIPPED) |
 
@@ -111,8 +111,8 @@ A spec pipeline run is done when all of the following hold — mechanically, not
 aspirationally:
 
 1. **Every stage reported green.** Coder suite green; Refactorer structure
-   clean; Verifier PASS (`25-verification.md`); Mutation Runner GREEN
-   (`30-report.md`); Deploy Verifier green or skipped (`40-deploy.md`).
+   clean; Verifier PASS (`25-verification.md`); mutation evidence GREEN
+   (`30-report.md`, `## Mutation testing` written by `scripts/run-mutation.sh`); Deploy Verifier green or skipped (`40-deploy.md`).
 2. **`specs/NNN-slug/30-report.md` exists.** This is the *finished* signal —
    both `archive-spec.sh` (refuses to archive without it) and the enforcement
    gate (`check-specs-archived.sh`) key off it.

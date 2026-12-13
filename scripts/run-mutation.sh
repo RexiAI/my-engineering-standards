@@ -1,5 +1,6 @@
 #!/bin/bash
-# run-mutation.sh — Bounded, scoped mutation runs (ADR 0028).
+# run-mutation.sh — Bounded, scoped mutation runs (ADR 0028) and the single
+# producer of the `## Mutation testing` evidence block.
 #
 # Mutation testing is a quality gate, not a background job. A whole-tree Stryker
 # run is minutes of CPU that a spec stage does not need, and a retry loop with no
@@ -13,6 +14,8 @@
 #              is kept and the exit code says "budget exceeded"; it never hangs.
 #   * passes — the caller may target the survivor files with `--only`; two runs
 #              (scope pass + survivor pass) are the whole budget for one spec.
+#   * tier   — `mvp` plus `risk=standard` skips (a mvp project has no mutation
+#              gate); every other tier, and any high-risk diff, runs.
 #
 # Whole-tree mutation is a release activity: `scripts/run-mutation.sh --all`.
 #
@@ -20,6 +23,8 @@
 #   scripts/run-mutation.sh [--base REF] [--budget SECONDS] [--threshold PCT]
 #                           [--report PATH] [--incremental-file PATH]
 #                           [--only FILE[,FILE...]] [--all]
+#                           [--tier mvp|production|multi-service|unknown]
+#                           [--risk standard|high] [--evidence PATH]
 #
 #   --base REF        git ref to diff against (default: merge-base with origin/main,
 #                     then origin/main, then main)
@@ -33,13 +38,17 @@
 #                     cache file (default reports/mutation/stryker-incremental.json)
 #   --only FILES      mutate exactly these files (the survivor pass)
 #   --all             mutate the whole tree (release only)
+#   --tier TIER       conformance tier: mvp, production, multi-service, or unknown.
+#                     `mvp` plus risk=standard skips; unknown always runs.
+#   --risk RISK       standard (default) or high; high always runs, even on mvp.
+#   --evidence PATH   append a `## Mutation testing` evidence block to PATH.
 #
 # Environment:
 #   MUTATION_BASE, MUTATION_BUDGET_SECONDS, MUTATION_THRESHOLD,
 #   MUTATION_REPORT, MUTATION_INCREMENTAL_FILE
 #
 # Exit codes:
-#   0   score >= threshold
+#   0   score >= threshold, or a legitimate tier/risk skip
 #   1   score < threshold
 #   2   nothing to mutate (no changed files, or no survivor files given) — a skip,
 #       not a failure
@@ -61,9 +70,13 @@ REPORT="${MUTATION_REPORT:-reports/mutation/mutation.json}"
 INCREMENTAL="${MUTATION_INCREMENTAL_FILE:-reports/mutation/stryker-incremental.json}"
 MODE="diff"
 ONLY_FILES=()
+TIER=""
+RISK="standard"
+EVIDENCE=""
+ORIG_ARGS=("$@")
 
 usage() {
-  sed -n '2,60p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,76p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die() { echo "run-mutation: $*" >&2; exit 3; }
@@ -83,6 +96,12 @@ while [ "$#" -gt 0 ]; do
     --only) ONLY_FILES+=("${2:-}"); shift 2 ;;
     --only=*) ONLY_FILES+=("${1#*=}"); shift ;;
     --all) MODE="all"; shift ;;
+    --tier) TIER="${2:-}"; shift 2 ;;
+    --tier=*) TIER="${1#*=}"; shift ;;
+    --risk) RISK="${2:-}"; shift 2 ;;
+    --risk=*) RISK="${1#*=}"; shift ;;
+    --evidence) EVIDENCE="${2:-}"; shift 2 ;;
+    --evidence=*) EVIDENCE="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument '$1' (try --help)" ;;
   esac
@@ -91,6 +110,70 @@ done
 [ -n "$BUDGET" ] && [[ "$BUDGET" =~ ^[0-9]+$ ]] || die "--budget must be an integer number of seconds"
 [ -n "$THRESHOLD" ] && [[ "$THRESHOLD" =~ ^[0-9]+$ ]] || die "--threshold must be an integer percentage"
 [ "$BUDGET" -gt 0 ] || die "--budget must be greater than zero"
+
+case "$RISK" in
+  standard|high) ;;
+  *) die "--risk must be 'standard' or 'high', got '$RISK'" ;;
+esac
+case "$TIER" in
+  ""|mvp|production|multi-service|unknown) ;;
+  *) die "--tier must be mvp, production, multi-service, or unknown, got '$TIER'" ;;
+esac
+
+# The evidence block is the one machine-readable record of this run. Only this
+# script writes it; no agent appends or rewrites it.
+write_evidence() { # write_evidence <exit> <covered> <incl> <verdict> [reason]
+  local code="$1" covered="$2" incl="$3" verdict="$4" reason="${5:-}"
+  [ -n "$EVIDENCE" ] || return 0
+  mkdir -p "$(dirname "$EVIDENCE")"
+  {
+    printf '\n## Mutation testing\n\n'
+    printf 'command: %s %s\n' "${BASH_SOURCE[0]}" "${ORIG_ARGS[*]}"
+    printf 'exit: %s\n' "$code"
+    printf 'at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'score_covered: %s\n' "$covered"
+    printf 'score_including_no_coverage: %s\n' "$incl"
+    printf 'threshold: %s\n' "$THRESHOLD"
+    printf 'verdict: %s\n' "$verdict"
+    [ -z "$reason" ] || printf 'reason: %s\n' "$reason"
+  } >> "$EVIDENCE"
+}
+
+# score_fields — sets SCORE_COVERED / SCORE_INCL from the JSON report (n/a when
+# absent). Percentages are printed without the trailing '%'.
+score_fields() {
+  SCORE_COVERED="n/a"
+  SCORE_INCL="n/a"
+  [ -f "$REPORT" ] || return 0
+  local out
+  out="$(node - "$REPORT" <<'NODE' 2>/dev/null || true
+const fs = require('node:fs');
+const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const counts = { Killed: 0, Survived: 0, Timeout: 0, NoCoverage: 0 };
+for (const info of Object.values(report.files ?? {})) {
+  for (const mutant of info.mutants ?? []) {
+    if (mutant.status in counts) counts[mutant.status] += 1;
+  }
+}
+const covered = counts.Killed + counts.Survived + counts.Timeout;
+const incl = covered + counts.NoCoverage;
+const pct = (n, d) => (d === 0 ? 'n/a' : String(Math.round((1000 * n) / d) / 10));
+console.log(pct(counts.Killed + counts.Timeout, covered));
+console.log(pct(counts.Killed + counts.Timeout, incl));
+NODE
+)"
+  SCORE_COVERED="$(printf '%s\n' "$out" | sed -n '1p')"
+  SCORE_INCL="$(printf '%s\n' "$out" | sed -n '2p')"
+  [ -n "$SCORE_COVERED" ] || SCORE_COVERED="n/a"
+  [ -n "$SCORE_INCL" ] || SCORE_INCL="n/a"
+}
+
+# ── tier/risk skip: mvp + standard never invokes the mutation tool ───────────
+if [ "$TIER" = "mvp" ] && [ "$RISK" != "high" ]; then
+  echo "run-mutation: skipped (tier: mvp, risk: $RISK)"
+  write_evidence 0 "n/a" "n/a" "SKIP" "skipped (tier: mvp)"
+  exit 0
+fi
 
 command -v npx >/dev/null 2>&1 || die "npx not found"
 command -v node >/dev/null 2>&1 || die "node not found"
@@ -127,6 +210,7 @@ else
   CHANGED="$(git diff --name-only --diff-filter=ACMR "$BASE" -- 2>/dev/null || true)"
   if [ -z "$CHANGED" ]; then
     echo "run-mutation: no changed files against '$BASE' — nothing to mutate (skip)"
+    write_evidence 2 "n/a" "n/a" "SKIP"
     exit 2
   fi
   STRYKER_ARGS=(--since "$BASE")
@@ -191,14 +275,32 @@ NODE
 if [ "$STATUS" -eq 124 ]; then
   echo "run-mutation: budget of ${BUDGET}s exceeded — partial report kept at $REPORT" >&2
   if [ -f "$REPORT" ]; then print_score || true; fi
+  score_fields
+  write_evidence 124 "$SCORE_COVERED" "$SCORE_INCL" "FAIL"
   exit 124
 fi
 
 if [ "$STATUS" -ne 0 ]; then
   echo "run-mutation: stryker exited $STATUS (tooling failure, not a score)" >&2
   if [ -f "$REPORT" ]; then print_score || true; fi
+  score_fields
+  write_evidence 3 "$SCORE_COVERED" "$SCORE_INCL" "FAIL"
   exit 3
 fi
 
-[ -f "$REPORT" ] || die "stryker exited 0 but wrote no report at $REPORT (check jsonReporter.fileName)"
-print_score
+if [ ! -f "$REPORT" ]; then
+  echo "run-mutation: stryker exited 0 but wrote no report at $REPORT (check jsonReporter.fileName)" >&2
+  score_fields
+  write_evidence 3 "$SCORE_COVERED" "$SCORE_INCL" "FAIL"
+  exit 3
+fi
+
+SCORE_STATUS=0
+print_score || SCORE_STATUS=$?
+score_fields
+if [ "$SCORE_STATUS" -eq 0 ]; then
+  write_evidence 0 "$SCORE_COVERED" "$SCORE_INCL" "PASS"
+else
+  write_evidence "$SCORE_STATUS" "$SCORE_COVERED" "$SCORE_INCL" "FAIL"
+fi
+exit "$SCORE_STATUS"
