@@ -16,33 +16,31 @@ sections your stage file names, plus that stage file — not the whole set.
 | 0 | Informal spec | — (you) | Write `specs/NNN-slug/00-informal.md` in your own words |
 | 1 | Specifier | `spec-specifier` | Nothing yet — review the output |
 | — | **Human gate** | — | Read `10-tasks.md` + `20-acceptance/` + `15-design.md` (if present). Fix or approve. |
-| 2 | Coder | `spec-coder` | Nothing — runs to green tests |
-| 3 | Refactorer | `spec-refactorer` | Nothing — runs to clean structure |
-| 4 | Verifier | `spec-verifier` | Nothing — independently re-checks stages 2-3 |
-| 5a | Mutation Runner | `spec-mutation-runner` | Nothing — bounded, scoped mutation (ADR 0028), only if Verifier passed |
-| 5b | PR Opener | `spec-pr-opener` | Nothing — commits, pushes, opens draft PR (no longer archives), only if Mutation Runner green |
-| 5c | Deploy Verifier | `spec-deployer` | Nothing — waits for the live Vercel preview deployment, verifies health check + E2E against it, writes `40-deploy.md`; frontend lanes only, otherwise a recorded skip |
-| 5d | Archiver | `spec-pr-opener` | Nothing — runs the archive as the genuinely final act, only if `40-deploy.md` carries a PASS verdict or a recorded skip |
+| 2 | Builder | `spec-builder` | Nothing — tests, implementation, and structure in one pass |
+| 3 | Verifier (split profile only, optional) | `spec-verifier` | Nothing — independently re-checks the builder |
+| 5b | PR Opener | `spec-pr-opener` | Nothing — commits, pushes, opens draft PR; only after `30-report.md` is green |
+| 5c | Deploy verification | `scripts/verify-production-deploy.sh` | Nothing — waits for the live preview, checks health + E2E, writes `40-deploy.md` |
+| 5d | Archive + PR Opener | `scripts/archive-spec.sh`, `spec-pr-opener` | Nothing — the script archives, the same PR Opener commits and pushes |
 | — | Output | — | Review the draft PR |
 
 Two commands drive it: `/spec` runs stage 1 and stops. `/build` runs stages 2-5 and
-opens the PR.
+opens the PR. The pipeline never selects a third build agent.
 
 ## Stage files
 
 | Stage | Agent | Stage file |
 |---|---|---|
 | 1 | Specifier | `docs/spec-pipeline/specifier.md` |
-| 2 | Coder | `docs/spec-pipeline/coder.md` |
-| 3 | Refactorer | `docs/spec-pipeline/refactorer.md` |
-| 4 | Verifier | `docs/spec-pipeline/verifier.md` |
-| 5a | Mutation Runner | `docs/spec-pipeline/mutation-runner.md` |
-| 5b | PR Opener | `docs/spec-pipeline/pr-opener.md` |
-| 5c | Deploy Verifier | `docs/spec-pipeline/deployer.md` |
-| 5d | Archiver | `docs/spec-pipeline/pr-opener.md` |
+| 2 | Builder | `docs/spec-pipeline/builder.md` |
+| 3 | Verifier (split only) | `docs/spec-pipeline/verifier.md` |
+| 5a | Mutation evidence (script) | `docs/spec-pipeline/mutation-runner.md` |
+| 5b / 5d | PR Opener | `docs/spec-pipeline/pr-opener.md` |
+| 5c | Deploy verification (script) | `docs/spec-pipeline/deployer.md` |
 
 Shared files; read one only when your stage file says "Must read" it:
 
+- `docs/spec-pipeline/harness-modes.md` — profile rules, class order, risk, and
+  the legacy aliases; the resolver is the only owner.
 - `docs/spec-pipeline/audit-contract.md` — audit contract, evidence blocks,
   definition of done.
 - `docs/spec-pipeline/post-pr-loops.md` — post-PR CI loop, production deploy
@@ -61,9 +59,11 @@ specs/NNN-slug/                          ← PR branch only, gone on main
   15-design.md          specifier (design read): design read, dial values, per-task directives (UI-surface specs only)
   20-acceptance/
     AC-NNN-name.md      specifier: Given/When/Then scenarios, one file per task
-  25-verification.md    verifier: independent re-check results, PASS/FAIL verdict
-  30-report.md          architect: mutation score, complexity, gate results, remediation record
-  40-deploy.md          deploy verifier: deploy evidence — deploy URL, build status, health check status, E2E verdict (frontend lanes; a recorded skip reason otherwise)
+  25-verification.md    verifier (split) or builder (single): independent re-check results, PASS/FAIL verdict
+  30-report.md          builder: gate results, final test status, remediation record; the ## Mutation testing block is appended by scripts/run-mutation.sh
+  32-final-audit.md     builder: ## Incomplete, ## Assumed without checking, ## Not exercised
+  35-harness-issues.md  unattended runs: Kind/Task/At/Detail blocks from scripts/record-harness-issue.sh
+  40-deploy.md          deploy script: deploy URL, build status, health check, E2E, verdict (frontend lanes; a recorded skip otherwise)
 
 docs/changes/NNN-slug.md                 ← long-lived, on main, written by stage 5d via archive-spec.sh
 ```
@@ -181,17 +181,18 @@ ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
 a narrow, stated exception:
 
 - Only the two tail stages that write to the branch may commit and push:
-  stage 5b (PR Opener) and stage 5d (Archiver) — the same `spec-pr-opener`
-  agent, acting twice. 5d runs under the same commit-and-push carve-out as 5b:
-  branch `spec/NNN-slug`, never `main`/`master`.
+  stage 5b (PR Opener) and stage 5d (same `spec-pr-opener` agent, acting again
+  after the archive script). 5d runs under the same commit-and-push carve-out as
+  5b: branch `spec/NNN-slug`, never `main`/`master`.
 - They may commit, push, and open a **draft** PR, but only:
   - on a branch named `spec/NNN-slug`, never `main`/`master`
   - one conventional commit per task from `10-tasks.md`
   - the tracked, append-only ledger `runs.jsonl` is committed in the PR Opener's
     own docs/archive commit — never in a task commit, never gitignored, never
     left dirty in the working tree
-  - only after the Verifier reports PASS and the Architect reports every
-    configured gate green
+  - only after the Verifier reports PASS in split profile and the builder's
+    `30-report.md` records every configured gate green, including the mutation
+    result
 - Any gate failure halts the pipeline. Nothing is committed. `30-report.md`
   explains what failed.
 - The PR body links `10-tasks.md` and `30-report.md`. CI gates are the reviewer of
@@ -207,10 +208,9 @@ budgets.
 
 **Phase 1 — Pre-PR loop.** The local gates and the design gates, run before
 anything is pushed. On a Verifier BLOCK the pipeline hands the failing fix
-back to the Coder (behavior failures) or the Refactorer (structural/complexity
-failures), then re-invokes the Verifier for **scoped re-verification**: it
-re-runs only the failing gates, not the whole suite. The Phase 1 budget is
-**max 3**.
+back to `spec-builder`, then re-invokes the Verifier for **scoped
+re-verification**: it re-runs only the failing gates, not the whole suite. The
+Phase 1 budget is **max 3**.
 
 **Phase 2 — Post-PR loop.** The CI gates that run after the push. Its budget
 is **max 3**, and its counter is independent of **Phase 1** — a Phase 1

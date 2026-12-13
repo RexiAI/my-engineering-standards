@@ -35,7 +35,7 @@ Read `docs/SPEC_PIPELINE.md` (`§Autopilot mode`, `§Hard stops`, `§Never-list`
 3. **Process each `<slug>` sequentially in queue order**:
    For each `<slug>`:
    - **Preflight**: Run `scripts/autopilot-preflight.sh <slug>` via `run_command`. On non-zero exit, treat it as a hard stop (do not skip to the next slug).
-   - **Stage 1 (if needed)**: If `specs/<slug>/10-tasks.md` or `specs/<slug>/20-acceptance/` is absent, invoke `spec-specifier` and `spec-ux` via `invoke_subagent` with autopilot `on`.
+   - **Stage 1 (if needed)**: If `specs/<slug>/10-tasks.md` or `specs/<slug>/20-acceptance/` is absent, invoke `spec-specifier` via `invoke_subagent` with autopilot `on`; the specifier loads the design skill only for a UI surface.
    - **Stages 2–5**: Execute the `build` skill's full or lite chain (`scripts/resolve-pipeline-mode.sh`) with autopilot `on`, including creating `spec/<slug>` from `HEAD` if branch naming is the sole PR Opener precondition gap (never pushing `main`/`master`).
    - **Hard-stop handling**: On any hard stop (`docs/SPEC_PIPELINE.md §Hard stops` or `§Never-list`), halt the queue immediately — **do not** continue to the next slug.
    - **Harness problems**: On an environment or tool problem (missing file, broken credential), run `scripts/record-harness-issue.sh specs/<slug> --kind <environment|task|tool> --task <label> --detail <text>`, then continue or stop per the matrix. A harness issue is not a gate failure and never a pass.

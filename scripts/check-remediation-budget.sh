@@ -104,7 +104,7 @@ echo "── Check 1: docs/SPEC_PIPELINE.md (AC-008-01) ──"
 if require_file "AC-008-01" "docs/SPEC_PIPELINE.md missing" "$PIPELINE_DOC"; then
   assert_contains "AC-008-01" "remediation-budget section present" "## Remediation budget" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 — Pre-PR loop named" "Phase 1 — Pre-PR loop" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "BLOCK hands back to Coder/Refactorer" "hands the failing fix back to the Coder (behavior failures) or the Refactorer (structural/complexity failures)" "$PIPELINE_DOC"
+  assert_contains "AC-008-01" "BLOCK hands back to the builder" "hands the failing fix back to \`spec-builder\`" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 budget is max 3" "Phase 1 budget is **max 3**" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 — Post-PR loop named" "Phase 2 — Post-PR loop" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 budget is max 3" "budget is **max 3**" "$PIPELINE_DOC"

@@ -30,9 +30,8 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
 - `subagent: true` and `mainAgent: false`: registers the definition as an
   invocable background subagent without replacing the primary session agent.
 - `tools`:
-  - Write- and test-capable stage subagents (`spec-specifier`, `spec-ux`,
-    `spec-coder`, `spec-refactorer`, `spec-verifier`, `spec-mutation-runner`,
-    `spec-pr-opener`, `spec-deployer`, `e2e-runner`, and opt-in
+  - Write- and test-capable subagents (`spec-specifier`, `spec-builder`,
+    `spec-verifier`, `spec-pr-opener`, `spec-pipeline`, `e2e-runner`, and opt-in
     `agents-optional/media-*.md`) declare
     `tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]`.
   - Read-only T0 agents (`pr-review` and opt-in `voice-concierge`) omit `tools:`,
@@ -55,9 +54,9 @@ slash commands:
 1. **`/spec <slug, path, or informal spec text>`**
    Runs `scripts/judgment-preflight.sh` and `scripts/autopilot-trigger.sh`,
    creates or locates `specs/NNN-slug/00-informal.md`, delegates Stage 1 to
-   `spec-specifier` and Stage 1.5 to `spec-ux` via `invoke_subagent`, and pauses
-   at the human review gate (`10-tasks.md`, `20-acceptance/`, and optional
-   `15-design.md`).
+   `spec-specifier` via `invoke_subagent`, and pauses at the human review gate.
+   The specifier loads `skills/design-read/SKILL.md` only when the informal spec
+   names a UI surface; there is no separate UX stage or agent.
 2. **`/build <NNN-slug> [lite|full]`**
    Resolves the pipeline profile via `scripts/resolve-pipeline-mode.sh`, the
    single owner of the decision (rules: `docs/spec-pipeline/harness-modes.md`),

@@ -6,7 +6,7 @@ Index: `docs/SPEC_PIPELINE.md §Lite mode`. Profile rules:
 `docs/adr/0031-one-agent-per-task.md`.
 
 `lite` is no longer a separate stage set. It is a compatibility alias for the
-two-agent `split` profile:
+two-agent `split` profile: `lite` → `split` and `full` → `split`.
 
 | Token | Profile | Implementing agents |
 |---|---|---|

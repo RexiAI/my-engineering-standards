@@ -15,18 +15,16 @@ enforces it mechanically at pipeline end (see §The gate below).
 
 | Stage | Evidence artifact(s) | What it must record |
 |---|---|---|
-| Specifier | `10-tasks.md` + `20-acceptance/` | Task acceptance criteria and scenario IDs (`AC-NNN-NN`) |
-| Coder | the tests in the project suite carrying `AC-NNN-NN` IDs | Leaves no report artifact — the build/test commands it ran and their exit codes are re-recorded by the Verifier in `25-verification.md` |
-| Refactorer | gates re-run by the Verifier | The gates it applied (complexity, duplication, property tests) with before/after measurements — re-recorded by the Verifier; the complexity summary is carried into `30-report.md` |
-| Verifier | `25-verification.md` | Per check: the exact command, its real output, its exit code, and a timestamp |
-| Mutation evidence | `30-report.md` | Mutation score (or skip reason), equivalent mutants, final test status — written by `scripts/run-mutation.sh --evidence`; no mutation agent exists |
-| PR Opener | `30-report.md` | PR URL and commit count, appended after the PR opens |
-| Deploy Verifier | `40-deploy.md` | Deploy URL, build status (pass/fail/skip), health check status, E2E verdict (pass/fail/skip), timestamp, phase-3 attempt count, verdict (PASS/FAIL/ESCALATED/SKIPPED) |
+| Specifier | `10-tasks.md` + `20-acceptance/` (+ `15-design.md` when a UI surface exists) | Task acceptance criteria and scenario IDs (`AC-NNN-NN`) |
+| Builder | `25-verification.md` (single profile), `30-report.md`, `32-final-audit.md` | Per-check command/exit/timestamp in a solo run; gate results, final test status, remediation record, and the three final-audit sections |
+| Mutation evidence | `30-report.md` `## Mutation testing` | Mutation score (or skip reason), equivalent mutants, final test status — appended by `scripts/run-mutation.sh --evidence`; no mutation agent exists |
+| PR Opener (`spec-pr-opener`) | `30-report.md` | PR URL and commit count, appended after the PR opens |
+| Deploy verification | `40-deploy.md` | Deploy URL, build status (pass/fail/skip), health check status, E2E verdict (pass/fail/skip), timestamp, phase-3 attempt count, verdict (PASS/FAIL/ESCALATED/SKIPPED) — written by `scripts/verify-production-deploy.sh` |
 
-The Coder and Refactorer deliberately leave no report artifact. Their claims
-become auditable not because they write them down, but because the Verifier
-re-executes every claim and records the command and exit code in
-`25-verification.md` — a claim that was never re-run is a gap in the audit
+The builder (`spec-builder`) owns the report and the verification artifact; the Verifier in split
+profile writes `25-verification.md` itself. The claims become auditable because
+the gates are executed and their exit codes recorded, not because a second agent
+restates them in prose — a claim that was never re-run is a gap in the audit
 trail, and the gate fails the folder for it.
 
 ### The five Verifier checks
@@ -96,12 +94,13 @@ fails the gate — the step never hands the script an unfinished folder.
 `--require-deploy` splits the deploy-artifact rule by stage (ADR 0010;
 implements the upgrade path spec 031's gate comment documented). Stage 5b (the
 PR Opener) runs the gate **without** the flag, pre-push: a *missing*
-`40-deploy.md` in a frontend repo is tolerated there, because stage 5c (the
-Deploy Verifier) can only write it after the PR opens — while a present-but-
+`40-deploy.md` in a frontend repo is tolerated there, because the deploy script
+(stage 5c) can only write it after the PR opens — while a present-but-
 empty or malformed artifact still fails, preserving AC-031-19's guarantee.
-Stage 5d (the Archiver, same agent) runs the gate **with** `--require-deploy`
-as the pipeline's final gate, where a missing frontend `40-deploy.md` exits
-non-zero (AC-031-21) at the stage where it can actually be satisfied.
+Stage 5d (the same PR Opener, after `scripts/archive-spec.sh`) runs the gate
+**with** `--require-deploy` as the pipeline's final gate, where a missing
+frontend `40-deploy.md` exits non-zero (AC-031-21) at the stage where it can
+actually be satisfied.
 Non-frontend behavior is flag-independent.
 
 
@@ -110,28 +109,27 @@ Non-frontend behavior is flag-independent.
 A spec pipeline run is done when all of the following hold — mechanically, not
 aspirationally:
 
-1. **Every stage reported green.** Coder suite green; Refactorer structure
-   clean; Verifier PASS (`25-verification.md`); mutation evidence GREEN
-   (`30-report.md`, `## Mutation testing` written by `scripts/run-mutation.sh`); Deploy Verifier green or skipped (`40-deploy.md`).
+1. **Every stage reported green.** Builder suite green and structure clean
+   (`30-report.md`); Verifier PASS in split profile (`25-verification.md`);
+   mutation evidence GREEN (`30-report.md`, `## Mutation testing` written by
+   `scripts/run-mutation.sh`); deploy script green or skipped (`40-deploy.md`).
 2. **`specs/NNN-slug/30-report.md` exists.** This is the *finished* signal —
    both `archive-spec.sh` (refuses to archive without it) and the enforcement
    gate (`check-specs-archived.sh`) key off it.
 3. **Draft PR open** on `spec/NNN-slug`, body linking `10-tasks.md` and
    `30-report.md`.
 4. **`40-deploy.md` present** with a verdict or a recorded skip reason — the
-   Deploy Verifier's artifact (stage 5c); frontend lanes carry a verdict,
+   deploy script's artifact (stage 5c); frontend lanes carry a verdict,
    non-frontend lanes carry the skip reason.
 5. **Gate green.** `scripts/check-specs-archived.sh` (self-ci `validate` job, no
    `continue-on-error`) passes — a finished spec can never merge without its
    archive.
-6. **Stage 5d (the Archiver) ran `scripts/archive-spec.sh` as the pipeline's
-   final act.** The PR carries `docs/changes/NNN-slug.md` and no longer contains
-   `specs/NNN-slug/`.
+6. **Stage 5d ran `scripts/archive-spec.sh` as the pipeline's final act.** The PR
+   carries `docs/changes/NNN-slug.md` and no longer contains `specs/NNN-slug/`.
 
-The pipeline finishes at the moment stage 5d (the Archiver) runs the archive as
-its final act and pushes the archive commit — after stage 5c's deploy
-verification, never before. The merge commit itself lands
-`main` with the spec already archived. After the merge, the production deploy
+The pipeline finishes at the moment stage 5d runs the archive and pushes the
+archive commit — after stage 5c's deploy verification, never before. The merge
+commit itself lands `main` with the spec already archived. After the merge, the production deploy
 verification lane runs against the live system for Vercel-linked frontend repos
 (`docs/spec-pipeline/post-pr-loops.md`, §Production deploy verification
 (post-merge)) — apart from that lane, what
