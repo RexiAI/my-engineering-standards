@@ -1,5 +1,9 @@
 ---
+name: media-producer
 description: Orchestrates end-to-end media production — script, storyboard, keyframe images, video clips, narration, final assembly — by delegating to media-image, media-video, media-voice.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: all
 permission:
   read:

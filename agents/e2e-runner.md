@@ -1,5 +1,9 @@
 ---
-description: Authors, maintains, and runs agentic E2E suites for TS/Node and React Native child repos using the e2e-testing standard — two duties: test author/maintainer, and bug-bash orchestrator. Ground truth from run artifacts before any claim of green; bounded fix rounds; never commits or pushes.
+name: e2e-runner
+description: "Authors, maintains, and runs agentic E2E suites for TS/Node and React Native child repos using the e2e-testing standard — two duties: test author/maintainer, and bug-bash orchestrator. Ground truth from run artifacts before any claim of green; bounded fix rounds; never commits or pushes."
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:

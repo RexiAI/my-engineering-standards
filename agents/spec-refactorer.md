@@ -1,5 +1,9 @@
 ---
+name: spec-refactorer
 description: Reduces cyclomatic complexity, removes duplication, and adds property tests. Stage 3 of the spec pipeline — see docs/SPEC_PIPELINE.md. Has no knowledge of the requirements, judges structure only.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:

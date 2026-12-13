@@ -10,7 +10,7 @@
 # the behavioural ones.
 #
 # Checks:
-#   AC-045-01  ADR 0030 exists with the template section set; index row present
+#   AC-045-01  ADR 0031 exists with the template section set; index row present
 #   AC-045-02  pr-size-gate.sh exists, executable, counts changed/excluded
 #   AC-045-03  pr-size-gate.sh classifies tier/automerge/override
 #   AC-045-04  agents/pr-review.md carries both Review-Verdict lines
@@ -117,16 +117,16 @@ init_paths() { # init_paths <root>
   GIT_WF="$ROOT_DIR/docs/GIT_WORKFLOW.md"
   CI_CD="$ROOT_DIR/docs/CI_CD.md"
   BRANCH_PROT="$ROOT_DIR/templates/branch-protection.md"
-  ADR="$ROOT_DIR/docs/adr/0030-pr-size-gate-and-review-gated-auto-merge.md"
+  ADR="$ROOT_DIR/docs/adr/0031-pr-size-gate-and-review-gated-auto-merge.md"
   ADR_INDEX="$ROOT_DIR/docs/adr/README.md"
 }
 
 check_adr() { # AC-045-01
-  verify_grep AC-045-01 "$ADR" "ADR 0030 carries the template section set" \
+  verify_grep AC-045-01 "$ADR" "ADR 0031 carries the template section set" \
     "## Title" "## Status" "## Context" "## Decision" "## Alternatives Considered" \
     "## Consequences" "## Compliance"
-  verify_grep AC-045-01 "$ADR_INDEX" "ADR index carries the 0030 row" \
-    "| 0030 |" "0030-pr-size-gate-and-review-gated-auto-merge.md"
+  verify_grep AC-045-01 "$ADR_INDEX" "ADR index carries the 0031 row" \
+    "| 0031 |" "0031-pr-size-gate-and-review-gated-auto-merge.md"
 }
 
 check_size_gate_script() { # AC-045-02 / AC-045-03
@@ -210,7 +210,7 @@ check_self_hosting() { # AC-045-11
   # The literal is assembled at runtime so this script's own pattern cannot
   # match itself (same technique as check-pr-review.sh's key-shape patterns).
   local live_assign="PR_AUTOMERGE_MODE""=live" live_hits
-  live_hits="$(grep -rn --exclude-dir=tests --exclude="$(basename "$0")" \
+  live_hits="$(grep -rn --exclude-dir=tests --exclude-dir=changes --exclude="$(basename "$0")" \
     -F -- "$live_assign" \
     "$ROOT_DIR/.github" "$ROOT_DIR/scripts" "$ROOT_DIR/docs" "$ROOT_DIR/templates" "$AGENTS_MD" 2>/dev/null || true)"
   if [ -z "$live_hits" ]; then

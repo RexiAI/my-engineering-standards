@@ -92,6 +92,7 @@ Every guide is distilled from official upstream documentation at a pinned versio
 - Read `docs/SPEC_PIPELINE.md` (the index; its §Stage files table maps each stage to its own file) before running `/spec` or `/build`, or before writing an informal spec under `specs/`.
 - Read `docs/LOOP_ENGINEERING.md` before designing or running a loop (an automated agent cycle with durable state).
 - Read `docs/AGENTS_AND_SKILLS.md` before creating or modifying any agent in `agents/` or skill in `skills/`/`language-specific/`.
+- Read `docs/ANTIGRAVITY.md` when running or customizing subagents, pipeline skills (`/spec`, `/build`, `/autopilot`), or `PreToolUse` hooks in Google Antigravity (enforced by `scripts/check-antigravity.sh`).
 - Read `docs/GOVERNANCE.md` before changing pipeline roles, the gate catalog, or billing constraints — trust tiers, model-assignment discipline, and the ADR requirement live there.
 - Read `docs/OFFICIAL_REFERENCES.md` before citing external framework documentation, before trusting a version-specific claim in any `language-specific/` guide, or before refreshing a guide against new upstream releases.
 

@@ -272,18 +272,62 @@ act_opencode_wiring() { # symlink by default, real copies with --copy-agents
   done
 }
 
+act_antigravity_wiring() { # symlink by default, real copies with --copy-agents (mirrors act_opencode_wiring)
+  local entry dest src
+  mkdir -p "$REPO_ROOT/.agents"
+  for entry in ${CAT_FILES[$1]}; do
+    dest="$REPO_ROOT/$entry"
+    ACT_APPLIED=$((ACT_APPLIED + 1))
+    DETAIL="$DETAIL$entry, "
+    if [ -e "$dest" ] || [ -L "$dest" ]; then continue; fi
+    case "$entry" in
+      .agents/skills.json)
+        cp "$STANDARDS_DIR/templates/antigravity-skills.json.bridge" "$dest"
+        ;;
+      .agents/agents)
+        if [ "$COPY_AGENTS" = true ]; then
+          cp -r "$STANDARDS_DIR/agents" "$dest"
+        else
+          ln -s "../.standards/agents" "$dest"
+        fi
+        ;;
+      .agents/skills | .agents/hooks.json)
+        src="$STANDARDS_DIR/$entry"
+        if [ "$COPY_AGENTS" = true ] && [ -e "$src" ]; then
+          cp -r "$src" "$dest"
+        else
+          ln -s "../.standards/$entry" "$dest"
+        fi
+        ;;
+    esac
+    ACT_CREATED=$((ACT_CREATED + 1))
+  done
+}
+
 # ── media agent family (opt-in, ADR 0018) ─────
 # The family lives in `agents-optional/`, which the default `.opencode/agents`
 # wiring never reaches, and `.opencode/agents` is a symlink into `.standards/`
 # so no file can be dropped inside it. Loading the family per repo therefore
 # means naming it in the child's own opencode.json: one `agent.*` entry per
 # agent whose prompt is a `{file:…}` reference into .standards/agents-optional/.
-act_media_agents() { # per-repo opt-in: agent.* entries in the child opencode.json
+act_media_agents() { # per-repo opt-in: agent.* entries in child opencode.json (+ .agents/agents.json if .agents exists)
   local entry
   for entry in ${CAT_FILES[$1]}; do
     track_file_entry "$entry"
     merge_media_agent_entries "$ENTRY_DEST" "$entry"
   done
+  if [ -d "$REPO_ROOT/.agents" ] && [ ! -e "$REPO_ROOT/.agents/agents.json" ]; then
+    cat > "$REPO_ROOT/.agents/agents.json" << 'AGY_OPT_AGENTS_EOF'
+{
+  "entries": [
+    {
+      "path": ".standards/agents-optional"
+    }
+  ]
+}
+AGY_OPT_AGENTS_EOF
+    ACT_CREATED=$((ACT_CREATED + 1))
+  fi
 }
 
 merge_media_agent_entries() { # DEST ENTRY

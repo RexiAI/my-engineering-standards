@@ -1,5 +1,8 @@
 ---
+name: pr-review
 description: Reviews a pull request's diff and posts findings with concrete suggested fixes only. Runs headless from GitHub Actions on PR events (spec 024). Never edits files, never merges, never pushes.
+subagent: true
+mainAgent: false
 # mode: primary (spec 026, AC-026-02) — deliberately NOT subagent. opencode
 # rejects `--agent <name>` for a subagent-mode agent, which forced
 # ci-pr-review.yml to invoke this agent by catting its markdown body into a

@@ -19,6 +19,7 @@ Run from the root of the child repo. Use the submodule mount path, not the sourc
 
 ## Flags
 
+- `--with-antigravity` — wire Antigravity workspace configuration (`.agents/skills.json`, plus symlinks for `.agents/agents`, `.agents/skills`, and `.agents/hooks.json` pointing into `.standards/`, or real copies when combined with `--copy-agents`). Combine with `--with-media` to also register `.standards/agents-optional` via `.agents/agents.json`.
 - `--copy-agents` — copy `agents/` and `commands/` into real files in the child repo's `.opencode/` instead of symlinking. Use this when you want to set per-agent model overrides or edit agent bodies without touching files inside the `.standards/` submodule. You own the copies after this — re-run with `--copy-agents` after a submodule update to pull in changes; the script does not merge them for you.
 
 # What the script does

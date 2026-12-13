@@ -6,8 +6,20 @@ Shared engineering standards for all projects, designed as a Git submodule (`.st
 
 ```bash
 git submodule add git@github.com:RexiAI/my-engineering-standards.git .standards
-./.standards/scripts/bootstrap.sh
+./.standards/scripts/bootstrap.sh                    # Core + OpenCode wiring
+./.standards/scripts/bootstrap.sh --with-antigravity # Add Google Antigravity (.agents/) wiring
 ```
+
+## Antigravity Support
+
+This repository works natively in **Google Antigravity** (`agy` CLI, Antigravity IDE, and Antigravity 2.0) via pure symlinks and manifests (no sync script):
+
+- `AGENTS.md` loads automatically via hierarchical rule discovery.
+- `.agents/skills.json` mounts all 20 shared and language-specific skills in place, and `.agents/skills/` exposes `/spec`, `/build`, and `/autopilot`.
+- `.agents/agents -> ../agents` symlinks directly to the canonical agent definitions (enforced by `scripts/check-antigravity.sh`; headless CI `pr-review` remains OpenCode-compatible).
+- `.agents/hooks.json` enforces `PreToolUse` command and file guardrails via `scripts/antigravity-pretool-guard.sh`.
+
+Full architecture, child-repo bootstrap flags, and orchestration details: [`docs/ANTIGRAVITY.md`](docs/ANTIGRAVITY.md) and [`docs/adr/0030-antigravity-harness-adaptation.md`](docs/adr/0030-antigravity-harness-adaptation.md).
 
 ## Model Configuration (one-time setup)
 

@@ -1,5 +1,8 @@
 ---
+name: voice-concierge
 description: Read-only voice concierge for the voice console. Answers questions about a session in at most three spoken sentences.
+subagent: true
+mainAgent: false
 mode: primary
 permission:
   read:

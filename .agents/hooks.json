@@ -1,0 +1,16 @@
+{
+  "engineering-standards-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x ../scripts/antigravity-pretool-guard.sh ]; then exec ../scripts/antigravity-pretool-guard.sh; else exec ../.standards/scripts/antigravity-pretool-guard.sh; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

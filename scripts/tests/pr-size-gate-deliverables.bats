@@ -11,7 +11,7 @@
 load test_helper
 bats_require_minimum_version 1.5.0
 
-ADR="$REPO_ROOT/docs/adr/0030-pr-size-gate-and-review-gated-auto-merge.md"
+ADR="$REPO_ROOT/docs/adr/0031-pr-size-gate-and-review-gated-auto-merge.md"
 ADR_INDEX="$REPO_ROOT/docs/adr/README.md"
 AGENT="$REPO_ROOT/agents/pr-review.md"
 SIZE_WF="$REPO_ROOT/.github/workflows/ci-pr-size-gate.yml"
@@ -113,9 +113,9 @@ init_ci() { # <dir> <args...>
 }
 
 @test "AC-045-01-06 — index row added" {
-  run grep -F '| 0030 |' "$ADR_INDEX"
+  run grep -F '| 0031 |' "$ADR_INDEX"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"(0030-pr-size-gate-and-review-gated-auto-merge.md)"* ]]
+  [[ "$output" == *"(0031-pr-size-gate-and-review-gated-auto-merge.md)"* ]]
   [[ "$output" == *"$(adr_status)"* ]]
 }
 
@@ -507,7 +507,7 @@ init_ci() { # <dir> <args...>
 }
 
 @test "AC-045-11-05 — this repository rolls out report-only first" {
-  run grep -rn --exclude-dir=tests 'PR_AUTOMERGE_MODE=live' "$REPO_ROOT/.github" \
+  run grep -rn --exclude-dir=tests --exclude-dir=changes 'PR_AUTOMERGE_MODE=live' "$REPO_ROOT/.github" \
     "$REPO_ROOT/scripts" "$REPO_ROOT/docs" "$REPO_ROOT/templates" "$REPO_ROOT/AGENTS.md"
   [ "$status" -ne 0 ]
   run grep -F 'MODE="report"' "$AUTOMERGE_WF"
@@ -515,8 +515,12 @@ init_ci() { # <dir> <args...>
 }
 
 @test "AC-045-11-06 — every scenario is traced" {
-  run bash "$REPO_ROOT/scripts/check-scenario-traceability.sh" \
-    --spec 045-pr-size-gate-and-auto-merge
+  if [ -d "$REPO_ROOT/specs/045-pr-size-gate-and-auto-merge" ]; then
+    run bash "$REPO_ROOT/scripts/check-scenario-traceability.sh" \
+      --spec 045-pr-size-gate-and-auto-merge
+  else
+    run bash "$REPO_ROOT/scripts/check-scenario-traceability.sh"
+  fi
   [ "$status" -eq 0 ]
 }
 
