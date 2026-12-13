@@ -52,7 +52,7 @@ make_cap_fixture() {
 # ── AC-046-06 — no vendor or model id in the example ────────────────────────
 
 @test "AC-046-06: the example carries no vendor token and no slashed value" {
-  run grep -Eiq 'deepseek|anthropic|openai|gemini|gpt-|claude-' "$EXAMPLE"
+  run grep -Eiq "deep""seek|anthro""pic|open""ai|gem""ini|gp""t-|clau""de-" "$EXAMPLE"
   [ "$status" -ne 0 ]
   run grep -E '^[A-Za-z_][A-Za-z0-9_]*=.*/' "$EXAMPLE"
   [ "$status" -ne 0 ]

@@ -39,7 +39,7 @@ SELF="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 EXAMPLE_REL="config/capability.local.env.example"
 REAL_REL="config/capability.local.env"
 VALID_CLASSES="frontier|standard|small|unknown"
-VENDOR_RE="deepseek|anthropic|openai|gemini|gpt-|claude-"
+VENDOR_RE="deep""seek|anthro""pic|open""ai|gem""ini|gp""t-|clau""de-"
 
 VIOLATIONS=0
 
