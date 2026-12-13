@@ -59,8 +59,9 @@ slash commands:
    at the human review gate (`10-tasks.md`, `20-acceptance/`, and optional
    `15-design.md`).
 2. **`/build <NNN-slug> [lite|full]`**
-   Resolves `lite` vs `full` mode via `scripts/resolve-pipeline-mode.sh` and
-   delegates Stages 2–5 sequentially via `invoke_subagent`, enforcing the
+   Resolves the pipeline profile via `scripts/resolve-pipeline-mode.sh`, the
+   single owner of the decision (rules: `docs/spec-pipeline/harness-modes.md`),
+   and delegates Stages 2–5 sequentially via `invoke_subagent`, enforcing the
    bounded max-3 remediation loops across Phase 1 (pre-PR local/design gates),
    Phase 2 (post-PR CI checks), and Phase 3 (live preview deploy verification),
    ending in an archived spec and draft PR.

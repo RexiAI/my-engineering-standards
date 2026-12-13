@@ -169,17 +169,27 @@ At a hard stop the queue stops; it does not skip to the next slug.
 
 ## Lite mode
 
-A small spec may run Coder → Verifier → PR Opener → Archiver, skipping
-Refactorer, Mutation Runner, UX Designer, and Deploy Verifier. Selection is
-mechanical (`scripts/lite-trigger.sh`, `scripts/classify-spec-size.sh`,
-`scripts/resolve-pipeline-mode.sh`) with tier guard > token > classifier,
-logged in `45-decisions.md`, and refused on `production`, `multi-service`, and
-an unknown tier. Every Verifier hard gate still runs
-(`scripts/check-code-principles.sh` included); `30-report.md` records
-`Pipeline mode: lite` and `skipped (lite)`.
+`scripts/resolve-pipeline-mode.sh` is the only owner of the profile decision.
+It reads the per-machine capability classes, resolves exactly one of two
+profiles, records the decision in `45-decisions.md`, and says how many
+implementing agents the run may use:
 
-Procedure: `docs/spec-pipeline/lite-mode.md`; ADR
-[0020](adr/0020-pipeline-lite-mode.md).
+- `single` — one implementing agent plus scripted gates (`implements=1`);
+- `split` — one implementing agent plus one independent verifier
+  (`implements=2`).
+
+There is no third build agent. `lite` and `full` remain accepted tokens as
+compatibility aliases: both map to `split` with two implementing agents, and
+neither can resolve to `single`.
+
+High risk adds deterministic gates and mandatory human review; it never adds an
+agent. Capability is declared per machine in gitignored config, never
+self-assessed by an agent. The ordered rules, the split strength rule, the
+high-risk gates, and the exit codes live in
+[`docs/spec-pipeline/harness-modes.md`](spec-pipeline/harness-modes.md);
+ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
+[0031](adr/0031-one-agent-per-task.md).
+
 
 ## Commit and push carve-out
 
