@@ -41,6 +41,7 @@ seed_archive_repo() {
   printf '# tasks\n\ntask list\n' > "$spec/10-tasks.md"
   printf '# verification\n\nverdict\n' > "$spec/25-verification.md"
   printf '# report\n\ngates green\n' > "$spec/30-report.md"
+  printf 'Verdict: SKIP\nReason: non-frontend lane\n' > "$spec/40-deploy.md"
   printf '## AC-900-01: scenario one\n\nGiven/When/Then\n' > "$spec/20-acceptance/AC-900-01.md"
   git -C "$repo" init -q
   git -C "$repo" config user.email "test@example.com"
@@ -69,7 +70,7 @@ seed_archive_repo() {
   [ ! -d "$spec" ]  # the success path ran to completion (spec folder removed)
   grep -q '^## 35-evidence\.md$' "$archive"
   # verbatim: the bytes between the heading and EOF equal the source file
-  awk '/^## 35-evidence\.md$/{f=1;next} f' "$archive" | sed -e '/./,$!d' \
+  awk '/^## 35-evidence\.md$/{f=1;next} f && /^## [0-9][0-9]-.*\.md$/{exit} f' "$archive" | sed -e '/./,$!d' | sed -e '${/^$/d;}' \
     > "$TMPDIR_HELPER/embedded.md"
   diff "$TMPDIR_HELPER/evidence-expected.md" "$TMPDIR_HELPER/embedded.md"
   # the four composed docs are embedded through their sections only — never

@@ -22,7 +22,10 @@
 # already merged without an archive.
 #
 # A spec may only be archived when it is finished (has 30-report.md, written by
-# the Mutation Runner) — archiving mid-pipeline is refused.
+# the builder with the ## Mutation testing block appended by
+# scripts/run-mutation.sh) and its deploy evidence (40-deploy.md, written by
+# scripts/verify-production-deploy.sh) carries Verdict: PASS or Verdict: SKIP —
+# archiving mid-pipeline is refused.
 #
 # Usage:
 #   ./.standards/scripts/archive-spec.sh NNN-slug
@@ -85,9 +88,34 @@ fi
 # final artifact. Refuse mid-pipeline archives so stage 5b cannot run too early.
 if [ ! -f "$SPEC_DIR/30-report.md" ]; then
   echo "ERROR: $SPEC_DIR has no 30-report.md — the spec is not finished." >&2
-  echo "  Archive only after the Mutation Runner produced a green 30-report.md." >&2
+  echo "  Archive only after the builder's 30-report.md is green, with the" >&2
+  echo "  ## Mutation testing block appended by scripts/run-mutation.sh." >&2
   exit 1
 fi
+
+# Deploy evidence is the last stage before the archive. A missing artifact or a
+# verdict other than PASS/SKIP is a refusal, not a warning: an archived spec
+# cannot regain its deploy evidence after docs/changes/NNN-slug.md replaces it.
+if [ ! -f "$SPEC_DIR/40-deploy.md" ]; then
+  echo "ERROR: $SPEC_DIR has no 40-deploy.md — deploy evidence is missing." >&2
+  echo "  The builder's 30-report.md plus the ## Mutation testing block appended by" >&2
+  echo "  scripts/run-mutation.sh record the build evidence; the deploy script" >&2
+  echo "  scripts/verify-production-deploy.sh writes 40-deploy.md with Verdict: PASS or" >&2
+  echo "  Verdict: SKIP." >&2
+  exit 1
+fi
+DEPLOY_VERDICT="$(sed -nE 's/^Verdict:[[:space:]]*([A-Za-z]+).*/\1/p' "$SPEC_DIR/40-deploy.md" | head -1)"
+case "$DEPLOY_VERDICT" in
+  PASS|SKIP) ;;
+  *)
+    echo "ERROR: $SPEC_DIR/40-deploy.md has no acceptable Verdict (got '${DEPLOY_VERDICT:-none}')." >&2
+    echo "  Archiving requires Verdict: PASS or Verdict: SKIP from" >&2
+    echo "  scripts/verify-production-deploy.sh; the builder's 30-report.md and the" >&2
+    echo "  ## Mutation testing block appended by scripts/run-mutation.sh are not a" >&2
+    echo "  substitute for deploy evidence." >&2
+    exit 1
+    ;;
+esac
 
 mkdir -p "$CHANGES_DIR"
 
