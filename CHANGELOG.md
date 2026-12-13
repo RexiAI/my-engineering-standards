@@ -1,3 +1,10 @@
+# [1.59.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.58.0...v1.59.0) (2026-12-13)
+
+
+### Features
+
+* **spec-pipeline:** one agent per task, split by model capability (046/047) ([#134](https://github.com/RexiAI/my-engineering-standards/issues/134)) ([4fa7f2d](https://github.com/RexiAI/my-engineering-standards/commit/4fa7f2ddad02f6be516035f22e96e3a8b8138e7e))
+
 # [1.58.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.57.0...v1.58.0) (2026-12-13)
 
 
