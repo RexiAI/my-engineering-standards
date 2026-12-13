@@ -100,16 +100,16 @@ if [ ! -f "$SPEC_DIR/40-deploy.md" ]; then
   echo "ERROR: $SPEC_DIR has no 40-deploy.md — deploy evidence is missing." >&2
   echo "  The builder's 30-report.md plus the ## Mutation testing block appended by" >&2
   echo "  scripts/run-mutation.sh record the build evidence; the deploy script" >&2
-  echo "  scripts/verify-production-deploy.sh writes 40-deploy.md with Verdict: PASS or" >&2
-  echo "  Verdict: SKIP." >&2
+  echo "  scripts/verify-production-deploy.sh writes 40-deploy.md with Verdict: PASS," >&2
+  echo "  SKIP, or SKIPPED." >&2
   exit 1
 fi
 DEPLOY_VERDICT="$(sed -nE 's/^Verdict:[[:space:]]*([A-Za-z]+).*/\1/p' "$SPEC_DIR/40-deploy.md" | head -1)"
 case "$DEPLOY_VERDICT" in
-  PASS|SKIP) ;;
+  PASS|SKIP|SKIPPED) ;;
   *)
     echo "ERROR: $SPEC_DIR/40-deploy.md has no acceptable Verdict (got '${DEPLOY_VERDICT:-none}')." >&2
-    echo "  Archiving requires Verdict: PASS or Verdict: SKIP from" >&2
+    echo "  Archiving requires Verdict: PASS, SKIP, or SKIPPED from" >&2
     echo "  scripts/verify-production-deploy.sh; the builder's 30-report.md and the" >&2
     echo "  ## Mutation testing block appended by scripts/run-mutation.sh are not a" >&2
     echo "  substitute for deploy evidence." >&2
