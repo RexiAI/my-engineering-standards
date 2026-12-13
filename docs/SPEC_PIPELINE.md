@@ -165,24 +165,13 @@ At a hard stop the queue stops; it does not skip to the next slug.
 
 ## Lite mode
 
-`scripts/resolve-pipeline-mode.sh` is the only owner of the profile decision.
-It reads the per-machine capability classes, resolves exactly one of two
-profiles, records the decision in `45-decisions.md`, and says how many
-implementing agents the run may use:
-
-- `single` — one implementing agent plus scripted gates (`implements=1`);
-- `split` — one implementing agent plus one independent verifier
-  (`implements=2`).
-
-There is no third build agent. `lite` and `full` remain accepted tokens as
-compatibility aliases: both map to `split` with two implementing agents, and
-neither can resolve to `single`.
-
-High risk adds deterministic gates and mandatory human review; it never adds an
-agent. Capability is declared per machine in gitignored config, never
-self-assessed by an agent. The ordered rules, the split strength rule, the
-high-risk gates, and the exit codes live in
-[`docs/spec-pipeline/harness-modes.md`](spec-pipeline/harness-modes.md);
+`scripts/resolve-pipeline-mode.sh` is the only owner of the profile decision: it
+reads the per-machine capability classes, resolves `single` (one implementing
+agent plus scripted gates) or `split` (one builder plus an independent verifier),
+records the decision in `45-decisions.md`, and never selects a third agent.
+`lite` and `full` remain accepted tokens as compatibility aliases, both mapping
+to `split`. High risk adds gates and mandatory human review, never an agent.
+Rules, strength, and exit codes: [`harness-modes.md`](spec-pipeline/harness-modes.md);
 ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
 [0031](adr/0031-one-agent-per-task.md).
 
