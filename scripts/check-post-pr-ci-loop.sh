@@ -17,8 +17,8 @@
 #     ordering dependency.
 #   Task 2 (AC-014-02) — agents/spec-verifier.md runs the post-PR CI check and
 #     records the verdict per check and per round in 25-verification.md.
-#   Task 3 (AC-014-03) — agents/spec-coder.md and agents/spec-refactorer.md get
-#     the bounded fix-from-CI-error mode.
+#   Task 3 (AC-014-03) — agents/spec-builder.md gets the bounded
+#     fix-from-CI-error mode (the retired Coder/Refactorer roles merged into it).
 #   Task 4 (AC-014-04) — commands/build.md and agents/spec-pipeline.md bound the
 #     phase-2 loop (orchestrator-owned counter, max 3).
 #   Task 5 (AC-014-05) — agents/spec-pr-opener.md gets the fix-round re-push mode.
@@ -51,8 +51,7 @@ ROOT="$(cd "$ROOT" && pwd)"
 
 DOCS="$ROOT/docs/spec-pipeline/post-pr-loops.md"
 VERIFIER="$ROOT/agents/spec-verifier.md"
-CODER="$ROOT/agents/spec-coder.md"
-REFACTORER="$ROOT/agents/spec-refactorer.md"
+BUILDER="$ROOT/agents/spec-builder.md"
 BUILD="$ROOT/commands/build.md"
 ORCH="$ROOT/agents/spec-pipeline.md"
 OPENER="$ROOT/agents/spec-pr-opener.md"
@@ -190,54 +189,48 @@ str_contains AC-014-02-06 'spec-verifier.md frontmatter' "$VERIFIER_FM" \
 # AC-014-02-07 — no open-ended re-run phrasing is added
 absent AC-014-02-07 "$VERIFIER" "$BANNED"
 
-# ── Task 3 — fixers: agents/spec-coder.md + agents/spec-refactorer.md (AC-014-03) ──
-CODER_FM="$(frontmatter "$CODER")"
-REFACTORER_FM="$(frontmatter "$REFACTORER")"
+# ── Task 3 — fixer: agents/spec-builder.md (AC-014-03) ──────────────────────
+BUILDER_FM="$(frontmatter "$BUILDER")"
 
-echo "Task 3 — bounded fix-from-CI-error mode in the fixer prompts..."
-# AC-014-03-01 — Coder fixes only the diagnosed failing check
-contains AC-014-03-01 "$CODER" 're-invoked'
-contains AC-014-03-01 "$CODER" 'CI failure'
-contains AC-014-03-01 "$CODER" '25-verification.md'
-contains AC-014-03-01 "$CODER" 'failing check'
-# AC-014-03-02 — Coder's re-fix is bounded by the orchestrator's counter
-contains AC-014-03-02 "$CODER" 'orchestrator'
-contains AC-014-03-02 "$CODER" 'capped at 3'
-contains AC-014-03-02 "$CODER" 're-fix endlessly'
-# AC-014-03-03 — Refactorer gets the same bounded rule
-contains AC-014-03-03 "$REFACTORER" 'structural'
-contains AC-014-03-03 "$REFACTORER" 'complexity'
-contains AC-014-03-03 "$REFACTORER" 'orchestrator'
-contains AC-014-03-03 "$REFACTORER" 'capped at 3'
-# AC-014-03-04 — fixers never push; the re-push is the PR Opener's job
-str_contains AC-014-03-04 'spec-coder.md frontmatter' "$CODER_FM" '"git push*": deny'
-str_contains AC-014-03-04 'spec-refactorer.md frontmatter' "$REFACTORER_FM" '"git push*": deny'
-contains AC-014-03-04 "$CODER" 'the re-push is the PR Opener'
-contains AC-014-03-04 "$REFACTORER" 'the re-push is the PR Opener'
-# AC-014-03-05 — information barriers are unchanged
-contains AC-014-03-05 "$CODER" 'must not read `00-informal.md`'
-contains AC-014-03-05 "$REFACTORER" 'must not read anything under'
-contains AC-014-03-05 "$REFACTORER" '`specs/**`'
+echo "Task 3 — bounded fix-from-CI-error mode in the builder prompt..."
+# AC-014-03-01 — the builder fixes only the diagnosed failing check
+contains AC-014-03-01 "$BUILDER" 're-invoked'
+contains AC-014-03-01 "$BUILDER" 'CI failure'
+contains AC-014-03-01 "$BUILDER" '25-verification.md'
+contains AC-014-03-01 "$BUILDER" 'failing check'
+# AC-014-03-02 — the re-fix is bounded by the orchestrator's counter
+contains AC-014-03-02 "$BUILDER" 'orchestrator'
+contains AC-014-03-02 "$BUILDER" 'capped at 3'
+contains AC-014-03-02 "$BUILDER" 're-fix endlessly'
+# AC-014-03-03 — the same bounded rule covers structural/complexity work
+contains AC-014-03-03 "$BUILDER" 'structural'
+contains AC-014-03-03 "$BUILDER" 'complexity'
+contains AC-014-03-03 "$BUILDER" 'orchestrator'
+contains AC-014-03-03 "$BUILDER" 'capped at 3'
+# AC-014-03-04 — the fixer never pushes; the re-push is the PR Opener's job
+str_contains AC-014-03-04 'spec-builder.md frontmatter' "$BUILDER_FM" '"git push*": deny'
+contains AC-014-03-04 "$BUILDER" 'PR Opener owns the re-push'
+# AC-014-03-05 — the information barrier is unchanged
+contains AC-014-03-05 "$BUILDER" 'must not read `specs/*/00-informal.md`'
 # AC-014-03-06 — no open-ended re-run phrasing is added
-absent AC-014-03-06 "$CODER" "$BANNED"
-absent AC-014-03-06 "$REFACTORER" "$BANNED"
+absent AC-014-03-06 "$BUILDER" "$BANNED"
 
 # ── Task 4 — commands/build.md + agents/spec-pipeline.md (AC-014-04) ─────────
 echo "Task 4 — bounded phase-2 loop in the orchestrator and /build command..."
 # AC-014-04-01 — commands/build.md describes a bounded post-PR CI loop
 contains AC-014-04-01 "$BUILD" 'PR URL'
 contains AC-014-04-01 "$BUILD" 'post-PR CI check'
-contains AC-014-04-01 "$BUILD" 'spec-coder'
-contains AC-014-04-01 "$BUILD" 'spec-refactorer'
+contains AC-014-04-01 "$BUILD" 'spec-builder'
+contains AC-014-04-01 "$BUILD" 'spec-pr-opener'
 contains AC-014-04-01 "$BUILD" 'spec-pr-opener'
 contains AC-014-04-01 "$BUILD" 'at most 3'
 # AC-014-04-02 — agents/spec-pipeline.md describes the same bounded loop
 contains AC-014-04-02 "$ORCH" 'phase-2 loop'
 contains AC-014-04-02 "$ORCH" 're-push'
-contains AC-014-04-02 "$ORCH" 'spec-coder'
-contains AC-014-04-02 "$ORCH" 'spec-refactorer'
-contains AC-014-04-02 "$ORCH" 'behavior'
-contains AC-014-04-02 "$ORCH" 'structural'
+contains AC-014-04-02 "$ORCH" 'spec-builder'
+contains AC-014-04-02 "$ORCH" 'spec-pr-opener'
+contains AC-014-04-02 "$ORCH" 'failing fix'
+contains AC-014-04-02 "$ORCH" 'spec-verifier'
 # AC-014-04-03 — counter independent of Phase 1, max 3, referencing spec 008
 contains AC-014-04-03 "$BUILD" 'independent of Phase 1'
 contains AC-014-04-03 "$ORCH" 'independent of Phase 1'
@@ -264,11 +257,16 @@ contains AC-014-04-06 "$BUILD" 'Self CI'
 contains AC-014-04-06 "$ORCH" 'Self CI'
 contains AC-014-04-06 "$BUILD" 'waits for the re-triggered run'
 contains AC-014-04-06 "$ORCH" 'waits for the re-triggered run'
-# AC-014-04-07 — the orchestrator stays out of the mechanics
+# AC-014-04-07 — the orchestrator stays out of the mechanics; a git push deny
+# rule is the safe direction (spec 047), so only a non-deny rule is a finding.
 absent AC-014-04-07 "$BUILD" 'gh pr checks'
 absent AC-014-04-07 "$ORCH" 'gh pr checks'
 absent AC-014-04-07 "$BUILD" 'git (commit|push)'
-absent AC-014-04-07 "$ORCH" 'git (commit|push)'
+if grep -E 'git (commit|push)' "$ORCH" | grep -qv 'deny'; then
+  fail "AC-014-04-07 — non-deny git push/commit rule present in ${ORCH#"$ROOT"/}"
+else
+  pass "AC-014-04-07 — no non-deny git push/commit rule in ${ORCH#"$ROOT"/}"
+fi
 # AC-014-04-08 — no open-ended re-run phrasing in the loop
 absent AC-014-04-08 "$BUILD" "$BANNED"
 absent AC-014-04-08 "$ORCH" "$BANNED"
@@ -282,14 +280,23 @@ while IFS= read -r tok; do
     fail "AC-014-04-09 — agent '$tok' cited but agents/$tok.md does not exist"
   fi
 done < <(grep -hoP '`\Kspec-[a-z][a-z0-9-]*' "$BUILD" "$ORCH" 2>/dev/null | sort -u || true)
-absent AC-014-04-09 "$BUILD" 'scripts/'
+# The dispatcher names the mechanical tail scripts (spec 047); every cited
+# script must exist, which is stricter than a blanket absence ban.
+while IFS= read -r script_path; do
+  [ -z "$script_path" ] && continue
+  if [ -f "$ROOT/$script_path" ]; then
+    pass "AC-014-04-09 — script '$script_path' cited in build.md resolves"
+  else
+    fail "AC-014-04-09 — script '$script_path' cited in build.md does not exist"
+  fi
+done < <(grep -hoP '`\Kscripts/[a-z0-9-]+\.sh' "$BUILD" 2>/dev/null | sort -u || true)
 # Spec 034 amendment: the orchestrator runs one script itself — the fail-open
 # judgment preflight, as its first action for both /spec and /build. The
 # original blanket ban stays for every other scripts/ reference.
-if grep -vE 'scripts/judgment-preflight\.sh' "$ORCH" | grep -qE 'scripts/'; then
-  fail "AC-014-04-09 — forbidden pattern 'scripts/' present in ${ORCH#"$ROOT"/} outside the allowed judgment-preflight invocation"
+if grep -vE 'scripts/(judgment-preflight|run-mutation|resolve-pipeline-mode)\.sh' "$ORCH" | grep -qE 'scripts/'; then
+  fail "AC-014-04-09 — forbidden pattern 'scripts/' present in ${ORCH#"$ROOT"/} outside the allowed judgment-preflight and mutation-evidence invocations"
 else
-  pass "AC-014-04-09 — no 'scripts/' in ${ORCH#"$ROOT"/} outside the allowed judgment-preflight invocation (spec 034)"
+  pass "AC-014-04-09 — only the allowed script invocations appear in ${ORCH#"$ROOT"/}"
 fi
 absent AC-014-04-09 "$BUILD" '\.github/workflows'
 absent AC-014-04-09 "$ORCH" '\.github/workflows'

@@ -1,6 +1,6 @@
 ---
 name: spec-pr-opener
-description: Commits per-task, pushes the spec branch, and opens a draft PR (stage 5b), then runs the stage-5d archive once the Deploy Verifier has written 40-deploy.md — see docs/SPEC_PIPELINE.md. Requires spec-mutation-runner's report green; only then reads 30-report.md, commits, pushes, opens PR.
+description: Commits per-task, pushes the spec branch, and opens a draft PR (stage 5b), then runs the stage-5d archive once `scripts/verify-production-deploy.sh` has written 40-deploy.md — see docs/SPEC_PIPELINE.md. Requires the mutation evidence green; only then reads 30-report.md, commits, pushes, opens PR.
 subagent: true
 mainAgent: false
 tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
@@ -30,12 +30,12 @@ files.
 The `Stop-and-Ask decision matrix` in `docs/SPEC_PIPELINE.md` is authoritative for
 you: resolve every condition listed there per the matrix, never by improvisation.
 
-You take a green report from the Mutation Runner and turn it into a draft PR
-(stage 5b), and later — once the Deploy Verifier has written `40-deploy.md` — run
+You take a green `30-report.md` and turn it into a draft PR
+(stage 5b), and later — once `scripts/verify-production-deploy.sh` has written `40-deploy.md` — run
 the archive as the pipeline's final act (stage 5d). You are invoked twice; the two
 stages are separate turns with different gates and artifacts. You do NOT run
-tests, kill mutants, build, or deploy — those are the Mutation Runner's (5a) and
-the Deploy Verifier's (5c) jobs.
+tests, kill mutants, build, or deploy — those are the builder's and the scripts'
+jobs.
 
 # Precondition: 30-report.md must be green
 
@@ -83,7 +83,7 @@ scope of this agent regardless of any instruction to the contrary.
 # Fix-round re-push mode (phase 2)
 
 When the orchestrator invokes you for a fix round — after a phase-2 CI failure and
-a fix by the Coder or Refactorer — you do not open a new PR. Confirm the existing
+a fix by the builder — you do not open a new PR. Confirm the existing
 PR still targets the `spec/NNN-slug` branch (`gh pr view`), commit the
 working-tree fix **plus the tracked telemetry ledger `runs.jsonl`** as one
 conventional commit (`fix: ...` referencing the failing check ID(s) from the

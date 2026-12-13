@@ -1,16 +1,16 @@
 #!/usr/bin/env bats
 # ac-031-phase3-budget-routing.bats — acceptance tests for spec 031 Task 6
 # (specs/031-vercel-deploy-lane/20-acceptance/AC-031-phase3-budget-routing.md).
-# Phase-3 budget + fix-routing live in docs/SPEC_PIPELINE.md; the deploy row
-# lives in the Stop-and-Ask matrix; refusal behavior lives in
-# agents/spec-deployer.md.
+# Phase-3 budget + fix-routing live in the split docs; the deploy row lives in
+# the Stop-and-Ask matrix; refusal behavior lives in
+# docs/spec-pipeline/deployer.md (spec 047 retired the deploy agent).
 
 load test_helper
 load ac-031-doc-section
 bats_require_minimum_version 1.5.0
 
 DOC="$REPO_ROOT/docs/SPEC_PIPELINE.md"
-AGENT="$REPO_ROOT/agents/spec-deployer.md"
+AGENT="$REPO_ROOT/docs/spec-pipeline/deployer.md"
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
@@ -35,19 +35,19 @@ teardown() { teardown_tmpdir; }
   [[ "$flat" == *"Verdict: ESCALATED"* ]]
 }
 
-@test "AC-031-30 — E2E runner non-zero routes to spec-coder" {
+@test "AC-031-30 — E2E runner non-zero routes to the builder" {
   run section 'Deploy verification loop (phase 3)'
-  [[ "$output" =~ E2E\ test\ runner\ exits\ non-zero.*spec-coder ]]
+  [[ "$output" =~ E2E\ test\ runner\ exits\ non-zero.*spec-builder ]]
 }
 
-@test "AC-031-31 — Vercel configuration-classified error routes to spec-deployer retry" {
+@test "AC-031-31 — Vercel configuration-classified error re-runs the verification" {
   run section 'Deploy verification loop (phase 3)'
-  [[ "$output" =~ configuration-classified\ error.*spec-deployer\ retries\ itself ]]
+  [[ "$output" =~ configuration-classified\ error.*re-runs\ itself ]]
 }
 
-@test "AC-031-32 — structural/complexity gate failure routes to spec-refactorer" {
+@test "AC-031-32 — structural/complexity gate failure routes to the builder" {
   run section 'Deploy verification loop (phase 3)'
-  [[ "$output" =~ [Ss]tructural.*complexity\ gate\ failure.*spec-refactorer ]]
+  [[ "$output" =~ [Ss]tructural.*complexity\ gate\ failure.*spec-builder ]]
 }
 
 @test "AC-031-33 — ambiguous BUILD_FAILED with no clear diagnostic escalates to the human, no invented heuristic" {
@@ -66,7 +66,7 @@ teardown() { teardown_tmpdir; }
   [[ "$output" == *"never guess"* ]]
 }
 
-@test "AC-031-35 — spec-deployer refuses vercel deploy and records the refusal in 40-deploy.md" {
+@test "AC-031-35 — the deploy procedure refuses vercel deploy and records the refusal in 40-deploy.md" {
   [ -f "$AGENT" ]
   flat="$(tr '\n' ' ' < "$AGENT")"
   [[ "$flat" == *"you refuse"* ]]

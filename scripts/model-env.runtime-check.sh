@@ -69,7 +69,7 @@ expected_for() {
   if model_env_is_plus "$1"; then echo "$PLUS"; else echo "$FAST"; fi
 }
 
-# write_example DIR FAST PLUS — fixture example defining all 9 vars; tier
+# write_example DIR FAST PLUS — fixture example defining all 6 vars; tier
 # values derive from the shared roster, never a restated agent list.
 write_example() {
   mkdir -p "$1/config"
@@ -83,7 +83,7 @@ write_example() {
   } > "$1/config/model.local.env.example"
 }
 
-# write_refs PROJ — fixture opencode.json with 9 {env:...} references
+# write_refs PROJ — fixture opencode.json with 6 {env:...} references
 write_refs() {
   mkdir -p "$1/config"
   cat > "$1/opencode.json" <<'EOF'
@@ -91,13 +91,9 @@ write_refs() {
   "$schema": "https://opencode.ai/config.json",
   "agent": {
     "spec-specifier": { "model": "{env:SPEC_SPECIFIER_MODEL}" },
-    "spec-ux": { "model": "{env:SPEC_UX_MODEL}" },
+    "spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}" },
     "spec-verifier": { "model": "{env:SPEC_VERIFIER_MODEL}" },
-    "spec-mutation-runner": { "model": "{env:SPEC_MUTATION_RUNNER_MODEL}" },
     "spec-pr-opener": { "model": "{env:SPEC_PR_OPENER_MODEL}" },
-    "spec-deployer": { "model": "{env:SPEC_DEPLOYER_MODEL}" },
-    "spec-coder": { "model": "{env:SPEC_CODER_MODEL}" },
-    "spec-refactorer": { "model": "{env:SPEC_REFACTORER_MODEL}" },
     "spec-pipeline": { "model": "{env:SPEC_PIPELINE_MODEL}" },
     "pr-review": { "model": "{env:SPEC_PR_REVIEW_MODEL}" }
   }
@@ -138,24 +134,24 @@ case1_ok=1
   done
 ) && case1_ok=0
 if [ "$case1_ok" -eq 0 ]; then
-  ok "AC-025-06-07 case 1: example loaded — all 8 agents resolve to the fixture example defaults, none empty"
+  ok "AC-025-06-07 case 1: example loaded — all 6 agents resolve to the fixture example defaults, none empty"
 else
-  bad "AC-025-06-07 case 1: example loaded — all 8 agents resolve to the fixture example defaults, none empty"
+  bad "AC-025-06-07 case 1: example loaded — all 6 agents resolve to the fixture example defaults, none empty"
 fi
 
-# ── Case 2 (AC-025-06-08): example (minus SPEC_UX_MODEL) + local file
-#    overriding SPEC_SPECIFIER_MODEL + SPEC_UX_MODEL pre-exported (a var no
+# ── Case 2 (AC-025-06-08): example (minus SPEC_PR_OPENER_MODEL) + local file
+#    overriding SPEC_SPECIFIER_MODEL + SPEC_PR_OPENER_MODEL pre-exported (a var no
 #    file defines) -> file override wins, pre-exported var survives, rest stay
 #    at defaults ──────────────────────────────────────────────────────────────
 OVERRIDE_LOCAL="$provider/""local-override""$RANDOM"
 OVERRIDE_ENV="$provider/""env-override""$RANDOM"
-grep -v '^SPEC_UX_MODEL=' "$PROJ/config/model.local.env.example" > "$PROJ/config/model.local.env.example.tmp"
+grep -v '^SPEC_PR_OPENER_MODEL=' "$PROJ/config/model.local.env.example" > "$PROJ/config/model.local.env.example.tmp"
 mv "$PROJ/config/model.local.env.example.tmp" "$PROJ/config/model.local.env.example"
 printf 'SPEC_SPECIFIER_MODEL=%s\n' "$OVERRIDE_LOCAL" > "$PROJ/config/model.local.env"
 case2_ok=1
 (
   for v in "${MODEL_ENV_VARS[@]}"; do unset "$v"; done
-  export SPEC_UX_MODEL="$OVERRIDE_ENV"
+  export SPEC_PR_OPENER_MODEL="$OVERRIDE_ENV"
   # shellcheck disable=SC1091
   set -a; . "$PROJ/config/model.local.env.example"; set +a
   set -a; . "$PROJ/config/model.local.env"; set +a
@@ -163,7 +159,7 @@ case2_ok=1
     got="$(resolved_model "$PROJ" "$agent")"
     case "$agent" in
       spec-specifier) want="$OVERRIDE_LOCAL" ;;
-      spec-ux) want="$OVERRIDE_ENV" ;;
+      spec-pr-opener) want="$OVERRIDE_ENV" ;;
       *) want="$(expected_for "$agent")" ;;
     esac
     if [ "$got" != "$want" ]; then
@@ -173,9 +169,9 @@ case2_ok=1
   done
 ) && case2_ok=0
 if [ "$case2_ok" -eq 0 ]; then
-  ok "AC-025-06-08 case 2: later dotenv line wins for spec-specifier; spec-ux keeps its pre-exported value; rest stay at defaults"
+  ok "AC-025-06-08 case 2: later dotenv line wins for spec-specifier; spec-pr-opener keeps its pre-exported value; rest stay at defaults"
 else
-  bad "AC-025-06-08 case 2: later dotenv line wins for spec-specifier; spec-ux keeps its pre-exported value; rest stay at defaults"
+  bad "AC-025-06-08 case 2: later dotenv line wins for spec-specifier; spec-pr-opener keeps its pre-exported value; rest stay at defaults"
 fi
 
 # ── Case 3 (AC-025-06-09): nothing loaded -> every agent resolves to

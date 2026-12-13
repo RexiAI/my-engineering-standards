@@ -324,15 +324,15 @@ self_test() {
   rm -rf "$work/std/.agents/agents"
   ln -s ../agents "$work/std/.agents/agents"
 
-  # Case 2: model pin in agents/spec-coder.md must be rejected.
-  sed -i 's/^subagent: true$/subagent: true\nmodel: pro/' "$work/std/agents/spec-coder.md"
+  # Case 2: model pin in agents/spec-builder.md must be rejected.
+  sed -i 's/^subagent: true$/subagent: true\nmodel: pro/' "$work/std/agents/spec-builder.md"
   if run_gate "$work/std" >/dev/null 2>&1; then
-    echo "SELF-TEST FAIL: model pin in agents/spec-coder.md was not rejected"
+    echo "SELF-TEST FAIL: model pin in agents/spec-builder.md was not rejected"
     failures=$((failures + 1))
   else
     echo "SELF-TEST PASS: model pin rejected (ADR 0011)"
   fi
-  cp "$DEFAULT_ROOT/agents/spec-coder.md" "$work/std/agents/spec-coder.md"
+  cp "$DEFAULT_ROOT/agents/spec-builder.md" "$work/std/agents/spec-builder.md"
 
   # Case 3: write tools on read-only pr-review must be rejected.
   sed -i 's/^mainAgent: false$/mainAgent: false\ntools: [read_file, edit_file]/' "$work/std/agents/pr-review.md"

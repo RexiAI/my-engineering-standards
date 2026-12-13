@@ -6,7 +6,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 CAP=120
-TRIMMED=(spec-verifier spec-ux spec-pr-opener spec-pipeline spec-deployer)
+TRIMMED=(spec-builder spec-specifier spec-verifier spec-pr-opener spec-pipeline)
 DOCS="$REPO_ROOT/docs/spec-pipeline"
 
 @test "AC-038-03-01 — every formerly over-cap agent is at or under 120 lines" {
@@ -39,7 +39,7 @@ agent_mentions() {
 
 @test "unit — each trimmed agent points at the stage doc that now carries its procedure" {
   local agent
-  for agent in spec-verifier spec-ux spec-pr-opener spec-deployer; do
+  for agent in spec-builder spec-specifier spec-verifier spec-pr-opener; do
     agent_mentions "$agent" "docs/spec-pipeline/${agent#spec-}.md" || {
       echo "agents/$agent.md does not cite its stage doc" >&2
       return 1

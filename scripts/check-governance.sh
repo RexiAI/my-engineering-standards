@@ -244,8 +244,7 @@ echo ""
 
 # ── Check 3: agent-to-tier mapping table ──────────────────────────────────────
 AGENTS=(
-  spec-pipeline spec-specifier spec-ux spec-coder
-  spec-refactorer spec-verifier spec-mutation-runner spec-pr-opener
+  spec-pipeline spec-specifier spec-builder spec-verifier spec-pr-opener
 )
 TABLE_OK=1
 for a in "${AGENTS[@]}"; do
@@ -257,7 +256,7 @@ for a in "${AGENTS[@]}"; do
   fi
 done
 if [ "$TABLE_OK" -eq 1 ]; then
-  pass "AC-010-03-01 — all 8 real pipeline agents present in the mapping table"
+  pass "AC-010-03-01 — all 5 surviving pipeline agents present in the mapping table"
 fi
 
 # AC-010-03-02 — spec-verifier is T0.
@@ -288,10 +287,37 @@ expect "AC-010-03-05" TIER_OK - "$SECTION" \
   "table must state tiers derive from permission frontmatter (highest granted action class) and that T3 prohibitions apply to all agents regardless of tier" \
   'highest granted action class' 'permission frontmatter' 'regardless of tier'
 
-# AC-010-03-06 — the spec-pipeline gap is recorded, not hidden.
-expect_row "AC-010-03-06" - "$SECTION" '| `spec-pipeline` |' 'no `permission`' \
-  "spec-pipeline row records its missing permission frontmatter (gap, not papered over)" \
-  "spec-pipeline row must record that it has no permission frontmatter"
+# AC-010-03-06 — the spec-pipeline orchestrator now declares its permission block.
+expect_row "AC-010-03-06" - "$SECTION" '| `spec-pipeline` |' '`git push*` denied' \
+  "spec-pipeline row records its permission frontmatter (push denied)" \
+  "spec-pipeline row must record that its permission frontmatter denies push"
+
+# AC-047-10 — the builder's deny list covers every gate and evidence path, so no
+# agent can rewrite the gates. Exit 1 when one entry is dropped.
+BUILDER_MD="$ROOT/agents/spec-builder.md"
+BUILDER_DENIES=(
+  '"scripts/check-*.sh": deny'
+  '"scripts/record-gate-run.sh": deny'
+  '"scripts/run-mutation.sh": deny'
+  '"scripts/verify-production-deploy.sh": deny'
+  '"scripts/archive-spec.sh": deny'
+  '"scripts/model-env.*": deny'
+  '"runs.jsonl": deny'
+  '"specs/*/45-decisions.md": deny'
+)
+BUILDER_FM="$(awk 'NR==1 && $0=="---"{f=1;next} f && $0=="---"{exit} f' "$BUILDER_MD" 2>/dev/null || true)"
+DENY_OK=1
+for rule in "${BUILDER_DENIES[@]}"; do
+  if printf '%s\n' "$BUILDER_FM" | grep -qF -- "$rule"; then
+    :
+  else
+    fail "AC-010-03-07 — agents/spec-builder.md is missing the gate/evidence deny rule: $rule"
+    DENY_OK=0
+  fi
+done
+if [ "$DENY_OK" -eq 1 ]; then
+  pass "AC-010-03-07 — spec-builder denies every gate and evidence path"
+fi
 
 echo ""
 

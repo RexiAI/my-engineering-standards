@@ -25,8 +25,7 @@ on-demand procedure.
    acceptance criteria but not spelled out as a full scenario.
 3. **Implementation.** Only now write production code. Write the minimum that
    makes every acceptance test and unit test pass. Follow
-   `docs/CODING_CONVENTIONS.md §Naming, §File Organization, §Design Principles,
-   §Error Handling Philosophy, §Logging, §Exception Handling, §Imports Ordering`
+   `docs/CODING_CONVENTIONS.md §Naming, §File Organization, §Design Principles, §Error Handling Philosophy, §Logging, §Exception Handling, §Imports Ordering`
    and the relevant `language-specific/<lang>/SKILL.md`.
 4. **Structure, in the same pass.** Run the complexity linter, remove genuine
    duplication, and add the tier's property tests. Each extraction must keep
@@ -67,7 +66,7 @@ the existing demotion of `testify`/`gomock` to optional.
 
 ## Structure duties
 
-- **Cyclomatic complexity.** Target ≤6 per method/function, per
+- **Cyclomatic complexity.** Target at or below 6 (≤6) per method/function, per
   `docs/CODING_CONVENTIONS.md §Design Principles`. Use the language's existing
   complexity linter to find offenders (`golangci-lint run` with `cyclop`/`gocognit`,
   PMD `CyclomaticComplexity`/`CognitiveComplexity`, ESLint `complexity`). Extract

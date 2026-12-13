@@ -88,7 +88,7 @@ run_capture() {
   if "$@" >"$out" 2>"$err"; then RUN_RC=0; else RUN_RC=$?; fi
 }
 
-# write_refs_opencode ROOT — fixture opencode.json with 10 {env:...} references
+# write_refs_opencode ROOT — fixture opencode.json with 6 {env:...} references
 write_refs_opencode() {
   mkdir -p "$1/config"
   cat > "$1/opencode.json" <<'EOF'
@@ -96,13 +96,9 @@ write_refs_opencode() {
   "$schema": "https://opencode.ai/config.json",
   "agent": {
     "spec-specifier": { "model": "{env:SPEC_SPECIFIER_MODEL}" },
-    "spec-ux": { "model": "{env:SPEC_UX_MODEL}" },
+    "spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}" },
     "spec-verifier": { "model": "{env:SPEC_VERIFIER_MODEL}" },
-    "spec-mutation-runner": { "model": "{env:SPEC_MUTATION_RUNNER_MODEL}" },
     "spec-pr-opener": { "model": "{env:SPEC_PR_OPENER_MODEL}" },
-    "spec-deployer": { "model": "{env:SPEC_DEPLOYER_MODEL}" },
-    "spec-coder": { "model": "{env:SPEC_CODER_MODEL}" },
-    "spec-refactorer": { "model": "{env:SPEC_REFACTORER_MODEL}" },
     "spec-pipeline": { "model": "{env:SPEC_PIPELINE_MODEL}" },
     "pr-review": { "model": "{env:SPEC_PR_REVIEW_MODEL}" }
   }
@@ -110,7 +106,7 @@ write_refs_opencode() {
 EOF
 }
 
-# write_example ROOT FAST PLUS — fixture example defining all 10 vars; tier
+# write_example ROOT FAST PLUS — fixture example defining all 6 vars; tier
 # values derive from the shared roster (MODEL_ENV_AGENTS + model_env_is_plus),
 # never a restated agent list — restate here and check-model-env disagrees.
 write_example() {
@@ -323,15 +319,15 @@ done
 
 echo "== AC-025-02 parent .envrc semantics =="
 
-# 02-01: example alone -> all 10 non-empty, differentiated defaults, exit 0
+# 02-01: example alone -> all 6 non-empty, differentiated defaults, exit 0
 f0201="$(mktemp -d "$TMP/parent-0201.XXXXXX")"
 write_example "$f0201" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 run_capture "$TMP/s0201" "$TMP/e0201" snap_envrc "$PARENT_TPL" "$f0201"
 snap="$(cat "$TMP/s0201")"
-if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 10 ]; then
-  ok "AC-025-02-01 AC-025-06-03 example alone: all 10 vars non-empty, plus-tier -> plus, fast-tier -> fast, exit 0"
+if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 6 ]; then
+  ok "AC-025-02-01 AC-025-06-03 example alone: all 6 vars non-empty, plus-tier -> plus, fast-tier -> fast, exit 0"
 else
-  bad "AC-025-02-01 AC-025-06-03 example alone: all 10 vars non-empty, differentiated (rc=$RUN_RC, snap=$(tr '\n' ' ' <<< "$snap"))"
+  bad "AC-025-02-01 AC-025-06-03 example alone: all 6 vars non-empty, differentiated (rc=$RUN_RC, snap=$(tr '\n' ' ' <<< "$snap"))"
 fi
 
 # 02-02: per-machine override beats the committed example
@@ -343,11 +339,11 @@ run_capture "$TMP/s0202" "$TMP/e0202" snap_envrc "$PARENT_TPL" "$f0202"
 snap="$(cat "$TMP/s0202")"
 if snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$override_val" \
    && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
-   && snapshot_has "$snap" SPEC_CODER_MODEL "$DEFAULT_FAST" \
-   && [ "$(snapshot_count "$snap")" -eq 10 ] && [ "$RUN_RC" -eq 0 ]; then
-  ok "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 7 keep defaults, exit 0"
+   && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
+   && [ "$(snapshot_count "$snap")" -eq 6 ] && [ "$RUN_RC" -eq 0 ]; then
+  ok "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 4 keep defaults, exit 0"
 else
-  bad "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 7 keep defaults (rc=$RUN_RC)"
+  bad "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 4 keep defaults (rc=$RUN_RC)"
 fi
 
 # 02-03: a dotenv line clobbers a pre-exported shell var (later wins, accepted)
@@ -373,7 +369,7 @@ if snapshot_has "$snap" GITHUB_TOKEN "$tok_t" \
    && snapshot_has "$snap" GH_TOKEN "$tok_g" \
    && snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$DEFAULT_PLUS" \
    && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
-    && [ "$(snapshot_count "$snap")" -eq 10 ]; then
+    && [ "$(snapshot_count "$snap")" -eq 6 ]; then
   ok "AC-025-02-04 AC-025-06-03 credentials: GITHUB_TOKEN + GH_TOKEN load from the third line, model vars intact"
 else
   bad "AC-025-02-04 AC-025-06-03 credentials: GITHUB_TOKEN + GH_TOKEN load from the third line (snap=$(tr '\n' ' ' <<< "$snap"))"
@@ -432,15 +428,15 @@ fi
 
 echo "== AC-025-03 child template + bootstrap =="
 
-# 03-01: no child files -> all 10 vars resolve to the parent's committed defaults
+# 03-01: no child files -> all 6 vars resolve to the parent's committed defaults
 f0301="$(mktemp -d "$TMP/child-0301.XXXXXX")"
 write_example "$f0301/.standards" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 run_capture "$TMP/s0301" "$TMP/e0301" snap_envrc "$CHILD_TPL" "$f0301"
 snap="$(cat "$TMP/s0301")"
-if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 10 ]; then
-  ok "AC-025-03-01 AC-025-06-04 no child files: all 10 vars resolve to the parent's committed defaults, exit 0"
+if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 6 ]; then
+  ok "AC-025-03-01 AC-025-06-04 no child files: all 6 vars resolve to the parent's committed defaults, exit 0"
 else
-  bad "AC-025-03-01 AC-025-06-04 no child files: all 10 vars resolve to the parent's committed defaults (rc=$RUN_RC)"
+  bad "AC-025-03-01 AC-025-06-04 no child files: all 6 vars resolve to the parent's committed defaults (rc=$RUN_RC)"
 fi
 
 # 03-02: child override wins; the parent's other defaults stay
@@ -448,16 +444,16 @@ f0302="$(mktemp -d "$TMP/child-0302.XXXXXX")"
 write_example "$f0302/.standards" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 child_val="$provider/""child-coder""$RANDOM"
 mkdir -p "$f0302/config"
-printf 'SPEC_CODER_MODEL=%s\n' "$child_val" > "$f0302/config/model.local.env"
+printf 'SPEC_BUILDER_MODEL=%s\n' "$child_val" > "$f0302/config/model.local.env"
 run_capture "$TMP/s0302" "$TMP/e0302" snap_envrc "$CHILD_TPL" "$f0302"
 snap="$(cat "$TMP/s0302")"
-if snapshot_has "$snap" SPEC_CODER_MODEL "$child_val" \
+if snapshot_has "$snap" SPEC_BUILDER_MODEL "$child_val" \
    && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
    && snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$DEFAULT_PLUS" \
-   && [ "$(snapshot_count "$snap")" -eq 10 ] && [ "$RUN_RC" -eq 0 ]; then
-  ok "AC-025-03-02 AC-025-06-04 child override: SPEC_CODER_MODEL wins, others keep parent defaults, exit 0"
+   && [ "$(snapshot_count "$snap")" -eq 6 ] && [ "$RUN_RC" -eq 0 ]; then
+  ok "AC-025-03-02 AC-025-06-04 child override: SPEC_BUILDER_MODEL wins, others keep parent defaults, exit 0"
 else
-  bad "AC-025-03-02 AC-025-06-04 child override: SPEC_CODER_MODEL wins, others keep parent defaults (rc=$RUN_RC)"
+  bad "AC-025-03-02 AC-025-06-04 child override: SPEC_BUILDER_MODEL wins, others keep parent defaults (rc=$RUN_RC)"
 fi
 
 # 03-03: parent per-machine overrides never propagate to children
@@ -473,7 +469,7 @@ run_capture "$TMP/s0303" "$TMP/e0303" snap_envrc "$CHILD_TPL" "$f0303"
 snap="$(cat "$TMP/s0303")"
 if [ "$RUN_RC" -eq 0 ] \
    && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
-   && snapshot_has "$snap" SPEC_CODER_MODEL "$DEFAULT_FAST" \
+   && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
    && [ ! -e "$f0303/.standards/config/model.local.env" ] \
    && [ ! -e "$f0303/.standards/config/agent.local.env" ]; then
   ok "AC-025-03-03 .standards-relative line resolves against the committed example only; defaults still resolve"
@@ -492,8 +488,8 @@ run_capture "$TMP/s0304" "$TMP/e0304" snap_envrc "$CHILD_TPL" "$f0304"
 snap="$(cat "$TMP/s0304")"
 if snapshot_has "$snap" GITHUB_TOKEN "$tok_t" \
    && snapshot_has "$snap" GH_TOKEN "$tok_g" \
-   && snapshot_has "$snap" SPEC_CODER_MODEL "$DEFAULT_FAST" \
-    && [ "$(snapshot_count "$snap")" -eq 10 ]; then
+   && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
+    && [ "$(snapshot_count "$snap")" -eq 6 ]; then
   ok "AC-025-03-04 AC-025-06-04 child credentials: GITHUB_TOKEN + GH_TOKEN from the child's own file"
 else
   bad "AC-025-03-04 AC-025-06-04 child credentials: GITHUB_TOKEN + GH_TOKEN from the child's own file (snap=$(tr '\n' ' ' <<< "$snap"))"
@@ -655,22 +651,22 @@ cat > "$f0502/opencode.json" <<EOF
 {
   "\$schema": "https://opencode.ai/config.json",
   "agent": {
-    "spec-coder": { "model": "$bad_model" }
+    "spec-builder": { "model": "$bad_model" }
   }
 }
 EOF
 run_capture "$TMP/o0502" "$TMP/e0502" bash "$CHECK" "$f0502"
-if [ "$RUN_RC" -eq 1 ] && grep -q 'spec-coder' "$TMP/o0502"; then
-  ok "AC-025-05-02 literal model id: exit 1, output names the offending agent (spec-coder)"
+if [ "$RUN_RC" -eq 1 ] && grep -q 'spec-builder' "$TMP/o0502"; then
+  ok "AC-025-05-02 literal model id: exit 1, output names the offending agent (spec-builder)"
 else
-  bad "AC-025-05-02 literal model id: exit 1, output names spec-coder (rc=$RUN_RC)"
+  bad "AC-025-05-02 literal model id: exit 1, output names spec-builder (rc=$RUN_RC)"
 fi
 
 # 05-03: tracked config/model.local.env -> exit 1, names the path
 f0503="$(mktemp -d "$TMP/check-0503.XXXXXX")"
 write_refs_opencode "$f0503"
 write_example "$f0503" "$DEFAULT_FAST" "$DEFAULT_PLUS"
-printf 'SPEC_CODER_MODEL=%s\n' "$provider/""tracked""$RANDOM" > "$f0503/config/model.local.env"
+printf 'SPEC_BUILDER_MODEL=%s\n' "$provider/""tracked""$RANDOM" > "$f0503/config/model.local.env"
 git -C "$f0503" init -q
 git -C "$f0503" add opencode.json config/model.local.env.example config/model.local.env
 git -C "$f0503" -c user.name=selftest -c user.email=selftest@example.invalid commit -qm init
@@ -700,13 +696,13 @@ fi
 f0505="$(mktemp -d "$TMP/check-0505.XXXXXX")"
 write_refs_opencode "$f0505"
 write_example "$f0505" "$DEFAULT_FAST" "$DEFAULT_PLUS"
-grep -v '^SPEC_CODER_MODEL=' "$f0505/config/model.local.env.example" > "$f0505/config/model.local.env.example.tmp"
+grep -v '^SPEC_BUILDER_MODEL=' "$f0505/config/model.local.env.example" > "$f0505/config/model.local.env.example.tmp"
 mv "$f0505/config/model.local.env.example.tmp" "$f0505/config/model.local.env.example"
 run_capture "$TMP/o0505" "$TMP/e0505" bash "$CHECK" "$f0505"
-if [ "$RUN_RC" -eq 1 ] && grep -q 'SPEC_CODER_MODEL' "$TMP/o0505"; then
-  ok "AC-025-05-05 reference with no example default: exit 1, output names SPEC_CODER_MODEL"
+if [ "$RUN_RC" -eq 1 ] && grep -q 'SPEC_BUILDER_MODEL' "$TMP/o0505"; then
+  ok "AC-025-05-05 reference with no example default: exit 1, output names SPEC_BUILDER_MODEL"
 else
-  bad "AC-025-05-05 reference with no example default: exit 1, output names SPEC_CODER_MODEL (rc=$RUN_RC)"
+  bad "AC-025-05-05 reference with no example default: exit 1, output names SPEC_BUILDER_MODEL (rc=$RUN_RC)"
 fi
 
 # 05-06: an example var with no reference -> exit 1, names the var

@@ -10,7 +10,7 @@ permission:
     "specs/**": allow
     "*": deny
   bash:
-    "git *": allow
+    "git push*": deny
     "*": ask
 ---
 

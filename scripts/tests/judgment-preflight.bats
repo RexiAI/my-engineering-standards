@@ -14,7 +14,7 @@ bats_require_minimum_version 1.5.0
 PREFLIGHT="$REPO_ROOT/scripts/judgment-preflight.sh"
 STATUS="$REPO_ROOT/scripts/judgment-status.sh"
 PIPE_AGENT="$REPO_ROOT/agents/spec-pipeline.md"
-SPEC_UX="$REPO_ROOT/agents/spec-ux.md"
+SPEC_UX="$REPO_ROOT/docs/spec-pipeline/ux.md"
 CI_TRIAGE="$REPO_ROOT/skills/ci-triage/SKILL.md"
 # spec 037: the index keeps the cross-cutting rules; model config and the
 # typed-judgment layer live in their own shared files.

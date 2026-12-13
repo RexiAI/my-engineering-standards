@@ -50,7 +50,29 @@ outcome:
 | exit 0, answer `ambiguous` | emit `BLOCKED — <one question>`, formulated by your own judgment; the only blocking outcome |
 | exit 10 (unconfigured after all, daily cap, API/network failure, unparsable response, confidence below threshold) | run the stock applicability check unchanged, record `fallback:true` plus the wrapper-reported reason; do not halt the pipeline for a transport failure |
 
-## Applicability check (stock path)
+The wrapper's reason word is one of `unconfigured`, `unreachable`,
+`payload_overflow`, or `error`. Map a usable answer:
+
+- `"run"` → load the design skill and continue exactly as the frontend path below.
+- `"skip"` → emit the `SKIPPED — …` line below and end the turn.
+- `"ambiguous"` → emit `BLOCKED — <one question>`; the only blocking outcome.
+
+**exit 10** → run the stock `Applicability check (first action, always)` path
+unchanged; record `"fallback":true` plus the wrapper-reported reason and never
+halt the pipeline for a transport failure.
+
+Record one telemetry line per call, whatever the exit code:
+`{"judgment":"applicability","answer":…,"confidence":…,"latency_ms":…,"tokens":…,"fallback":…,"reason":…,"truncated":…,"original_bytes":…}`.
+Unconfigured means no telemetry at all and the stock path runs unchanged.
+
+The one Choice question is declared exactly as:
+
+```bash
+scripts/typed-judgment.sh --state-file "$STATE_FILE" \
+  --questions '{"applicability":{"type":"choice","instructions":"<the applicability question>","criteria":{"run":"<frontend surface definition>","skip":"<no frontend surface definition>","ambiguous":"<genuinely unclear>"},"options":["run","skip","ambiguous"]}}'
+```
+
+## Applicability check (first action, always)
 
 Read `specs/NNN-slug/00-informal.md` and `specs/NNN-slug/10-tasks.md` for the
 spec you were given.

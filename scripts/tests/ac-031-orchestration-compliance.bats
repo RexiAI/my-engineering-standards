@@ -11,17 +11,17 @@ bats_require_minimum_version 1.5.0
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-031-56 — check-orchestration.sh exits 0 with spec-deployer wired in" {
+@test "AC-031-56 — check-orchestration.sh exits 0 with spec-builder wired in" {
   run bash "$REPO_ROOT/scripts/check-orchestration.sh" "$REPO_ROOT"
   [ "$status" -eq 0 ]
   [[ "$output" == *"All orchestration references valid."* ]]
-  [ -f "$REPO_ROOT/agents/spec-deployer.md" ]
+  [ -f "$REPO_ROOT/agents/spec-builder.md" ]
 }
 
-@test "AC-031-57 — check-model-env.sh exits 0 (env-reference roster incl. spec-deployer)" {
+@test "AC-031-57 — check-model-env.sh exits 0 (six-agent env-reference roster)" {
   run bash "$REPO_ROOT/scripts/check-model-env.sh" "$REPO_ROOT"
   [ "$status" -eq 0 ]
-  grep -qF '"spec-deployer": { "model": "{env:SPEC_DEPLOYER_MODEL}" }' "$REPO_ROOT/opencode.json"
+  grep -qF '"spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}" }' "$REPO_ROOT/opencode.json"
 }
 
 @test "AC-031-58 — check-audit-trail.sh --selftest still exits 0 after the 40-deploy extension" {
@@ -41,7 +41,7 @@ teardown() { teardown_tmpdir; }
   ! git -C "$REPO_ROOT" ls-files --error-unmatch config/agent.local.env >/dev/null 2>&1
 }
 
-@test "unit — model-env selftest stays green with the 10-agent roster" {
+@test "unit — model-env selftest stays green with the six-agent roster" {
   run bash "$REPO_ROOT/scripts/model-env.selftest.sh"
   [ "$status" -eq 0 ]
 }
