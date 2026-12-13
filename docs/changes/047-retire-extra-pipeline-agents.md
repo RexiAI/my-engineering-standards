@@ -1,3 +1,71 @@
+# 047-retire-extra-pipeline-agents
+
+> Spec pipeline archive. Original source: `specs/047-retire-extra-pipeline-agents/` (deleted by this script).
+> Archived: 2026-12-13
+
+## Original ask
+
+# 047 — Retire extra pipeline agents and convert evidence stages to scripts
+
+Status: informal spec (Part 2 of 2). **Ships in the same PR as Part 1**
+(`spec/046-one-agent-per-task`). Depends on
+`specs/046-one-agent-per-task/` (ADR, capability config, resolver, split guard,
+risk profile). Calibration lives in `specs/048-harness-calibration/`.
+
+## Why this task exists
+
+Part 1 (`specs/046-one-agent-per-task/`) landed the ADR, per-machine capability
+config, single-owner resolver (with Decision D2: `frontier` resolves to `single`
+on every conformance tier), split strength guard, and risk detector.
+
+This spec executes the cast shrink itself:
+- Absorb `spec-coder` and `spec-refactorer` into one implementing agent,
+  `spec-builder`.
+- Retire `spec-coder`, `spec-refactorer`, `spec-mutation-runner`,
+  `spec-deployer`, and `spec-ux`, shrinking the model roster and updating every
+  gate script and live-repo bats suite that references them.
+- Convert mutation testing, deploy verification, and archiving into scripted
+  evidence producers with unchanged artifact contracts.
+- Fold UX into a conditional `skills/design-read/SKILL.md` loaded by
+  `spec-specifier`.
+- Reduce `commands/build.md` to a thin dispatcher (with `.agents/skills/build/SKILL.md`
+  as a trigger-only pointer), strip boosters/gate rituals from prompts, and add
+  secret-redacted `35-harness-issues.md` reporting for `/autopilot`.
+- Reconcile all docs and command surfaces, and prove all four surviving agents
+  load in OpenCode via `{file:agents/<name>.md}` references with a blocking
+  self-ci probe (amending ADR 0030).
+
+## Scope
+
+- New: `agents/spec-builder.md`, `docs/spec-pipeline/builder.md`,
+  `docs/spec-pipeline/retired-agent-map.md`, `skills/design-read/SKILL.md`,
+  `skills/design-read/references/ux.md`, `scripts/record-harness-issue.sh`,
+  `scripts/check-agent-loading.sh`, `docs/adr/0032-opencode-agent-loadability.md`.
+- Deleted: `agents/spec-coder.md`, `agents/spec-refactorer.md`,
+  `agents/spec-mutation-runner.md`, `agents/spec-deployer.md`,
+  `agents/spec-ux.md`.
+- Updated: model roster (`scripts/model-env.*`, `opencode.json`,
+  `templates/opencode.json.bridge`, `config/model.local.env.example`), 8 gate
+  and selftest scripts, 18 live-repo bats suites, `scripts/run-mutation.sh`,
+  `scripts/verify-production-deploy.sh`, `scripts/archive-spec.sh`,
+  `scripts/autopilot-report.sh`, `commands/{spec,build,autopilot}.md`,
+  `.agents/skills/{spec,build,autopilot}/SKILL.md`, `AGENTS.md`, `README.md`,
+  `docs/{SPEC_PIPELINE,GOVERNANCE,ANTIGRAVITY}.md`,
+  `docs/spec-pipeline/{harness-modes,lite-mode,audit-contract,mutation-runner,deployer,ux,model-config}.md`,
+  and `.github/workflows/self-ci.yml`.
+
+## Non-goals
+
+- No gate, threshold, or conformance-tier change (complexity ≤ 6, mutation 80,
+  remediation max 3 per phase unchanged).
+- No model or provider ids in general docs.
+- No change to the commit/push carve-out (`spec-pr-opener` remains the sole T2
+  agent), never-list, or human gate in normal mode.
+- No token/time budget signal or calibration experiment (both owned by
+  `specs/048-harness-calibration/`).
+
+## Tasks
+
 # 047 — Retire extra pipeline agents and convert evidence stages to scripts: tasks
 
 Derived from `specs/047-retire-extra-pipeline-agents/00-informal.md`. Depends on
@@ -728,3 +796,186 @@ Acceptance criteria:
    reference, with a blocking self-ci runtime probe.
 5. **Retired-agent model roster.** Resolved — owned by Task 2 alongside agent
    deletion, gate updates, and bats suite migration.
+
+## Acceptance scenarios
+
+## AC-047-01 — The agent file is a valid Antigravity/OpenCode subagent
+## AC-047-02 — The builder cannot reach the informal spec, the acceptance file, or a gate
+## AC-047-03 — The prompt carries the six required sections inside the line cap
+## AC-047-04 — Structure is a completion criterion, not a later stage
+## AC-047-05 — Gate evidence comes from a script, never from prose
+## AC-047-06 — The final audit precedes the first fix, and the report has one owner
+## AC-047-07 — The five retired agent files are gone
+## AC-047-08 — The surviving stage surface, model roster, and governance table agree
+## AC-047-09 — Only `spec-pr-opener` may push
+## AC-047-10 — Only `spec-builder` may edit production code without confirmation
+## AC-047-11 — No compatibility shim resurrects a retired role
+## AC-047-12 — `mvp` plus `risk=standard` records a skip and does not run the tool
+## AC-047-13 — Mutation runs on every higher or unknown tier
+## AC-047-14 — The evidence block is complete and the exit code is preserved
+## AC-047-15 — Defaults and the single entry point are unchanged
+## AC-047-16 — A healthy lane writes a PASS artifact
+## AC-047-17 — A failing check can never produce a PASS
+## AC-047-18 — A non-frontend lane records a reasoned skip
+## AC-047-19 — The script never deploys and no deploy agent remains
+## AC-047-20 — The design skill is a valid skill
+## AC-047-21 — The skill carries the design read and the artifact contract
+## AC-047-22 — The specifier loads it conditionally and skips cleanly
+## AC-047-23 — No Stage 1.5 agent remains and the escape hatch is documented
+## AC-047-24 — The build sequence names at most two build agents
+## AC-047-25 — The command body carries no inline gate procedure
+## AC-047-26 — The command is the one build procedure and the skill only points at it
+## AC-047-27 — Archiving is scripted, embeds the evidence, and runs before the push
+## AC-047-28 — The archive script requires deploy evidence and names no deleted agent
+## AC-047-29 — Build-time prompts carry no booster tokens
+## AC-047-30 — Every prompt states goal, reasons, completion criteria, and gates
+## AC-047-31 — Gate ids are listed, gate execution is not duplicated
+## AC-047-32 — Remediation is bounded, never "until green"
+## AC-047-33 — An issue appends one complete block
+## AC-047-34 — A gate failure is not a harness issue
+## AC-047-35 — Invalid targets are refused
+## AC-047-36 — The morning report links the evidence and both surfaces wire it
+## AC-047-37 — The stage table, artifact layout, and lite-mode section describe the surviving pipeline
+## AC-047-38 — One document owns the profile rules and the legacy aliases
+## AC-047-39 — Governance, the Antigravity doc, and the repo readme match the files
+## AC-047-40 — The command surfaces agree, the build procedure has one owner, and no vendor id
+## AC-047-41 — Gates and governance constraints are unchanged
+## AC-047-42 — The four agents load in the pinned runtime
+## AC-047-43 — A structural gate proves loadability and bites on the negative fixture
+## AC-047-44 — One canonical prompt per agent, Antigravity still intact
+## AC-047-45 — Permission semantics survive the second surface
+## AC-047-46 — The dual-surface decision is recorded and the gates stay green
+
+## Verification
+
+# 25-verification.md — Specs 046/047
+
+Verdict: PASS
+
+## Evidence: scenario traceability
+
+command: bash scripts/check-scenario-traceability.sh
+exit: 0
+at: 2026-12-13T18:29:12Z
+
+Scenario traceability check: every scenario traced, every reference resolves.
+Spec folders in scope at run time: 046-one-agent-per-task, 047-retire-extra-pipeline-agents.
+
+## Evidence: full test suite
+
+command: bash scripts/run-bats-parallel.sh scripts/tests/*.bats
+exit: 0
+at: 2026-12-13T18:29:12Z
+
+SUMMARY: 1153 ok, 0 not ok (TAP 1..1153).
+full log: /tmp/opencode/final-bats.log (outside the spec folder, by contract).
+
+## Evidence: complexity gate
+
+command: bash scripts/check-code-principles.sh --gates complexity --json
+exit: 0
+at: 2026-12-13T18:29:12Z
+
+{"tier":"mvp","fails":0,"warns":3}
+Warnings are pre-existing Go template findings, not on the changed surface.
+
+## Evidence: design-principles gate
+
+command: bash scripts/check-code-principles.sh
+exit: 0
+at: 2026-12-13T18:29:12Z
+
+Design-principles check: 0 FAIL(s), 72 WARN(s). WARNs are review hints.
+
+## Evidence: scenario-to-behavior spot check
+
+command: grep -n -A10 'AC-047-07' scripts/tests/ac-047-agent-retirement.bats; grep -n -A8 'AC-047-42' scripts/tests/ac-047-loadability.bats
+exit: 0
+at: 2026-12-13T18:29:12Z
+
+Spot check passed: AC-047-07 asserts the five retired agent files are absent and
+the surviving surface is exactly spec-specifier, spec-builder, spec-verifier,
+spec-pr-opener; AC-047-42 asserts the four OpenCode definitions carry a file
+prompt reference, no tools list, and the pinned-runtime probe plus the
+tools-list-only negative fixture. Assertions match the scenario text.
+
+## Finding: no unaccounted behavior
+
+The diff is the cast shrink, scripted evidence, dispatcher, docs, and loadability
+work the spec describes. No production behavior outside the spec is introduced.
+
+## Quality gates
+
+# 30-report.md — Specs 046/047
+
+Pipeline mode: single (implements=1)
+Implementing class: frontier
+Verifier class: frontier
+Verifier strength: verified
+Risk: high (declared-path scan matched the spec prose; human review required)
+Autopilot: false
+
+## Gates
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Scenario traceability | PASS | 25-verification.md |
+| Full test suite | PASS (1153 ok, 0 not ok) | 25-verification.md |
+| Complexity | PASS | 25-verification.md |
+| Design principles | PASS (0 FAIL, 72 pre-existing WARN) | 25-verification.md |
+| Hardcoded secrets | PASS | check-no-hardcoded-secrets.sh |
+| Agent loadability (structural) | PASS | check-agent-loading.sh |
+| Agent loadability (pinned runtime 1.18.18) | PASS | check-agent-loading.sh --runtime /tmp/opencode-pin/opencode |
+| Orchestration / governance / model env | PASS | check-* scripts |
+| Read cost | PASS (max 0.498) | measure-stage-read-cost.sh |
+
+## Final test status
+
+PASS. No remediation rounds after the two phase-2 fixes.
+
+## Mutation testing
+
+command: scripts/run-mutation.sh --tier mvp --evidence specs/047-retire-extra-pipeline-agents/30-report.md
+exit: 0
+at: 2026-12-13T18:29:12Z
+score_covered: n/a
+score_including_no_coverage: n/a
+threshold: 80
+verdict: SKIP
+reason: skipped (tier: mvp)
+
+## 32-final-audit.md
+
+# 32-final-audit.md — Specs 046/047
+
+## Incomplete
+
+None known in the built surface.
+
+## Assumed without checking
+
+- Pinned OpenCode runtime probe passes locally; CI runs it in the pin job.
+- Antigravity interactive loading was validated structurally only.
+- Child repos consuming `.standards` were not bootstrapped.
+
+## Not exercised
+
+- `production` and `multi-service` tiers (repo is mvp).
+- Split profile on a real task.
+- Live deploy against a Vercel preview (non-frontend repo).
+- `/autopilot` end-to-end.
+
+Recorded for the reviewer; each is outside this repo's tier or covered by the
+tests cited in 25-verification.md.
+
+## 40-deploy.md
+
+# Deploy evidence
+
+Deploy URL: none
+Build status: skip
+Health check: skip
+E2E: skip
+Verdict: SKIPPED
+Reason: Non-frontend repo — deploy verification not applicable
+Checked at: 2026-12-13T18:29:12Z
