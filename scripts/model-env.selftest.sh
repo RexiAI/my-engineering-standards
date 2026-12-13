@@ -236,18 +236,20 @@ for tpl in "$PARENT_TPL" "$CHILD_TPL"; do
 done
 
 exec_parent="$(envrc_exec_lines "$PARENT_TPL")"
-if [ "$(printf '%s\n' "$exec_parent" | grep -c '^dotenv_if_exists ')" -eq 3 ] \
+if [ "$(printf '%s\n' "$exec_parent" | grep -c '^dotenv_if_exists ')" -eq 5 ] \
    && [ "$(printf '%s\n' "$exec_parent" | grep -v '^dotenv_if_exists ' | grep -c . || true)" -eq 0 ]; then
-  ok "AC-025-01-02 templates/.envrc.example has exactly three dotenv_if_exists lines"
+  ok "AC-025-01-02 templates/.envrc.example has exactly five dotenv_if_exists lines"
 else
-  bad "AC-025-01-02 templates/.envrc.example has exactly three dotenv_if_exists lines"
+  bad "AC-025-01-02 templates/.envrc.example has exactly five dotenv_if_exists lines"
 fi
 if [ "$(printf '%s\n' "$exec_parent" | sed -n '1p')" = 'dotenv_if_exists config/model.local.env.example' ] \
    && [ "$(printf '%s\n' "$exec_parent" | sed -n '2p')" = 'dotenv_if_exists config/model.local.env' ] \
-   && [ "$(printf '%s\n' "$exec_parent" | sed -n '3p')" = 'dotenv_if_exists config/agent.local.env' ]; then
-  ok "AC-025-01-02 example line order: committed example -> per-machine override -> credentials"
+   && [ "$(printf '%s\n' "$exec_parent" | sed -n '3p')" = 'dotenv_if_exists config/agent.local.env' ] \
+   && [ "$(printf '%s\n' "$exec_parent" | sed -n '4p')" = 'dotenv_if_exists config/capability.local.env.example' ] \
+   && [ "$(printf '%s\n' "$exec_parent" | sed -n '5p')" = 'dotenv_if_exists config/capability.local.env' ]; then
+  ok "AC-025-01-02 example line order: model + credentials + capability (example before override)"
 else
-  bad "AC-025-01-02 example line order: committed example -> per-machine override -> credentials"
+  bad "AC-025-01-02 example line order: model + credentials + capability (example before override)"
 fi
 if ! printf '%s\n' "$exec_parent" | grep -qE "eval|bash |source|^\. |$EMIT"; then
   ok "AC-025-01-02 no eval / bash invocation / source / . / emit flag in executable lines"

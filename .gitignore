@@ -31,6 +31,11 @@ config/model.local.env
 # committed (scripts/guard-env.sh + self-ci enforce).
 config/agent.local.env
 
+# Per-machine capability classes (spec 046): the committed template
+# config/capability.local.env.example stays trackable; the real file must never
+# be committed (scripts/guard-env.sh + scripts/check-capability-env.sh enforce).
+config/capability.local.env
+
 # Per-machine direnv file (spec 025): the repo-root .envrc is a per-machine
 # copy of templates/.envrc.example — gitignored, never committed. The
 # committed templates (templates/.envrc.example, templates/.envrc.child) stay

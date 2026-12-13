@@ -1,13 +1,15 @@
 #!/bin/bash
-# guard-env.sh — Refuse to commit the real per-machine env file.
+# guard-env.sh — Refuse to commit the real per-machine env files.
 #
-# The per-machine credentials file (config/agent.local.env) must never reach
-# git: it holds real token values. The committed example
-# (config/agent.local.env.example) carries placeholders only and is always
-# trackable. This guard is the enforcement point of record:
-#   - default mode (CI): refuses when the real file is TRACKED — a forced-add
-#     or a previously-committed real file. Runs in self-ci on every push/PR.
-#   - --staged mode (pre-commit hook): refuses when the real file is STAGED.
+# The per-machine files (config/agent.local.env, config/capability.local.env)
+# must never reach git: they hold real token values and machine-specific
+# capability declarations. The committed examples
+# (config/agent.local.env.example, config/capability.local.env.example) carry
+# placeholders only and are always trackable. This guard is the enforcement
+# point of record:
+#   - default mode (CI): refuses when a real file is TRACKED — a forced-add or
+#     a previously-committed real file. Runs in self-ci on every push/PR.
+#   - --staged mode (pre-commit hook): refuses when a real file is STAGED.
 #     Child repos wire it into .githooks/pre-commit per docs/GIT_WORKFLOW.md
 #     §Git Hooks (git config core.hooksPath .githooks).
 #
@@ -18,18 +20,21 @@
 # root to check it in isolation without touching the caller's repo (selftest).
 #
 # Exit codes:
-#   0 — no real env file in the scanned set (brief PASS line)
-#   1 — real file present in the scanned set (message names the path)
+#   0 — no real env file in the scanned set (brief PASS lines)
+#   1 — a real file is present in the scanned set (message names the path)
 set -euo pipefail
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'
 
-REAL_ENV_FILE="config/agent.local.env"
+REAL_ENV_FILES=(
+  "config/agent.local.env"
+  "config/capability.local.env"
+)
 
 guard_env_main() {
-  local MODE=tracked ROOT="" arg files hint mode_word
+  local MODE=tracked ROOT="" arg files hint mode_word real_env
   for arg in "$@"; do
     case "$arg" in
       --staged)
@@ -50,23 +55,30 @@ guard_env_main() {
   if [ "$MODE" = staged ]; then
     files="$(git -C "$ROOT" diff --cached --name-only --diff-filter=ACMRT)"
     mode_word=staged
-    hint="Unstage it (git reset $REAL_ENV_FILE) before committing."
   else
     files="$(git -C "$ROOT" ls-files)"
     mode_word=tracked
-    hint="Remove it from tracking (git rm --cached $REAL_ENV_FILE); the .gitignore rule keeps it out from then on."
   fi
 
   # Here-string, not `printf '%s\n' "$files" | grep -qx`: under `set -o pipefail`
   # grep -q exits at the first match, the writer takes SIGPIPE, and a *present*
   # path reads as absent — a security gate silently passing a committed env file.
   # Measured on this repo's 614 tracked paths: ~1 false negative per 100 runs.
-  if grep -qx "$REAL_ENV_FILE" <<< "$files"; then
-    echo -e "${RED}FAIL${NC} guard-env: $REAL_ENV_FILE is $mode_word — the real env file must never be committed. $hint"
-    exit 1
-  fi
+  for real_env in "${REAL_ENV_FILES[@]}"; do
+    if grep -qx "$real_env" <<< "$files"; then
+      if [ "$MODE" = staged ]; then
+        hint="Unstage it (git reset $real_env) before committing."
+      else
+        hint="Remove it from tracking (git rm --cached $real_env); the .gitignore rule keeps it out from then on."
+      fi
+      echo -e "${RED}FAIL${NC} guard-env: $real_env is $mode_word — the real env file must never be committed. $hint"
+      exit 1
+    fi
+  done
 
-  echo -e "${GREEN}PASS${NC} guard-env: no $REAL_ENV_FILE in the scanned set ($MODE mode)."
+  for real_env in "${REAL_ENV_FILES[@]}"; do
+    echo -e "${GREEN}PASS${NC} guard-env: no $real_env in the scanned set ($MODE mode)."
+  done
   exit 0
 }
 
