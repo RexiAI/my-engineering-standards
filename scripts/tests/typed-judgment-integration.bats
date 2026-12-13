@@ -11,7 +11,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 SKILL="$REPO_ROOT/skills/ci-triage/SKILL.md"
-AGENT="$REPO_ROOT/docs/spec-pipeline/ux.md"
+AGENT="$REPO_ROOT/skills/design-read/references/ux.md"
 SCRIPT="$REPO_ROOT/scripts/typed-judgment.sh"
 BATS_SCRIPTS="$REPO_ROOT/scripts/tests/typed-judgment.bats"
 MODEL_EX="$REPO_ROOT/config/model.local.env.example"
@@ -593,7 +593,7 @@ config_threshold_value() {
   # flight and its ADR is present. After the change is committed the diff is
   # empty and this test passes unchanged.
   local diff_out
-  diff_out="$(git -C "$REPO_ROOT" diff HEAD -- skills/ci-triage/SKILL.md docs/spec-pipeline/ux.md || true)"
+  diff_out="$(git -C "$REPO_ROOT" diff HEAD -- skills/ci-triage/SKILL.md skills/design-read/references/ux.md || true)"
   [ -z "$diff_out" ] && return 0
   # Spec 037 rewrites the shared reading instructions in agents/spec-ux.md, so
   # the documented-change rule is checked generally: an in-flight spec folder

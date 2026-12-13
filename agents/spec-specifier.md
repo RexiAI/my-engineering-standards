@@ -25,7 +25,7 @@ you: resolve every condition listed there per the matrix, never by improvisation
 # Job
 
 Given `specs/NNN-slug/00-informal.md` (loose, conversational, possibly ambiguous
-requirements), produce two artifacts:
+requirements), produce up to three artifacts:
 
 1. `specs/NNN-slug/10-tasks.md` — a numbered task list. Each task is a coherent unit
    of implementation (one value object, one operation, one behavior), with precise
@@ -43,6 +43,17 @@ requirements), produce two artifacts:
 Prune as you go: if two scenarios test the same behavior, keep one. If a scenario is
 impossible given the domain (e.g. testing a negative price when construction
 already rejects it), do not write it.
+
+## Design read (conditional)
+
+When the informal spec names a UI surface — a landing/marketing page, a
+portfolio, product UI in a browser, or a redesign of any of these — load
+`skills/design-read/SKILL.md` and write `specs/NNN-slug/15-design.md` (design
+read, dial values, global tokens, design-law consequences, per-task directives).
+
+When it does not, write no design artifact and record exactly
+`Design: skipped (no UI surface)` in `10-tasks.md`. There is no UX stage and no
+separate design agent; this skill is the whole design surface.
 
 ## Ambiguity — `BLOCKED`
 

@@ -155,5 +155,5 @@ section() { # section <heading> — body of a `## <heading>` section, whitespace
   grep -qF 'Duplication' "$STAGE_DOC"
   grep -qF 'Property tests' "$STAGE_DOC"
   grep -qF 'Test-lane capture' "$STAGE_DOC"
-  grep -qF 'Conformance tiers' "$STAGE_DOC"
+  grep -qF 'Tier gates' "$STAGE_DOC"
 }

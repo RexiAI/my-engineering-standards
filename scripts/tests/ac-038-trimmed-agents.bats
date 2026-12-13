@@ -52,8 +52,8 @@ agent_mentions() {
 EXTRACTED_PROCEDURES=(
   'verifier.md|## Checks in order'
   'verifier.md|## Report format'
-  'ux.md|## Applicability fast-path (typed judgment)'
-  'ux.md|## 15-design.md template'
+  'references/ux.md|## Applicability fast-path (typed judgment)'
+  'references/ux.md|## 15-design.md template'
   'pr-opener.md|## Stage 5b — commit, push, open the draft PR'
   'pr-opener.md|## Stage 5d — archive, then push the archive commit'
   'deployer.md|## Vercel CLI access'
@@ -64,8 +64,13 @@ EXTRACTED_PROCEDURES=(
   for entry in "${EXTRACTED_PROCEDURES[@]}"; do
     doc="${entry%%|*}"
     heading="${entry#*|}"
-    grep -qxF "$heading" "$DOCS/$doc" || {
-      echo "docs/spec-pipeline/$doc has no heading '$heading'" >&2
+    if [ "$doc" = "references/ux.md" ]; then
+      target="$REPO_ROOT/skills/design-read/references/ux.md"
+    else
+      target="$DOCS/$doc"
+    fi
+    grep -qxF "$heading" "$target" || {
+      echo "$target has no heading '$heading'" >&2
       return 1
     }
   done

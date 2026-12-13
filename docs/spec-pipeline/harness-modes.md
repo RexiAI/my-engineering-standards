@@ -16,6 +16,11 @@ A run resolves to exactly one of two profiles:
 
 There is no third build agent. A request for one is refused, not resolved.
 
+**Design escape hatch.** A design task may have its own agent only when design
+*is* the spec's own task. Such an agent is added by a later spec; no such agent
+file exists now, and the current design surface is the conditional
+`skills/design-read/SKILL.md` loaded by `spec-specifier`.
+
 ## Capability classes
 
 Capability is declared per machine in gitignored config, never self-assessed

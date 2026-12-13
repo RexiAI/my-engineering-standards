@@ -34,7 +34,7 @@ on-demand procedure.
 Move to the next task only when the current task's full test suite is green and
 its completion criteria hold.
 
-## Conformance tiers
+## Tier gates
 
 Per `docs/CONFORMANCE_TIERS.md`, lower tiers run a smaller set of gates instead
 of being all-or-nothing:
@@ -50,7 +50,7 @@ The `single`/`split` profile decides how many implementing agents run; it never
 removes a gate. A high-risk run adds the risk gates and mandatory human review.
 See `docs/spec-pipeline/harness-modes.md`.
 
-## Tooling by language
+## Language tooling
 
 | Concern | Java | Go | JS/TS |
 |---|---|---|---|

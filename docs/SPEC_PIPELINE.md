@@ -1,11 +1,9 @@
 # Spec Pipeline
 
-A six-stage pipeline that turns an informal spec you write into a mutation-tested,
-gated pull request, adapted from Robert C. Martin's agent pipeline
-(Specifier → Coder → Refactorer → Architect) plus an independent QA stage
-(Verifier) that re-verifies prior stages' claims before anything is committed.
-You write stage 0 and review once after stage 1; everything after that runs to a
-draft PR.
+A spec pipeline that turns an informal spec into a tested, gated pull request:
+one builder, an optional independent verifier in split profile, scripted evidence
+gates, and a PR opener that commits and pushes. You write stage 0 and review once
+after stage 1; everything after runs to a draft PR.
 
 This file is the index; each stage's detailed rules live under
 `docs/spec-pipeline/` (table below), the cross-cutting rules here. Read the index
@@ -17,7 +15,6 @@ sections your stage file names, plus that stage file — not the whole set.
 |---|---|---|---|
 | 0 | Informal spec | — (you) | Write `specs/NNN-slug/00-informal.md` in your own words |
 | 1 | Specifier | `spec-specifier` | Nothing yet — review the output |
-| 1.5 | UX Designer | `spec-ux` | Nothing — skips automatically if no frontend surface |
 | — | **Human gate** | — | Read `10-tasks.md` + `20-acceptance/` + `15-design.md` (if present). Fix or approve. |
 | 2 | Coder | `spec-coder` | Nothing — runs to green tests |
 | 3 | Refactorer | `spec-refactorer` | Nothing — runs to clean structure |
@@ -36,7 +33,6 @@ opens the PR.
 | Stage | Agent | Stage file |
 |---|---|---|
 | 1 | Specifier | `docs/spec-pipeline/specifier.md` |
-| 1.5 | UX Designer | `docs/spec-pipeline/ux.md` |
 | 2 | Coder | `docs/spec-pipeline/coder.md` |
 | 3 | Refactorer | `docs/spec-pipeline/refactorer.md` |
 | 4 | Verifier | `docs/spec-pipeline/verifier.md` |
@@ -62,7 +58,7 @@ Shared files; read one only when your stage file says "Must read" it:
 specs/NNN-slug/                          ← PR branch only, gone on main
   00-informal.md        you write this, and only this
   10-tasks.md           specifier: numbered tasks, acceptance criteria
-  15-design.md          ux designer: design read, dial values, per-task directives (frontend specs only)
+  15-design.md          specifier (design read): design read, dial values, per-task directives (UI-surface specs only)
   20-acceptance/
     AC-NNN-name.md      specifier: Given/When/Then scenarios, one file per task
   25-verification.md    verifier: independent re-check results, PASS/FAIL verdict
@@ -189,7 +185,6 @@ high-risk gates, and the exit codes live in
 [`docs/spec-pipeline/harness-modes.md`](spec-pipeline/harness-modes.md);
 ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
 [0031](adr/0031-one-agent-per-task.md).
-
 
 ## Commit and push carve-out
 
