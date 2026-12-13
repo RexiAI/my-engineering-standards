@@ -8,7 +8,7 @@
 #      ../.standards/agents in child repos, or copied via --copy-agents), and
 #      every agent definition (including agents-optional/*.md when present) carries
 #      valid Antigravity frontmatter (name, description, subagent: true,
-#      mainAgent: false), NO model: pin (ADR 0011), read-only tools for read-only
+#      `mainAgent: true` for spec-pipeline and `mainAgent: false` for all other agents), NO model: pin (ADR 0011), read-only tools for read-only
 #      agents, and explicit tools: [...] for write/command-capable agents.
 #   3. .agents/skills/{spec,build,autopilot}/SKILL.md exist and pass Agent Skills
 #      frontmatter and line-count rules.
@@ -166,8 +166,9 @@ def validate_agent_dir(dir_path, label):
             fail(f"{rel}: missing/empty description")
         if fm.get("subagent") is not True:
             fail(f"{rel}: subagent must be true")
-        if fm.get("mainAgent") is not False:
-            fail(f"{rel}: mainAgent must be false")
+        expected_main = stem == "spec-pipeline"
+        if fm.get("mainAgent") is not expected_main:
+            fail(f"{rel}: mainAgent must be {str(expected_main).lower()}")
         if "model" in fm:
             fail(f"{rel}: pins model '{fm.get('model')}' (violates ADR 0011)")
 

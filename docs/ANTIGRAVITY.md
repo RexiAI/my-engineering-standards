@@ -27,8 +27,10 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
 
 - `name`: matches the canonical agent filename stem.
 - `description`: summary of the subagent's role and pipeline stage.
-- `subagent: true` and `mainAgent: false`: registers the definition as an
-  invocable background subagent without replacing the primary session agent.
+- `subagent: true` and `mainAgent`: `spec-pipeline` sets `mainAgent: true` so it
+  can be selected as a primary session agent (matching its OpenCode `mode: primary`);
+  all other definitions set `mainAgent: false` so they register as invocable
+  background subagents without replacing the primary session agent.
 - `tools`:
   - Write- and test-capable subagents (`spec-specifier`, `spec-builder`,
     `spec-verifier`, `spec-pr-opener`, `spec-pipeline`, `e2e-runner`, and opt-in

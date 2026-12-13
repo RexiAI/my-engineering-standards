@@ -2,7 +2,7 @@
 name: spec-pipeline
 description: Orchestrates the spec pipeline (Specifier, Builder, Verifier in split mode, PR Opener). Invoked by /spec and /build, not directly.
 subagent: true
-mainAgent: false
+mainAgent: true
 tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: primary
 permission:
