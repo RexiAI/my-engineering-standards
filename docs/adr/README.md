@@ -37,5 +37,6 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0027 | [Telemetry ledger stays committed: the PR Opener commits runs.jsonl](0027-runs-jsonl-committed.md) | Accepted |
 | 0028 | [Bound and scope mutation runs](0028-bounded-mutation-runs.md) | Proposed |
 | 0029 | [Scope scenario traceability to the spec under verification](0029-traceability-spec-scope.md) | Proposed |
-| 0030 | [Pure-symlink Antigravity adaptation: native subagent frontmatter, skills manifest, and PreToolUse safety hooks](0030-antigravity-harness-adaptation.md) | Proposed |
+| 0030 | [Pure-symlink Antigravity adaptation: native subagent frontmatter, skills manifest, and PreToolUse safety hooks](0030-antigravity-harness-adaptation.md) | Proposed — amended by 0032 |
 | 0031 | [One implementing agent per task; split only when the model needs it](0031-one-agent-per-task.md) | Proposed |
+| 0032 | [Dual agent surface: Antigravity keeps the canonical prompt, OpenCode loads a config-defined prompt reference](0032-opencode-agent-loadability.md) | Proposed |

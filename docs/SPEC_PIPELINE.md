@@ -1,9 +1,9 @@
 # Spec Pipeline
 
 A spec pipeline that turns an informal spec into a tested, gated pull request:
-one builder, an optional independent verifier in split profile, scripted evidence
-gates, and a PR opener that commits and pushes. You write stage 0 and review once
-after stage 1; everything after runs to a draft PR.
+one builder, an optional independent verifier in split profile, scripted gates,
+and a PR opener that commits and pushes. You write stage 0 and review once
+after stage 1; the rest runs to a draft PR.
 
 This file is the index; each stage's detailed rules live under
 `docs/spec-pipeline/` (table below), the cross-cutting rules here. Read the index
@@ -18,7 +18,8 @@ sections your stage file names, plus that stage file — not the whole set.
 | — | **Human gate** | — | Read `10-tasks.md` + `20-acceptance/` + `15-design.md` (if present). Fix or approve. |
 | 2 | Builder | `spec-builder` | Nothing — tests, implementation, and structure in one pass |
 | 3 | Verifier (split profile only, optional) | `spec-verifier` | Nothing — independently re-checks the builder |
-| 5b | PR Opener | `spec-pr-opener` | Nothing — commits, pushes, opens draft PR; only after `30-report.md` is green |
+| 5a | Mutation evidence | `scripts/run-mutation.sh` | Nothing — writes the `## Mutation testing` block |
+| 5b | PR Opener | `spec-pr-opener` | Nothing — commits, pushes, opens draft PR; only after `30-report.md` is green; no longer archives |
 | 5c | Deploy verification | `scripts/verify-production-deploy.sh` | Nothing — waits for the live preview, checks health + E2E, writes `40-deploy.md` |
 | 5d | Archive + PR Opener | `scripts/archive-spec.sh`, `spec-pr-opener` | Nothing — the script archives, the same PR Opener commits and pushes |
 | — | Output | — | Review the draft PR |
@@ -39,16 +40,14 @@ opens the PR. The pipeline never selects a third build agent.
 
 Shared files; read one only when your stage file says "Must read" it:
 
-- `docs/spec-pipeline/harness-modes.md` — profile rules, class order, risk, and
-  the legacy aliases; the resolver is the only owner.
+- `docs/spec-pipeline/harness-modes.md` — profile rules and aliases; the
+  resolver is the only owner.
 - `docs/spec-pipeline/audit-contract.md` — audit contract, evidence blocks,
   definition of done.
 - `docs/spec-pipeline/post-pr-loops.md` — post-PR CI loop, production deploy
   verification.
 - `docs/spec-pipeline/model-config.md` — model configuration, PR review wiring.
 - `docs/spec-pipeline/typed-judgment.md` — typed-judgment layer.
-- `docs/spec-pipeline/rationale.md` — why a separate Verifier, information
-  barrier, compensating control, why no BDD runner, why no scenario mutation.
 
 ## Artifact layout
 
@@ -63,7 +62,7 @@ specs/NNN-slug/                          ← PR branch only, gone on main
   30-report.md          builder: gate results, final test status, remediation record; the ## Mutation testing block is appended by scripts/run-mutation.sh
   32-final-audit.md     builder: ## Incomplete, ## Assumed without checking, ## Not exercised
   35-harness-issues.md  unattended runs: Kind/Task/At/Detail blocks from scripts/record-harness-issue.sh
-  40-deploy.md          deploy script: deploy URL, build status, health check, E2E, verdict (frontend lanes; a recorded skip otherwise)
+  40-deploy.md          deploy script: deploy URL, build status, health check, E2E verdict, verdict (frontend lanes; a recorded skip otherwise)
 
 docs/changes/NNN-slug.md                 ← long-lived, on main, written by stage 5d via archive-spec.sh
 ```

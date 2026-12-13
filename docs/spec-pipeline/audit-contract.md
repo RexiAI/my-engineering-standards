@@ -127,9 +127,10 @@ aspirationally:
 6. **Stage 5d ran `scripts/archive-spec.sh` as the pipeline's final act.** The PR
    carries `docs/changes/NNN-slug.md` and no longer contains `specs/NNN-slug/`.
 
-The pipeline finishes at the moment stage 5d runs the archive and pushes the
-archive commit — after stage 5c's deploy verification, never before. The merge
-commit itself lands `main` with the spec already archived. After the merge, the production deploy
+The pipeline finishes at the moment stage 5d (the Archiver stage) runs the archive
+as the pipeline's final act and pushes the archive commit — after stage 5c's
+deploy verification, never before. The merge commit itself lands `main` with the
+spec already archived. After the merge, the production deploy
 verification lane runs against the live system for Vercel-linked frontend repos
 (`docs/spec-pipeline/post-pr-loops.md`, §Production deploy verification
 (post-merge)) — apart from that lane, what

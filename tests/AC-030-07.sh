@@ -51,14 +51,14 @@ s_030_07_02() { run_gate "AC-030-07-02" bash scripts/check-orchestration.sh; }
 t7_ids_clause() {
   local hits rest
   hits="$(git grep -niE "$ID_PATTERNS" -- . ':(exclude)opencode.json' 2>/dev/null || true)"
-  rest="$(printf '%s\n' "$hits" | grep -vE '^(CHANGELOG\.md|skills/hallmark/references/assets\.md|skills/hallmark/references/custom-craft\.md):|^specs/|^docs/changes/' | grep -v '^$' || true)"
+  rest="$(printf '%s\n' "$hits" | grep -vE '^(CHANGELOG\.md|skills/hallmark/references/assets\.md|skills/hallmark/references/custom-craft\.md|templates/opencode\.json\.bridge):|^specs/|^docs/changes/' | grep -v '^$' || true)"
   if [ -z "$rest" ]; then
     pass "AC-030-07-03: tracked-tree scan clean outside the documented pre-existing allow-list"
   else
     fail "AC-030-07-03: unexpected literal model/provider id matches: $rest"
   fi
   local oc_scan
-  oc_scan="$(sed -E 's/"[[:space:]]*\$schema[[:space:]]*"[[:space:]]*:[[:space:]]*"[^"]*"[[:space:]]*[,]?//' opencode.json | sed -E '/^[[:space:]]*"provider"[[:space:]]*:/,$d')"
+  oc_scan="$(sed -E 's/"[[:space:]]*\$schema[[:space:]]*"[[:space:]]*:[[:space:]]*"[^"]*"[[:space:]]*[,]?//' opencode.json | sed -E 's/"prompt"[[:space:]]*:[[:space:]]*"\{file:[^}]*\}"/"prompt":"reference"/g' | sed -E '/^[[:space:]]*"provider"[[:space:]]*:/,$d')"
   if printf '%s' "$oc_scan" | grep -qiE "$ID_PATTERNS"; then
     fail "AC-030-07-03: opencode.json carries a literal id outside its provider block"
   else
@@ -109,7 +109,7 @@ DELIVERABLE_FILES=(
 # only (operator config, ADR 0002/0003).
 t7_file_id_clean() {
   if [ "$1" = "opencode.json" ]; then
-    if sed -E '/^[[:space:]]*"provider"[[:space:]]*:/,$d' "$1" | grep -qiE "$ID_PATTERNS"; then return 1; fi
+    if sed -E 's/"prompt"[[:space:]]*:[[:space:]]*"\{file:[^}]*\}"/"prompt":"reference"/g' "$1" | sed -E '/^[[:space:]]*"provider"[[:space:]]*:/,$d' | grep -qiE "$ID_PATTERNS"; then return 1; fi
     return 0
   fi
   if grep -qiE "$ID_PATTERNS" "$1"; then return 1; fi

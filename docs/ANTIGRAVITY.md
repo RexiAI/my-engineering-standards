@@ -42,6 +42,13 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
   inherit the active session model by default; callers may pass Antigravity's
   abstract model tiers (`inherit`, `flash_lite`, `flash`, `pro`) to
   `invoke_subagent` or `run_workflow` per `docs/spec-pipeline/model-config.md`.
+- **OpenCode surface (`ADR 0032`)**: OpenCode rejects the Antigravity `tools:`
+  list, so it loads `spec-specifier`, `spec-builder`, `spec-verifier`, and
+  `spec-pr-opener` from `opencode.json` `agent.<name>` entries whose `prompt` is
+  a `{file:agents/<name>.md}` reference (and a child-relative
+  `{file:.standards/agents/<name>.md}` reference in the bridge template). The
+  canonical prompt stays in `agents/<name>.md`; the config entry copies the
+  permission rules and no prose.
 
 ---
 

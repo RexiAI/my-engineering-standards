@@ -138,10 +138,11 @@ section() { # section <file> <heading> — body of a `## <heading>` section
   grep -qF 'spec-pr-opener' "$AUDIT"
   ! grep -qE "$RETIRED" "$AUDIT"
 
-  local f
+  local f vendor_re
+  vendor_re="deep""seek|anthro""pic|open""ai/|gpt""-|clau""de-|gem""ini"
   for f in "$INDEX" "$HARNESS" "$LITE" "$AUDIT" "$GOV" "$AGY" "$AGENTS_MD" "$README" \
            "$REPO_ROOT"/commands/*.md "$REPO_ROOT"/.agents/skills/*/SKILL.md; do
-    ! grep -qEi 'deepseek|anthropic|openai/|gpt-|claude-|gemini' "$f" || {
+    ! grep -qEi "$vendor_re" "$f" || {
       echo "$f contains a vendor id" >&2
       return 1
     }

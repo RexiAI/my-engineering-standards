@@ -37,9 +37,9 @@ verifier.
 # Procedure
 
 1. Run `scripts/autopilot-trigger.sh $ARGUMENTS`. On `autopilot`, strip the
-   token and use `docs/SPEC_PIPELINE.md §Autopilot mode`.
-2. Confirm `specs/$ARGUMENTS/10-tasks.md` and `20-acceptance/` exist; otherwise
-   tell the user to run `/spec $ARGUMENTS` first and stop.
+   token and use the disposition table in `docs/SPEC_PIPELINE.md §Autopilot mode`;
+   never emit `BLOCKED` and never wait for input.
+2. Confirm `specs/$ARGUMENTS/10-tasks.md` and `20-acceptance/` exist; otherwise tell the user to run `/spec $ARGUMENTS` first and stop.
 3. Run `scripts/resolve-pipeline-mode.sh specs/$ARGUMENTS $ARGUMENTS` and use
    its printed profile; it is the only owner of the decision
    (`docs/spec-pipeline/harness-modes.md`). Exit 2 is a usage or

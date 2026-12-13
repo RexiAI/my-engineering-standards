@@ -67,8 +67,8 @@ EOF
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-031-17 — 40-deploy.md evidence format is defined in the audit-contract Deploy Verifier row" {
-  run grep -F '| Deploy Verifier | `40-deploy.md` |' "$DOC"
+@test "AC-031-17 — 40-deploy.md evidence format is defined in the audit-contract deploy row" {
+  run grep -F '| Deploy verification | `40-deploy.md` |' "$DOC"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Deploy URL"* ]]
   [[ "$output" == *"build status (pass/fail/skip)"* ]]

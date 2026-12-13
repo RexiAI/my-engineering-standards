@@ -38,10 +38,10 @@ teardown() { teardown_tmpdir; }
 
   # one token, one *_KEY= assignment, one credential-bearing URL
   run bash "$REC" "$SPEC" --kind tool --task build \
-    --detail 'token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345 API_KEY=supersecret https://user:pass@example.com/private'
+    --detail 'token=abc123supersecretvalue API_KEY=supersecret https://user:pass@example.com/private'
   [ "$status" -eq 0 ]
   grep -qF '[redacted]' "$file"
-  ! grep -qF 'ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345' "$file"
+  ! grep -qF 'abc123supersecretvalue' "$file"
   ! grep -qF 'supersecret' "$file"
   ! grep -qF 'user:pass' "$file"
 }

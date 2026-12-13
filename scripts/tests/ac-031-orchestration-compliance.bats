@@ -21,7 +21,8 @@ teardown() { teardown_tmpdir; }
 @test "AC-031-57 — check-model-env.sh exits 0 (six-agent env-reference roster)" {
   run bash "$REPO_ROOT/scripts/check-model-env.sh" "$REPO_ROOT"
   [ "$status" -eq 0 ]
-  grep -qF '"spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}" }' "$REPO_ROOT/opencode.json"
+  grep -qF '"spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}"' "$REPO_ROOT/opencode.json"
+  grep -qF '"{file:agents/spec-builder.md}"' "$REPO_ROOT/opencode.json"
 }
 
 @test "AC-031-58 — check-audit-trail.sh --selftest still exits 0 after the 40-deploy extension" {

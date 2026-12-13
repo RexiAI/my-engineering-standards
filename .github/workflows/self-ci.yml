@@ -137,6 +137,15 @@ jobs:
           ./scripts/check-antigravity.sh
           ./scripts/check-antigravity.sh --self-test
 
+      # OpenCode dual-surface gate (ADR 0032): each of the four pipeline agents
+      # has a config-defined prompt reference with full permission parity, and a
+      # tools-list-only fixture with no OpenCode surface is rejected. No
+      # continue-on-error: a missing rule or a copied prompt body fails the job.
+      - name: Check OpenCode agent loadability
+        run: |
+          ./scripts/check-agent-loading.sh
+          ./scripts/check-agent-loading.sh --self-test
+
       # Agent prompt line-cap gate (spec 038): a prompt that grows into a
       # procedure manual costs context on every invocation and buries the
       # decisions it exists to carry. Procedure belongs in a stage doc under
@@ -202,6 +211,9 @@ jobs:
           bash scripts/check-model-env.sh
           bash scripts/model-env.selftest.sh
           bash scripts/model-env.runtime-check.sh /tmp/opencode-bin/opencode
+          # Runtime loadability is part of the pinned job, not an opt-in local
+          # convenience: the binary is installed here, so a missing agent fails.
+          bash scripts/check-agent-loading.sh --runtime /tmp/opencode-bin/opencode
 
       # Agent local-env gates (spec 013): the guard refuses to track
       # config/agent.local.env, the hardcoded-secrets check scans the scoped
