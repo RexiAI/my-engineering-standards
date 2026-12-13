@@ -279,6 +279,28 @@ assert_stderr_has() {
   [[ "$stderr" != *'refused'* ]]
 }
 
+@test "AC-046-18: a stronger verifier permits split" {
+  local d
+  d="$(new_spec stronger-verifier)"
+  resolve small standard "$d"
+  [ "$status" -eq 0 ]
+  assert_has 'profile=split'
+  assert_has 'implements=2'
+  assert_has 'strength=verified'
+  [[ "$stderr" != *'refused'* ]]
+}
+
+@test "AC-046-18: an unknown implementer with a known verifier splits unverified" {
+  local d
+  d="$(new_spec unknown-impl-known-ver)"
+  resolve unknown standard "$d"
+  [ "$status" -eq 0 ]
+  assert_has 'profile=split'
+  assert_has 'implements=2'
+  assert_has 'strength=unverified'
+  assert_has 'reason=unknown-class'
+}
+
 # ── AC-046-19 — an explicit split cannot override the strength rule ───────
 
 @test "AC-046-19: --profile split with a weaker verifier still resolves single" {

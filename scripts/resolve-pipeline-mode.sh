@@ -139,6 +139,14 @@ strength_for() {
   printf 'verified'
 }
 
+# split_strength_ok <implementer> <verifier> — two known classes whose order
+# permits the verifier to check the implementer.
+split_strength_ok() {
+  [ "$1" != unknown ] || return 1
+  [ "$2" != unknown ] || return 1
+  [ "$(rank "$2")" -ge "$(rank "$1")" ]
+}
+
 # class_result <implementer> <verifier> — `<profile> <reason>` from the class
 # rules alone (rules 3-5). A split that the verifier cannot match refuses.
 class_result() {
@@ -151,7 +159,7 @@ class_result() {
     printf 'single frontier-class'
     return 0
   fi
-  if [ "$ver" = unknown ] || [ "$(rank "$ver")" -lt "$(rank "$impl")" ]; then
+  if ! split_strength_ok "$impl" "$ver"; then
     printf 'single split-refused-weak-verifier'
     return 0
   fi
@@ -166,11 +174,11 @@ explicit_result() {
     printf 'single override'
     return 0
   fi
-  if [ "$impl" = unknown ] && [ "$ver" = unknown ]; then
+  if [ "$impl" = unknown ]; then
     printf 'split override'
     return 0
   fi
-  if [ "$impl" = unknown ] || [ "$ver" = unknown ] || [ "$(rank "$ver")" -lt "$(rank "$impl")" ]; then
+  if ! split_strength_ok "$impl" "$ver"; then
     printf 'single split-refused-weak-verifier'
     return 0
   fi
