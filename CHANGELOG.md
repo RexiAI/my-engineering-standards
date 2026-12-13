@@ -1,3 +1,10 @@
+# [1.57.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.56.0...v1.57.0) (2026-12-13)
+
+
+### Features
+
+* **antigravity:** adapt repository and child bootstrap via pure symlinks ([#133](https://github.com/RexiAI/my-engineering-standards/issues/133)) ([4671a74](https://github.com/RexiAI/my-engineering-standards/commit/4671a74336a92898c21de0efb71ff8c9d2755afc))
+
 # [1.56.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.55.6...v1.56.0) (2026-11-28)
 
 
