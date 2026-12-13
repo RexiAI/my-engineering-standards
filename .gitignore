@@ -1,6 +1,6 @@
 node_modules/
 dist/
-build/
+/build/
 target/
 bin/
 reports/
@@ -53,7 +53,3 @@ rb_*
 # for testing the spec pipeline against itself (docs/SPEC_PIPELINE.md). Child
 # repos get the real thing via scripts/bootstrap.sh pointing at .standards/.
 .opencode/
-
-# Keep the /build Antigravity pipeline skill tracked despite the top-level build/ rule.
-!.agents/skills/build/
-!.agents/skills/build/**
