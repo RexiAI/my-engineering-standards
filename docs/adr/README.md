@@ -38,3 +38,4 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0028 | [Bound and scope mutation runs](0028-bounded-mutation-runs.md) | Proposed |
 | 0029 | [Scope scenario traceability to the spec under verification](0029-traceability-spec-scope.md) | Proposed |
 | 0030 | [Pure-symlink Antigravity adaptation: native subagent frontmatter, skills manifest, and PreToolUse safety hooks](0030-antigravity-harness-adaptation.md) | Proposed |
+| 0031 | [PR size gate and review-gated auto-merge through GitHub native auto-merge](0031-pr-size-gate-and-review-gated-auto-merge.md) | Proposed |
