@@ -155,3 +155,13 @@ teardown() { teardown_tmpdir; }
   [ "$status" -ne 0 ]
   [[ "$output" == *"empty 40-deploy.md"* ]]
 }
+
+# Spec 047: the evidence producer is the script, not an agent. The artifact
+# fields the contract row names are the fields the script writes.
+@test "AC-031-17b — verify-production-deploy.sh writes the contract fields and never deploys" {
+  local script="$REPO_ROOT/scripts/verify-production-deploy.sh" field
+  for field in "Deploy URL:" "Build status:" "Health check:" "E2E:" "Verdict:" "Reason:"; do
+    grep -qF "$field" "$script" || { echo "script missing field: $field" >&2; return 1; }
+  done
+  ! grep -qE 'vercel deploy|vercel --prod' "$script"
+}

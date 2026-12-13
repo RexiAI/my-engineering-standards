@@ -4,6 +4,18 @@ Index: `docs/SPEC_PIPELINE.md` — read §Stages, §Stop-and-Ask decision matrix
 and §Remediation budget (phase 3). The evidence producer is
 `scripts/verify-production-deploy.sh`; no deploy agent exists.
 
+## Scripted producer
+
+`scripts/verify-production-deploy.sh specs/NNN-slug` is the evidence producer.
+It takes the lane class from the repository root (`vercel.json` or a frontend
+framework in `package.json`), reads `DEPLOY_URL`, `BUILD_STATUS`, and
+`E2E_VERDICT` from the environment, and writes
+`specs/NNN-slug/40-deploy.md`. `Verdict: PASS` requires a pass build, an HTTP
+2xx health response, and an E2E verdict of pass. A missing deploy URL, a non-2xx
+health response, or a non-pass E2E writes `Verdict: FAIL` and exits 1. A
+non-frontend lane writes `Verdict: SKIPPED` with a `Reason:` and exits 0. The
+script never creates a deployment; no CLI deploy command exists in it.
+
 ## Deploy verification loop (phase 3)
 
 After stage 5b opens the draft PR (spec 031), the deploy verification step
@@ -136,11 +148,20 @@ continue the verification against the Git-integration deployment.
 
 ## 40-deploy.md evidence format
 
+The script writes these fields:
+
+```
+Deploy URL: <url|none>
+Build status: pass|fail|skip
+Health check: pass (HTTP <code>)|fail (HTTP <code>)|not run|skip
+E2E: pass|fail|not run|skip
+Verdict: PASS|FAIL|SKIPPED|ESCALATED
+Reason: <required for a skip>
+```
+
 Same evidence-block format as `25-verification.md` (`docs/spec-pipeline/audit-contract.md`
-§Audit contract): heading, `command:` / `exit:` / `at:` markers in ISO-8601 UTC,
-raw output, for every machine-readable entry. The document records the deploy
-URL, build status (pass/fail/skip), health check status, E2E verdict
-(pass/fail/skip), timestamp, phase-3 attempt count, and the overall `Verdict:`
-line (`PASS`, `FAIL`, `ESCALATED`, or `SKIPPED`).
+§Audit contract) for any additional machine-readable entry. The document records
+the deploy URL, build status, health check status, E2E verdict, timestamp, and
+the overall `Verdict:` line. A recorded skip carries a non-empty `Reason:`.
 
 
