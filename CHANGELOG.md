@@ -1,3 +1,10 @@
+## [1.59.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.0...v1.59.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* expose spec-pipeline as Antigravity mainAgent ([#135](https://github.com/RexiAI/my-engineering-standards/issues/135)) ([64869de](https://github.com/RexiAI/my-engineering-standards/commit/64869deb49590252571fe3bc7c0501e4eb556c74))
+
 # [1.59.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.58.0...v1.59.0) (2026-12-13)
 
 
