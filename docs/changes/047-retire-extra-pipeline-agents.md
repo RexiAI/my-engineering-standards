@@ -40,7 +40,7 @@ This spec executes the cast shrink itself:
 - New: `agents/spec-builder.md`, `docs/spec-pipeline/builder.md`,
   `docs/spec-pipeline/retired-agent-map.md`, `skills/design-read/SKILL.md`,
   `skills/design-read/references/ux.md`, `scripts/record-harness-issue.sh`,
-  `scripts/check-agent-loading.sh`, `docs/adr/0032-opencode-agent-loadability.md`.
+  `scripts/check-agent-loading.sh`, `docs/adr/0033-opencode-agent-loadability.md`.
 - Deleted: `agents/spec-coder.md`, `agents/spec-refactorer.md`,
   `agents/spec-mutation-runner.md`, `agents/spec-deployer.md`,
   `agents/spec-ux.md`.
@@ -682,7 +682,7 @@ Acceptance criteria:
 `agents/spec-verifier.md`, `agents/spec-pr-opener.md`,
 `scripts/check-agent-loading.sh` (new),
 `scripts/tests/ac-047-loadability.bats` (new),
-`.github/workflows/self-ci.yml`, `docs/adr/0032-opencode-agent-loadability.md`
+`.github/workflows/self-ci.yml`, `docs/adr/0033-opencode-agent-loadability.md`
 (new; use the next free number after Spec 046's ADR), `docs/adr/README.md`,
 `docs/ANTIGRAVITY.md`.
 **Acceptance file:** `20-acceptance/AC-047-opencode-loadability.md`.

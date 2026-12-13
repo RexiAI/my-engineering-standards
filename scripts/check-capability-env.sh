@@ -27,7 +27,7 @@
 # The script is read-only: it never modifies a file.
 #
 # Standards reference:
-#   docs/adr/0031-one-agent-per-task.md
+#   docs/adr/0032-one-agent-per-task.md
 set -euo pipefail
 
 RED='\033[0;31m'

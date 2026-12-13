@@ -172,7 +172,7 @@ records the decision in `45-decisions.md`, and never selects a third agent.
 to `split`. High risk adds gates and mandatory human review, never an agent.
 Rules, strength, and exit codes live in [`docs/spec-pipeline/harness-modes.md`](spec-pipeline/harness-modes.md);
 ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
-[0031](adr/0031-one-agent-per-task.md).
+[0031](adr/0032-one-agent-per-task.md).
 
 ## Commit and push carve-out
 

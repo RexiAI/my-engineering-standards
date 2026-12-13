@@ -387,7 +387,7 @@ Task 1 (ADR)
 ## Task 1 — Record the role change in an ADR
 
 **Depends on:** none.
-**Files:** `docs/adr/0031-one-agent-per-task.md` (new; use the next free number if
+**Files:** `docs/adr/0032-one-agent-per-task.md` (new; use the next free number if
 0031 is taken), `docs/adr/README.md`.
 **Acceptance file:** `20-acceptance/AC-046-adr.md`.
 **Verification:** `bash scripts/check-governance.sh` exits 0.
@@ -728,7 +728,7 @@ Assertions match the Given/When/Then text, not merely the test name.
 
 ## Finding: no unaccounted behavior
 
-Diff skims as the cast/decision change the spec describes: ADR 0031/0032,
+Diff skims as the cast/decision change the spec describes: ADR 0032/0033,
 capability config, resolver, risk detector, builder, five agent retirements,
 scripted evidence, dispatcher, docs, loadability. No production behavior outside
 the spec is introduced.

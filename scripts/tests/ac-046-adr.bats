@@ -5,7 +5,7 @@
 load test_helper
 bats_require_minimum_version 1.5.0
 
-ADR="$REPO_ROOT/docs/adr/0031-one-agent-per-task.md"
+ADR="$REPO_ROOT/docs/adr/0032-one-agent-per-task.md"
 README="$REPO_ROOT/docs/adr/README.md"
 GOV="$REPO_ROOT/scripts/check-governance.sh"
 
@@ -113,7 +113,7 @@ section_body() {
 # ── AC-046-04 — consequences and the index row resolve ───────────────────
 
 @test "AC-046-04: the index has exactly one Proposed row that resolves" {
-  [ "$(grep -c '0031-one-agent-per-task.md' "$README")" -eq 1 ]
+  [ "$(grep -c '0032-one-agent-per-task.md' "$README")" -eq 1 ]
   grep -E '^\| 0031 \|' "$README" | grep -q 'Proposed'
   run bash "$GOV"
   [ "$status" -eq 0 ]

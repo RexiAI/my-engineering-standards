@@ -27,7 +27,7 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0017 | [Single source of truth for spec-pipeline rules](0017-pipeline-agent-single-source.md) | Accepted |
 | 0018 | [Media agents are opt-in: relocate the family to agents-optional/ and load it per repo through --with-media](0018-media-agents-opt-in.md) | Accepted |
 | 0019 | [spec-ux enforces Laws of UX as checkable consequences](0019-spec-ux-design-laws.md) | Proposed |
-| 0020 | [Pipeline lite mode: a mechanically selected short stage set for small specs](0020-pipeline-lite-mode.md) | Proposed |
+| 0020 | [Pipeline lite mode: a mechanically selected short stage set for small specs](0020-pipeline-lite-mode.md) | Proposed — amended by 0032 |
 | 0021 | [Make the pipeline's own gates fail safely and report truthfully](0021-pipeline-gate-fail-safely.md) | Accepted |
 | 0022 | [Agent eval harness](0022-agent-eval-harness.md) | Proposed |
 | 0023 | [PR review defaults to DeepSeek official](0023-pr-review-deepseek-official.md) | Proposed |
@@ -37,6 +37,7 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0027 | [Telemetry ledger stays committed: the PR Opener commits runs.jsonl](0027-runs-jsonl-committed.md) | Accepted |
 | 0028 | [Bound and scope mutation runs](0028-bounded-mutation-runs.md) | Proposed |
 | 0029 | [Scope scenario traceability to the spec under verification](0029-traceability-spec-scope.md) | Proposed |
-| 0030 | [Pure-symlink Antigravity adaptation: native subagent frontmatter, skills manifest, and PreToolUse safety hooks](0030-antigravity-harness-adaptation.md) | Proposed — amended by 0032 |
-| 0031 | [One implementing agent per task; split only when the model needs it](0031-one-agent-per-task.md) | Proposed |
-| 0032 | [Dual agent surface: Antigravity keeps the canonical prompt, OpenCode loads a config-defined prompt reference](0032-opencode-agent-loadability.md) | Proposed |
+| 0030 | [Pure-symlink Antigravity adaptation: native subagent frontmatter, skills manifest, and PreToolUse safety hooks](0030-antigravity-harness-adaptation.md) | Proposed — amended by 0033 |
+| 0031 | [PR size gate and review-gated auto-merge through GitHub native auto-merge](0031-pr-size-gate-and-review-gated-auto-merge.md) | Proposed |
+| 0032 | [One implementing agent per task; split only when the model needs it](0032-one-agent-per-task.md) | Proposed |
+| 0033 | [Dual agent surface: Antigravity keeps the canonical prompt, OpenCode loads a config-defined prompt reference](0033-opencode-agent-loadability.md) | Proposed |

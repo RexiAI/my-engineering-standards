@@ -3,7 +3,7 @@
 Index: `docs/SPEC_PIPELINE.md §Lite mode`. Profile rules:
 `docs/spec-pipeline/harness-modes.md`. ADR:
 `docs/adr/0020-pipeline-lite-mode.md`, as amended by
-`docs/adr/0031-one-agent-per-task.md`.
+`docs/adr/0032-one-agent-per-task.md`.
 
 `lite` is no longer a separate stage set. It is a compatibility alias for the
 two-agent `split` profile: `lite` → `split` and `full` → `split`.
@@ -27,7 +27,7 @@ the mapping.
 ## What replaced the old tier refusal
 
 ADR 0020 refused `lite` on `production`, `multi-service`, and an undetectable
-tier. ADR 0031 (Decision D2) replaces that tier-based refusal with
+tier. ADR 0032 (Decision D2) replaces that tier-based refusal with
 capability-based `single`/`split` selection plus tier-gated deterministic
 checks: a `frontier` implementer resolves to `single` on every conformance
 tier, and extra safety on higher tiers comes from gates (including mutation)

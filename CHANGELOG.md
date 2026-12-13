@@ -1,3 +1,10 @@
+# [1.58.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.57.0...v1.58.0) (2026-12-13)
+
+
+### Features
+
+* PR size gate and review-gated auto-merge (spec 045) ([#132](https://github.com/RexiAI/my-engineering-standards/issues/132)) ([0ecc822](https://github.com/RexiAI/my-engineering-standards/commit/0ecc822f4adee922abc2ce07b588c870000ca082))
+
 # [1.57.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.56.0...v1.57.0) (2026-12-13)
 
 

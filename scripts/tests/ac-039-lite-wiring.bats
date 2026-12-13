@@ -104,8 +104,8 @@ new_spec() {
 # ── ADR and repo gates ────────────────────────────────────────────────────
 
 @test "unit: the ADR is indexed once with status Proposed" {
-  [ -f "$REPO_ROOT/docs/adr/0031-one-agent-per-task.md" ]
-  [ "$(grep -c '0031-one-agent-per-task.md' "$ADR_README")" -eq 1 ]
+  [ -f "$REPO_ROOT/docs/adr/0032-one-agent-per-task.md" ]
+  [ "$(grep -c '0032-one-agent-per-task.md' "$ADR_README")" -eq 1 ]
   grep -E '^\| 0031 \|' "$ADR_README" | grep -q 'Proposed'
 }
 

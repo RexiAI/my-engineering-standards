@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-agent-loading.sh — Prove the four pipeline agents have an OpenCode-
-# loadable surface that references the canonical Antigravity prompt (ADR 0032).
+# loadable surface that references the canonical Antigravity prompt (ADR 0033).
 #
 # ADR 0030: OpenCode rejects an agent whose `tools:` key is a YAML list, while
 # Antigravity requires that list on every write-capable subagent. The canonical
@@ -159,12 +159,19 @@ runtime_gate() {
   [ -x "$bin" ] || { echo "check-agent-loading: runtime binary not found: $bin" >&2; exit 2; }
   local work; work="$(mktemp -d)"
   local rc=0
+  # Hermetic probe: load the committed placeholder roster so every
+  # {env:SPEC_*_MODEL} resolves. The per-machine override is not required.
+  set -a
+  # shellcheck disable=SC1091
+  . "$DEFAULT_ROOT/config/model.local.env.example"
+  set +a
   cp "$DEFAULT_ROOT/opencode.json" "$work/opencode.json"
   mkdir -p "$work/agents"
   cp "$DEFAULT_ROOT"/agents/*.md "$work/agents/"
   local name out
   for name in "${AGENTS[@]}"; do
-    if out="$(cd "$work" && "$bin" debug agent "$name" --pure 2>&1)" && printf '%s' "$out" | grep -q "\"$name\""; then
+    if out="$(cd "$work" && "$bin" debug agent "$name" --pure 2>&1)" \
+       && grep -qF "\"$name\"" <<<"$out"; then
       echo "PASS AC-047-42 — $name loads in the pinned runtime"
     else
       echo "FAIL AC-047-42 — $work/opencode.json: $name did not load"

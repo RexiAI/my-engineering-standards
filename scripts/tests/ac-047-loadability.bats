@@ -11,7 +11,7 @@ bats_require_minimum_version 1.5.0
 GATE="$REPO_ROOT/scripts/check-agent-loading.sh"
 CONFIG="$REPO_ROOT/opencode.json"
 BRIDGE="$REPO_ROOT/templates/opencode.json.bridge"
-ADR="$REPO_ROOT/docs/adr/0032-opencode-agent-loadability.md"
+ADR="$REPO_ROOT/docs/adr/0033-opencode-agent-loadability.md"
 ADR_INDEX="$REPO_ROOT/docs/adr/README.md"
 CI="$REPO_ROOT/.github/workflows/self-ci.yml"
 AGENTS=(spec-specifier spec-builder spec-verifier spec-pr-opener)
@@ -158,9 +158,9 @@ PY"
   [ "$(awk '/^### Alternatives Considered/{f=1;next} f && /^\| /{n++} f && /^## /{exit} END{print n+0}' "$ADR")" -ge 3 ]
   [ "$(grep -c '^| 0032 |' "$ADR_INDEX")" -eq 1 ]
   grep -F '| 0032 |' "$ADR_INDEX" | grep -q 'Proposed'
-  grep -F '| 0030 |' "$ADR_INDEX" | grep -q 'amended by 0032'
+  grep -F '| 0030 |' "$ADR_INDEX" | grep -q 'amended by 0033'
   # the amended-by number resolves to the new file
-  [ -f "$REPO_ROOT/docs/adr/0032-opencode-agent-loadability.md" ]
+  [ -f "$REPO_ROOT/docs/adr/0033-opencode-agent-loadability.md" ]
 
   run bash "$REPO_ROOT/scripts/check-governance.sh"
   [ "$status" -eq 0 ]
