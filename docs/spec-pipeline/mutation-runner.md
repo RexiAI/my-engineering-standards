@@ -72,18 +72,17 @@ never the `## Mutation testing` section.
 
 ## Full suite, one final time
 
-Mutation testing itself always runs: no path skips, reuses, or truncates the
-mutation run. After the mutation-kill work, run
+Mutation testing itself always runs — no path skips, reuses, or truncates the mutation run. After the mutation-kill work, run
 `scripts/test-run-reuse.sh --check specs/NNN-slug/25-verification.md`.
 
-- **`REUSE <hash>` (exit 0)** — execute no test command. The `30-report.md` row
+- **`REUSE <hash>` (exit 0)** — Execute no test command. The `30-report.md` row
   carries the Verifier's `command:`, `exit: 0`, and `at:` verbatim, plus
   `reused-from: 25-verification.md §Evidence: full test suite (test-run hash <hash>)`.
 - **`RERUN <reason>` (exit 1)** — run the suite through
   `scripts/agent-test-summary.sh --run <log-path> -- <real command>` and record
   your own `command:` / `exit:` / `at:` plus the post-run `Test-run hash:`. If a
-  pre-run hash differs, add `tree-changed-during-run` naming both hashes. No
-  `reused-from:` line is written in this branch.
+  pre-run hash differs, add `tree-changed-during-run` naming both hashes.
+  No `reused-from:` line is written in this branch.
 
 Reuse is granted only on an exact hash match against the current worktree, so a
 stale, absent, or unreadable record can only cost a re-run. The fingerprint
