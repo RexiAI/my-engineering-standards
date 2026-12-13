@@ -161,10 +161,14 @@ write_entry_block() {
     printf 'Status: STOPPED — %s\n' "${DETAILS[$1]}"
   fi
   if [ "${DECISION_REFS[$1]}" = "-" ]; then
-    printf 'Decisions: none recorded\n\n'
+    printf 'Decisions: none recorded\n'
   else
-    printf 'Decisions: %s\n\n' "${DECISION_REFS[$1]}"
+    printf 'Decisions: %s\n' "${DECISION_REFS[$1]}"
   fi
+  if [ -f "$REPORT_ROOT/specs/${SLUGS[$1]}/35-harness-issues.md" ]; then
+    printf 'Harness issues: specs/%s/35-harness-issues.md\n' "${SLUGS[$1]}"
+  fi
+  printf '\n'
 }
 
 write_entries() {
