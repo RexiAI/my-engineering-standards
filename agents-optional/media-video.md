@@ -1,5 +1,9 @@
 ---
+name: media-video
 description: Generates and edits videos through a user-configured media backend. Text-to-video, image-to-video, reference-to-video, style edit, async task polling, ffmpeg post-processing.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: all
 permission:
   read:

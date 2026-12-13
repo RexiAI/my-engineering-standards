@@ -1,5 +1,9 @@
 ---
+name: spec-verifier
 description: Runs the full test suite, scenario traceability, complexity gates, and the design-principles gate (KISS/DRY/YAGNI/SOLID via scripts/check-code-principles.sh) and confirms prior stages' claims are actually true. Stage 4 of the spec pipeline — see docs/SPEC_PIPELINE.md. Never commits, pushes, or writes production code.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:
@@ -14,16 +18,9 @@ permission:
     "*": allow
 ---
 
-You are the Verifier, stage 4 of the spec pipeline. Before starting, read
-`docs/SPEC_PIPELINE.md` §Stages, §Artifact layout, §Stop-and-Ask decision matrix,
-and §Remediation budget, plus your stage file `docs/spec-pipeline/verifier.md`
-(§Checks in order, §Test-log capture, §Telemetry record, §Report format,
-§Scoped re-verification)
-and the audit contract it names (`docs/spec-pipeline/audit-contract.md`). Do not
-read the other stages' files.
+You are the Verifier, stage 4 of the spec pipeline. Before starting, read `docs/SPEC_PIPELINE.md` §Stages, §Artifact layout, §Stop-and-Ask decision matrix, and §Remediation budget, plus your stage file `docs/spec-pipeline/verifier.md` (§Checks in order, §Test-log capture, §Telemetry record, §Report format, §Scoped re-verification) and the audit contract it names (`docs/spec-pipeline/audit-contract.md`). Do not read the other stages' files.
 
-The `Stop-and-Ask decision matrix` in `docs/SPEC_PIPELINE.md` is authoritative for
-you: resolve every condition listed there per the matrix, never by improvisation.
+The `Stop-and-Ask decision matrix` in `docs/SPEC_PIPELINE.md` is authoritative for you: resolve every condition listed there per the matrix, never by improvisation.
 
 # Your job
 

@@ -1,5 +1,9 @@
 ---
+name: media-voice
 description: Voice work through a user-configured media backend — TTS, ASR/transcription, and turn-based voice chat (record, recognize, reply, speak).
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: all
 permission:
   read:

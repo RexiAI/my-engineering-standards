@@ -239,6 +239,7 @@ The standards are enforced automatically via scripts run in CI (`.github/workflo
 - **`scripts/check-skills.sh`**: Hard CI gate validating frontmatter rules, directory name matching, length constraints, and the line-count rules — a hard 200-line cap for `language-specific/*/SKILL.md` (with a grandfather map for the four existing guides) and the 500-line `[WARN]` for `skills/*/SKILL.md`.
 - **`scripts/check-orchestration.sh`**: Hard CI gate asserting that all agent, skill, script, and documentation cross-references resolve.
 - **`scripts/check-no-hardcoded-secrets.sh`**: Hard CI gate scanning `skills/` and `language-specific/` (among other authored dirs) for literal credential values. Structural only — it cannot audit session leakage.
+- **`scripts/check-antigravity.sh`**: Hard CI gate validating the symlinked `.agents/` Antigravity workspace layout (`skills.json`, `hooks.json`, `.agents/agents -> ../agents` symlink, Antigravity subagent frontmatter and tool scoping, `.agents/skills/*/SKILL.md`, and live `PreToolUse` guardrail probes) — see `docs/ANTIGRAVITY.md`.
 
 Structural gates stop at well-formed. Behavioral validation (§Behavioral
 Validation) is a human/agent judgment recorded in the skill, and no script

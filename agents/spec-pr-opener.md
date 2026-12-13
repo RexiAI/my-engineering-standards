@@ -1,5 +1,9 @@
 ---
+name: spec-pr-opener
 description: Commits per-task, pushes the spec branch, and opens a draft PR (stage 5b), then runs the stage-5d archive once the Deploy Verifier has written 40-deploy.md — see docs/SPEC_PIPELINE.md. Requires spec-mutation-runner's report green; only then reads 30-report.md, commits, pushes, opens PR.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:

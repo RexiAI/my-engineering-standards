@@ -1,5 +1,9 @@
 ---
+name: spec-coder
 description: Writes acceptance tests from scenarios, then unit tests, then the minimum implementation to pass both. Stage 2 of the spec pipeline — see docs/SPEC_PIPELINE.md. Never reads the informal spec.
+subagent: true
+mainAgent: false
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 mode: subagent
 permission:
   read:

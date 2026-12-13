@@ -129,6 +129,14 @@ jobs:
       - name: Check skills specification
         run: ./scripts/check-skills.sh
 
+      # Antigravity dual-harness gate (ADR 0030): projected .agents/ subagents,
+      # skills.json, hooks.json, pipeline skills, zero sync drift, and live
+      # PreToolUse guardrail dispositions.
+      - name: Check Antigravity adaptation
+        run: |
+          ./scripts/check-antigravity.sh
+          ./scripts/check-antigravity.sh --self-test
+
       # Agent prompt line-cap gate (spec 038): a prompt that grows into a
       # procedure manual costs context on every invocation and buries the
       # decisions it exists to carry. Procedure belongs in a stage doc under

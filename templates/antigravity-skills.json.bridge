@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "path": ".standards/skills"
+    },
+    {
+      "path": ".standards/language-specific"
+    }
+  ]
+}
