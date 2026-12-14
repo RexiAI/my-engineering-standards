@@ -1,3 +1,10 @@
+## [1.59.2](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.1...v1.59.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* give spec-pipeline orchestrator the invoke_subagent delegation tool ([#136](https://github.com/RexiAI/my-engineering-standards/issues/136)) ([4bb540b](https://github.com/RexiAI/my-engineering-standards/commit/4bb540bb6de2d04b9aa70464e4dac56d25c7052a))
+
 ## [1.59.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.0...v1.59.1) (2026-12-13)
 
 
