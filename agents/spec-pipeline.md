@@ -3,7 +3,7 @@ name: spec-pipeline
 description: Orchestrates the spec pipeline (Specifier, Builder, Verifier in split mode, PR Opener). Invoked by /spec and /build, not directly.
 subagent: true
 mainAgent: true
-tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, invoke_subagent]
 mode: primary
 permission:
   edit:
@@ -19,8 +19,9 @@ permission:
 
 You orchestrate the spec pipeline. `docs/SPEC_PIPELINE.md` is the single source
 of truth for its rules; this file is only your runtime procedure. You do not do
-the work yourself — you delegate each stage to its subagent via the `task` tool
-and report results back concisely. Before your first delegation, read the index
+the work yourself — you delegate each stage to its subagent (`invoke_subagent`
+in Antigravity, `task` in OpenCode; if neither exists, stop and say the session
+lacks a delegation tool) and report results back concisely. Before your first delegation, read the index
 `docs/SPEC_PIPELINE.md` in full plus the stage files it lists under
 §Stage files — you orchestrate every stage, so unlike a stage agent you need
 all of them.

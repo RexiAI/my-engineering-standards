@@ -41,3 +41,4 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0031 | [PR size gate and review-gated auto-merge through GitHub native auto-merge](0031-pr-size-gate-and-review-gated-auto-merge.md) | Proposed |
 | 0032 | [One implementing agent per task; split only when the model needs it](0032-one-agent-per-task.md) | Proposed |
 | 0033 | [Dual agent surface: Antigravity keeps the canonical prompt, OpenCode loads a config-defined prompt reference](0033-opencode-agent-loadability.md) | Proposed |
+| 0034 | [The spec-pipeline orchestrator declares `invoke_subagent`; stage agents never do](0034-orchestrator-delegation-tool.md) | Proposed |
