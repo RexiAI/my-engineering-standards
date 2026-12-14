@@ -54,6 +54,11 @@ ALLOWED_TOOLS = {
     "search_web",
 }
 
+# Delegation tools: only the orchestrator (spec-pipeline) may — and must — hold
+# them. Without invoke_subagent a primary-agent session cannot start the stage
+# subagents, and the pipeline's "never do the stage yourself" rule deadlocks it.
+ORCHESTRATOR_TOOLS = {"invoke_subagent"}
+
 
 def fail(msg):
     violations.append(msg)
@@ -183,9 +188,12 @@ def validate_agent_dir(dir_path, label):
             if not isinstance(tools, list) or not tools:
                 fail(f"{rel}: write/command agent must declare a non-empty tools list")
             else:
-                unknown = [t for t in tools if t not in ALLOWED_TOOLS]
+                allowed = ALLOWED_TOOLS | (ORCHESTRATOR_TOOLS if expected_main else set())
+                unknown = [t for t in tools if t not in allowed]
                 if unknown:
                     fail(f"{rel}: unrecognized Antigravity tool(s): {unknown}")
+                if expected_main and not ORCHESTRATOR_TOOLS.issubset(tools):
+                    fail(f"{rel}: orchestrator must declare {sorted(ORCHESTRATOR_TOOLS)} to delegate stages")
     return count
 
 
@@ -345,6 +353,26 @@ self_test() {
   fi
   cp "$DEFAULT_ROOT/agents/pr-review.md" "$work/std/agents/pr-review.md"
 
+  # Case 3b: orchestrator without invoke_subagent must be rejected (it could not delegate).
+  sed -i 's/, invoke_subagent\]/]/' "$work/std/agents/spec-pipeline.md"
+  if run_gate "$work/std" >/dev/null 2>&1; then
+    echo "SELF-TEST FAIL: spec-pipeline without invoke_subagent was not rejected"
+    failures=$((failures + 1))
+  else
+    echo "SELF-TEST PASS: orchestrator without delegation tool rejected"
+  fi
+  cp "$DEFAULT_ROOT/agents/spec-pipeline.md" "$work/std/agents/spec-pipeline.md"
+
+  # Case 3c: a stage agent holding invoke_subagent must be rejected (only the orchestrator delegates).
+  sed -i 's/^tools: \[\(.*\)\]$/tools: [\1, invoke_subagent]/' "$work/std/agents/spec-builder.md"
+  if run_gate "$work/std" >/dev/null 2>&1; then
+    echo "SELF-TEST FAIL: invoke_subagent on stage agent was not rejected"
+    failures=$((failures + 1))
+  else
+    echo "SELF-TEST PASS: delegation tool on stage agent rejected"
+  fi
+  cp "$DEFAULT_ROOT/agents/spec-builder.md" "$work/std/agents/spec-builder.md"
+
   # Case 4: symlinked child repo + .agents/agents.json for agents-optional passes cleanly.
   mkdir -p "$work/child/.agents"
   ln -s "$work/std" "$work/child/.standards"
@@ -366,7 +394,7 @@ self_test() {
 case "${1:-}" in
   --self-test)
     if self_test; then
-      echo -e "${GREEN}PASS${NC} check-antigravity --self-test: all 5 cases verified."
+      echo -e "${GREEN}PASS${NC} check-antigravity --self-test: all 7 cases verified."
       exit 0
     else
       echo -e "${RED}FAIL${NC} check-antigravity --self-test failed."

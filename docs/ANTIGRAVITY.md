@@ -36,6 +36,11 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
     `spec-verifier`, `spec-pr-opener`, `spec-pipeline`, `e2e-runner`, and opt-in
     `agents-optional/media-*.md`) declare
     `tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]`.
+  - The orchestrator `spec-pipeline` (`mainAgent: true`) additionally declares
+    `invoke_subagent`: when it is the primary session agent, `tools:` is the
+    session's whole toolset, and without it the orchestrator cannot start any
+    stage subagent. `scripts/check-antigravity.sh` requires it there and
+    rejects it on every other agent (stage agents never delegate).
   - Read-only T0 agents (`pr-review` and opt-in `voice-concierge`) omit `tools:`,
     which gives them Antigravity's read-only default toolset while preserving
     headless OpenCode CLI compatibility for GitHub Actions (`ci-pr-review.yml`)
