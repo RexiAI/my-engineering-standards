@@ -144,38 +144,39 @@ public HealthDependencyList healthDependencyList(
 }
 ```
 
-## Error Handling: Result Types
+## Error Handling: Typed Exceptions + @RestControllerAdvice
 
-Prefer sealed Result types for expected failures. Reserve exceptions for infrastructure/programming errors.
+Use plain idiomatic Java. Do not invent a Rust-style `sealed interface Result<T, E>` with generic `map`/`flatMap`/`fold` combinators.
+
+- Return plain domain types, `Optional<T>` for absence, and `void` where appropriate.
+- Throw small typed exceptions for expected failures (`NotFoundException`, `ValidationException`, `UpstreamException`) from services/adapters; keep HTTP types out of domain code.
+- Map exceptions to HTTP status + `{code, message}` in ONE `@RestControllerAdvice`. Controllers stay thin and never switch on Result variants.
+- Preserve the original exception as `cause` when wrapping.
 
 ```java
-public sealed interface Result<T, E> {
-    record Ok<T, E>(T value) implements Result<T, E> {}
-    record Error<T, E>(E error) implements Result<T, E> {}
-}
-
-// Service returns result, not exception
-public Result<User, CreateUserError> createUser(CreateUserRequest request) {
+public User createUser(CreateUserRequest request) {
     if (emailRepository.exists(request.email())) {
-        return Result.error(CreateUserError.EMAIL_TAKEN);
+        throw new EmailTakenException(request.email());
     }
-    return Result.ok(userRepository.save(request.toUser()));
+    return userRepository.save(request.toUser());
 }
 
-// Controller maps result to HTTP
-@PostMapping("/v1/users")
-public ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequest request) {
-    return switch (userService.createUser(request)) {
-        case Result.Ok(var user) -> ResponseEntity.status(201).body(user);
-        case Result.Error(var err) -> switch (err) {
-            case EMAIL_TAKEN -> ResponseEntity.status(409)
-                .body(Map.of("error", "email taken", "code", "EMAIL_TAKEN"));
-            case INVALID_EMAIL -> ResponseEntity.status(422)
-                .body(Map.of("error", "invalid email format", "code", "INVALID_EMAIL"));
-        };
-    };
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    @ExceptionHandler(EmailTakenException.class)
+    ResponseEntity<ApiErrorResponse> handleEmailTaken(EmailTakenException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse("EMAIL_TAKEN", ex.getMessage()));
+    }
 }
 ```
+
+## Value Objects, Builders & Method Arity
+
+- Use Java `record` for immutable data carriers (DTOs, commands, responses).
+- Add Lombok `@Builder` to every record/class with more than 3 fields and construct it through the builder — never call long positional constructors in application code.
+- Keep methods to ≤3 parameters where practical; 4+ is a review flag and **6+ is a defect**. Bundle related arguments into a parameter object / Lombok `@Builder` type or split the method.
+- Declare Lombok `<optional>true</optional>` (compile-time only; not a runtime dependency).
 
 ### Resilience
 

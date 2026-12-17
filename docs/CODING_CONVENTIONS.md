@@ -34,8 +34,12 @@ defect; a WARN is a review hint to verify before merging.
 
 - **Methods under 20 lines**, classes under 200 lines, files under 500 lines.
   Split by responsibility, not by arbitrary size limits.
-- **≤6 parameters per method.** More means the method is doing too much — bundle
-  the arguments into a request object or split the method.
+- **Keep parameters small: ≤3 where practical, never 6+.** Four or more is a
+  review flag; six or more is a defect. Bundle related arguments into a
+  parameter object (in Java, a Lombok `@Builder` record/DTO) or split the method.
+- **Value objects use builders, not telescoping constructors.** In Java, annotate
+  records/classes with more than 3 fields with Lombok `@Builder` and construct via
+  the builder; callers must not pass long positional constructor argument lists.
 - **Low nesting.** Deeply nested conditionals (>6 brace levels) are a smell;
   extract methods or return early.
 
@@ -82,11 +86,13 @@ were its core):
   nodes *before* assembling the HTML string. `html.replace(/(<input\b[^]*?)>/, …)`
   style surgery reassembles markup after escaping, defeating sink discipline
   (see SECURITY.md §Escape User Data in Outbound HTML), and cannot be linted.
-- **HTTP boundaries return Results, not throws, for expected failures.**
-  Missing config, stopped pipeline, unknown id: return values mapped to one
-  structured error shape and one status contract per surface. A route that
-  answers two body shapes under 200 while its siblings answer 503 for the same
-  condition is a defect (see ARCHITECTURE.md §Error Handling).
+- **HTTP boundaries normalize expected failures into one structured error shape.**
+  Missing config, stopped pipeline, unknown id: one error body shape and one
+  status contract per surface. A route that answers two body shapes under 200
+  while its siblings answer 503 for the same condition is a defect (see
+  ARCHITECTURE.md §Error Handling). Use the language's idiom: Java/Spring Boot
+  maps typed exceptions in one `@RestControllerAdvice`; do not invent a
+  Rust-style `Result<T, E>` monad in Java.
 - **One mapper per report shape.** When CLI, JSON API and HTML form render the
   same service result, the mapping lives in one shared function; per-surface
   copies drift (DRY).
@@ -140,30 +146,23 @@ Rationale, the rejected blanket comment ban, and the rollout plan:
 
 ## Error Handling Philosophy
 
-Prefer domain Result types for expected failure modes. Reserve exceptions for truly exceptional conditions (infrastructure failure, programming errors).
+Use the language's idiomatic error model for expected failures. Do not port Rust's `Result<T, E>` into languages where it fights the standard library and framework.
 
-### Result Type Pattern
+### Language Idioms
+
+**Java / Spring Boot:** return plain domain types or `Optional<T>`, throw small typed exceptions for expected failures, and map them to HTTP status + `{code, message}` in one `@RestControllerAdvice`. Do not build a custom `sealed interface Result<T, E>` with `map`/`flatMap`/`fold` combinators — it obscures control flow and fights Java/Spring idioms.
 
 ```java
-// Expected failures are return values, not control flow
-public sealed interface Result<T, E> {
-    record Ok<T, E>(T value) implements Result<T, E> {}
-    record Error<T, E>(E error) implements Result<T, E> {}
-}
-
-public enum CreateUserError {
-    EMAIL_TAKEN,
-    INVALID_EMAIL,
+public User createUser(CreateUserRequest request) {
+    if (emailRepository.exists(request.email())) {
+        throw new EmailTakenException(request.email());
+    }
+    return userRepository.save(request.toUser());
 }
 ```
 
 ```go
-// Go: Use Result[T, E] or (T, error) where error is a domain type
-type CreateUserResult struct {
-    User *User
-    Err  *CreateUserError
-}
-
+// Go: (T, error) or sentinel errors where error is a domain type
 type CreateUserError string
 const (
     ErrEmailTaken    CreateUserError = "EMAIL_TAKEN"
@@ -182,10 +181,10 @@ type CreateUserResult =
 
 | Scenario | Use |
 |----------|-----|
-| Caller expects this failure (validation, not found, conflict) | Result type |
+| Caller expects this failure (validation, not found, conflict) | Java: typed exception + `@RestControllerAdvice`; Go: `(T, error)`; TS: discriminated union |
 | Infrastructure failure (DB down, network timeout) | Exception → circuit breaker |
 | Programming error (null pointer, illegal argument) | Exception → fix the code |
-| Expected retry scenario (rate limit, conflict) | Result type + retry |
+| Expected retry scenario (rate limit, conflict) | Typed failure / Result + retry |
 
 ## Formatting
 
@@ -284,35 +283,37 @@ type CreateUserResult =
 
 ### Philosophy
 
-Exceptions are for exceptional conditions only. Expected failures — validation errors, resource not found, duplicate key — are return values via Result types, not exceptions.
+Expected failures are part of the domain contract. Use the language's idiom rather than wrapping everything in a generic Result type or leaking framework types into services.
 
-Exceptions map to Result.Error values at the service boundary. The controller translates the error value into the appropriate HTTP response.
+- **Java / Spring Boot:** throw small typed exceptions for expected failures; map them to HTTP in one `@RestControllerAdvice`.
+- **Go:** return `(T, error)` or sentinel errors.
+- **TypeScript / NestJS:** use discriminated unions in domain code or typed exceptions with a global exception filter at the HTTP boundary.
+
+Never swallow an exception or lose its cause (`new AppException(message, cause)`).
 
 ### Java
 
-Reserve exceptions for truly exceptional conditions. Expected failures use a closed Result type:
+Throw small typed exceptions for expected failures and keep HTTP mapping in one `@RestControllerAdvice`:
 
 ```java
-// Service returns result, not exception
-public Result<User, CreateUserError> createUser(CreateUserRequest request) {
-    if (emailExists(request.email())) return Result.error(CreateUserError.EMAIL_TAKEN);
-    return Result.ok(repository.save(request.toUser()));
+public User createUser(CreateUserRequest request) {
+    if (emailExists(request.email())) {
+        throw new EmailTakenException(request.email());
+    }
+    return repository.save(request.toUser());
 }
 
-// Controller maps result to HTTP response
-@PostMapping("/v1/users")
-public ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequest request) {
-    return switch (userService.createUser(request)) {
-        case Result.Ok(var user) -> ResponseEntity.status(201).body(user);
-        case Result.Error(var err) -> switch (err) {
-            case EMAIL_TAKEN -> ResponseEntity.status(409).body(Map.of("error", "email taken"));
-            case INVALID_EMAIL -> ResponseEntity.status(422).body(Map.of("error", "invalid email"));
-        };
-    };
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    @ExceptionHandler(EmailTakenException.class)
+    ResponseEntity<ApiErrorResponse> handleEmailTaken(EmailTakenException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse("EMAIL_TAKEN", ex.getMessage()));
+    }
 }
 ```
 
-The `@ControllerAdvice` catches only truly exceptional conditions (infrastructure failures, programming errors) and returns uniform JSON. Not used for expected business logic failures.
+Do not invent a `sealed interface Result<T, E>` with `map`/`flatMap`/`fold` combinators or `Result<Optional<...>, ...>` return types. Use `Optional<T>` for absence and typed exceptions for expected failures; preserve the cause when wrapping. The advice owns HTTP status codes and the single error body shape; controllers stay thin.
 
 ### Go
 
@@ -327,7 +328,7 @@ var (
 
 ### JavaScript
 
-Use NestJS global exception filter with custom exception classes extending `HttpException`. For expected failures, use Result types rather than throwing. Single `@Catch()` filter catches only truly exceptional conditions.
+Use a NestJS global exception filter with custom exception classes extending `HttpException`, or discriminated unions in domain code. A single `@Catch()` filter maps expected failures to one structured JSON error shape.
 
 ## Imports Ordering
 

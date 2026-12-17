@@ -177,20 +177,32 @@ Each dependency implements a health check (e.g., `AbstractHealthDependencyServic
 
 ### Error Handling (Ousterhout: Define Errors Out of Existence)
 
-Define errors out of existence. Prefer domain Result types over exceptions for expected failure modes:
+Define errors out of existence by making invalid states unrepresentable and keeping expected failure paths explicit. Use the language's idiomatic error model:
+
+- **Java / Spring Boot:** small typed exceptions for expected failures + one `@RestControllerAdvice` mapping them to `{code, message}` and an HTTP status. Do not build a custom `sealed interface Result<T, E>` or generic `Result` monad — it fights Java/Spring idioms and obscures control flow.
+- **Go:** `(T, error)` or sentinel errors.
+- **TypeScript / NestJS:** discriminated unions for domain results and a global exception filter at the HTTP boundary.
 
 ```java
-// Instead of: throw new BusinessValidationException("email taken")
-// Prefer:
-public Result<User, Error> createUser(CreateUserRequest request) {
-    if (emailExists(request.email())) return Result.error(Error.EmailTaken);
-    return Result.ok(repository.save(request.toUser()));
+// Java: throw a small typed exception for an expected failure
+public User createUser(CreateUserRequest request) {
+    if (emailExists(request.email())) {
+        throw new EmailTakenException(request.email());
+    }
+    return repository.save(request.toUser());
+}
+
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    @ExceptionHandler(EmailTakenException.class)
+    ResponseEntity<ApiErrorResponse> handleEmailTaken(EmailTakenException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse("EMAIL_TAKEN", ex.getMessage()));
+    }
 }
 ```
 
-Reserve exceptions for truly exceptional/unrecoverable conditions (infrastructure failure, programming errors). Expected failures (validation, not found, conflict) are return values, not control flow.
-
-A global `@ControllerAdvice` (Java) or error middleware (Go) catches truly exceptional cases and returns a uniform JSON error response. Expected failures from Result types are handled at the controller boundary and return appropriate HTTP status codes.
+Keep HTTP types out of domain code. A global `@RestControllerAdvice` (Java) or error middleware (Go) returns one uniform JSON error shape.
 
 ### Event Logging
 
