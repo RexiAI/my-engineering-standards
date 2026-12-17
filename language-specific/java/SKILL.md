@@ -176,6 +176,7 @@ public class ApiExceptionHandler {
 - Use Java `record` for immutable data carriers (DTOs, commands, responses).
 - Add Lombok `@Builder` to every record/class with more than 3 fields and construct it through the builder — never call long positional constructors in application code.
 - Keep methods to ≤3 parameters where practical; 4+ is a review flag and **6+ is a defect**. Bundle related arguments into a parameter object / Lombok `@Builder` type or split the method.
+- Use Lombok `@RequiredArgsConstructor` for final-field constructor injection, `@Getter`/`@Accessors(fluent = true)` for remaining accessors, and `@Slf4j` for logging — never hand-write boilerplate constructors, getters, or loggers.
 - Declare Lombok `<optional>true</optional>` (compile-time only; not a runtime dependency).
 
 ### Resilience
