@@ -3,6 +3,13 @@
      Usage: mvn test -Pservice (unit+acceptance), mvn verify -Pmutation (mutation, production tier)
 -->
 <dependencies>
+  <!-- Lombok: @Slf4j, @Builder, @Value — compile-time only, never a runtime dependency -->
+  <dependency>
+    <groupId>org.projectlombok</groupId>
+    <artifactId>lombok</artifactId>
+    <version>1.18.36</version>
+    <optional>true</optional>
+  </dependency>
   <!-- Testing: JUnit 5 (Jupiter) — required -->
   <dependency>
     <groupId>org.junit.jupiter</groupId>

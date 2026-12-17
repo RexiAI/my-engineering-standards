@@ -44,7 +44,7 @@ reduction.
 
 1. **Rules now, in `docs/CODING_CONVENTIONS.md`** (§Structural cleanliness for
    web surfaces): no regex post-processing of assembled markup; HTTP
-   boundaries return Results for expected failures with one status contract
+   boundaries normalize expected failures to one structured error shape and one status contract
    per surface; one shared mapper per report shape across surfaces.
 2. **Opt-in blocking god-file enforcement**: `STRICT_GOD_FILE=1` promotes the
    general >400-lines/>15-methods god-file check from WARN to FAIL in
