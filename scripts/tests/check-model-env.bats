@@ -32,10 +32,10 @@ scratch_root_with_good_files() {
 
 @test "check-model-env: a bridge template missing an agent exits 1 and names it" {
   scratch_root_with_good_files
-  grep -v '"spec-pr-opener"' "$REPO_ROOT/templates/opencode.json.bridge" > "$TMPDIR_HELPER/templates/opencode.json.bridge"
+  grep -v '"spec-builder"' "$REPO_ROOT/templates/opencode.json.bridge" > "$TMPDIR_HELPER/templates/opencode.json.bridge"
   run bash "$REPO_ROOT/scripts/check-model-env.sh" "$TMPDIR_HELPER"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"templates/opencode.json.bridge: agent spec-pr-opener missing"* ]]
+  [[ "$output" == *"templates/opencode.json.bridge: agent spec-builder missing"* ]]
 }
 
 @test "check-model-env: a bridge template with a literal model id exits 1" {

@@ -50,11 +50,10 @@ fi
 ROOT="$(cd "$ROOT" && pwd)"
 
 DOCS="$ROOT/docs/spec-pipeline/post-pr-loops.md"
-VERIFIER="$ROOT/agents/spec-verifier.md"
 BUILDER="$ROOT/agents/spec-builder.md"
 BUILD="$ROOT/commands/build.md"
-ORCH="$ROOT/agents/spec-pipeline.md"
-OPENER="$ROOT/agents/spec-pr-opener.md"
+DRIVER="$ROOT/scripts/run-spec-build.sh"
+PR_SCRIPT="$ROOT/scripts/open-spec-pr.sh"
 
 DOCS_HEADING='## Post-PR CI check-and-remediate loop (phase 2)'
 
@@ -134,7 +133,6 @@ str_contains AC-014-01-04 "$DOCS_HEADING" "$DOCS_P2" \
 str_contains AC-014-01-04 "$DOCS_HEADING" "$DOCS_P2" \
   'gh run list --branch spec/NNN-slug --workflow "Self CI"'
 str_contains AC-014-01-04 "$DOCS_HEADING" "$DOCS_P2" 'gh run view <RUN-ID> --log-failed'
-str_contains AC-014-01-04 "$DOCS_HEADING" "$DOCS_P2" '25-verification.md'
 # AC-014-01-05 — max 3 rounds, independent of Phase 1, each re-push re-triggers CI
 str_contains AC-014-01-05 "$DOCS_HEADING" "$DOCS_P2" 'at most 3'
 str_contains AC-014-01-05 "$DOCS_HEADING" "$DOCS_P2" 'independent of Phase 1'
@@ -144,144 +142,65 @@ str_contains AC-014-01-06 "$DOCS_HEADING" "$DOCS_P2" 'escalates to the human'
 str_contains AC-014-01-06 "$DOCS_HEADING" "$DOCS_P2" 'failing check IDs'
 str_contains AC-014-01-06 "$DOCS_HEADING" "$DOCS_P2" 'last log evidence'
 str_contains AC-014-01-06 "$DOCS_HEADING" "$DOCS_P2" 'silent green'
-# AC-014-01-07 — per-check and per-round outcome recorded in 25-verification.md
-str_contains AC-014-01-07 "$DOCS_HEADING" "$DOCS_P2" 'per check and per round'
+# AC-014-01-07 — PASS/FAIL per check recorded by the driver
+str_contains AC-014-01-07 "$DOCS_HEADING" "$DOCS_P2" 'PASS/FAIL per check'
 # AC-014-01-08 — no open-ended re-run phrasing
 str_absent  AC-014-01-08 "$DOCS_HEADING" "$DOCS_P2" "$BANNED"
 # AC-014-01-09 — ordering dependency on 008 is stated
 str_contains AC-014-01-09 "$DOCS_HEADING" "$DOCS_P2" 'spec 008'
 str_contains AC-014-01-09 "$DOCS_HEADING" "$DOCS_P2" 'only once'
 
-# ── Task 2 — agents/spec-verifier.md (AC-014-02) ─────────────────────────────
-VERIFIER_FM="$(frontmatter "$VERIFIER")"
-
-echo "Task 2 — agents/spec-verifier.md post-PR CI check..."
-# AC-014-02-01 — the Verifier runs the real CI query and records PASS/FAIL
-contains AC-014-02-01 "$VERIFIER" \
-  'gh pr checks <PR_NUMBER> --json name,state,bucket,workflow,link'
-contains AC-014-02-01 "$VERIFIER" 'PASS/FAIL per check'
-contains AC-014-02-01 "$VERIFIER" 'bucket'
-# AC-014-02-02 — pending checks are polled to terminal, never a pass or a fail
-contains AC-014-02-02 "$VERIFIER" '--watch'
-contains AC-014-02-02 "$VERIFIER" 'neither a pass nor a fail'
-# AC-014-02-03 — on FAIL the Verifier captures check IDs and reads the logs
-contains AC-014-02-03 "$VERIFIER" \
-  'gh api repos/RexiAI/my-engineering-standards/commits/<head_sha>/check-runs'
-contains AC-014-02-03 "$VERIFIER" 'conclusion == "failure"'
-contains AC-014-02-03 "$VERIFIER" \
-  'gh run list --branch spec/NNN-slug --workflow "Self CI"'
-contains AC-014-02-03 "$VERIFIER" 'gh run view <RUN-ID> --log-failed'
-contains AC-014-02-03 "$VERIFIER" 'failure reason'
-# AC-014-02-04 — Post-PR CI check section records per-check, per-round detail
-contains AC-014-02-04 "$VERIFIER" 'Post-PR CI check'
-contains AC-014-02-04 "$VERIFIER" 'round index'
-contains AC-014-02-04 "$VERIFIER" 'log excerpt'
-# AC-014-02-05 — diagnosis handed to the orchestrator; scoped re-check on re-trigger
-contains AC-014-02-05 "$VERIFIER" 'Hand the diagnosis back to the orchestrator'
-contains AC-014-02-05 "$VERIFIER" 'previously-failing checks'
-# AC-014-02-06 — frontmatter and permissions are unchanged
-str_contains AC-014-02-06 'spec-verifier.md frontmatter' "$VERIFIER_FM" \
-  '"specs/*/25-verification.md": allow'
-str_contains AC-014-02-06 'spec-verifier.md frontmatter' "$VERIFIER_FM" \
-  '"git commit*": deny'
-str_contains AC-014-02-06 'spec-verifier.md frontmatter' "$VERIFIER_FM" \
-  '"git push*": deny'
-# AC-014-02-07 — no open-ended re-run phrasing is added
-absent AC-014-02-07 "$VERIFIER" "$BANNED"
+# ── Task 2 — scripts/run-spec-build.sh post-PR CI check (AC-014-02) ──────────
+echo "Task 2 — scripts/run-spec-build.sh post-PR CI check..."
+contains AC-014-02-01 "$DRIVER" 'gh pr checks --watch'
+contains AC-014-02-02 "$DRIVER" 'run_phase2_loop'
+contains AC-014-02-03 "$DRIVER" 'SPEC_FAILING_GATES="ci"'
+contains AC-014-02-04 "$DRIVER" 'SPEC_FIX_PHASE=2'
+contains AC-014-02-05 "$DRIVER" 'SPEC_FIX_ROUND="$round"'
+contains AC-014-02-06 "$DRIVER" 'phase 2 CI budget exhausted'
+absent   AC-014-02-07 "$DRIVER" "$BANNED"
 
 # ── Task 3 — fixer: agents/spec-builder.md (AC-014-03) ──────────────────────
 BUILDER_FM="$(frontmatter "$BUILDER")"
 
 echo "Task 3 — bounded fix-from-CI-error mode in the builder prompt..."
-# AC-014-03-01 — the builder fixes only the diagnosed failing check
 contains AC-014-03-01 "$BUILDER" 're-invoked'
-contains AC-014-03-01 "$BUILDER" 'CI failure'
-contains AC-014-03-01 "$BUILDER" '25-verification.md'
+contains AC-014-03-01 "$BUILDER" 'CI-failure'
 contains AC-014-03-01 "$BUILDER" 'failing check'
-# AC-014-03-02 — the re-fix is bounded by the orchestrator's counter
-contains AC-014-03-02 "$BUILDER" 'orchestrator'
 contains AC-014-03-02 "$BUILDER" 'capped at 3'
 contains AC-014-03-02 "$BUILDER" 're-fix endlessly'
-# AC-014-03-03 — the same bounded rule covers structural/complexity work
-contains AC-014-03-03 "$BUILDER" 'structural'
 contains AC-014-03-03 "$BUILDER" 'complexity'
-contains AC-014-03-03 "$BUILDER" 'orchestrator'
 contains AC-014-03-03 "$BUILDER" 'capped at 3'
-# AC-014-03-04 — the fixer never pushes; the re-push is the PR Opener's job
 str_contains AC-014-03-04 'spec-builder.md frontmatter' "$BUILDER_FM" '"git push*": deny'
-contains AC-014-03-04 "$BUILDER" 'PR Opener owns the re-push'
-# AC-014-03-05 — the information barrier is unchanged
+contains AC-014-03-04 "$BUILDER" 'scripts/open-spec-pr.sh'
 contains AC-014-03-05 "$BUILDER" 'must not read `specs/*/00-informal.md`'
-# AC-014-03-06 — no open-ended re-run phrasing is added
 absent AC-014-03-06 "$BUILDER" "$BANNED"
 
-# ── Task 4 — commands/build.md + agents/spec-pipeline.md (AC-014-04) ─────────
-echo "Task 4 — bounded phase-2 loop in the orchestrator and /build command..."
-# AC-014-04-01 — commands/build.md describes a bounded post-PR CI loop
+# ── Task 4 — commands/build.md + scripts/run-spec-build.sh (AC-014-04) ───────
+echo "Task 4 — bounded phase-2 loop in /build command and driver..."
 contains AC-014-04-01 "$BUILD" 'PR URL'
-contains AC-014-04-01 "$BUILD" 'post-PR CI check'
+contains AC-014-04-01 "$BUILD" 'Phase 2 post-PR CI loop'
 contains AC-014-04-01 "$BUILD" 'spec-builder'
-contains AC-014-04-01 "$BUILD" 'spec-pr-opener'
-contains AC-014-04-01 "$BUILD" 'spec-pr-opener'
-contains AC-014-04-01 "$BUILD" 'at most 3'
-# AC-014-04-02 — agents/spec-pipeline.md describes the same bounded loop
-contains AC-014-04-02 "$ORCH" 'phase-2 loop'
-contains AC-014-04-02 "$ORCH" 're-push'
-contains AC-014-04-02 "$ORCH" 'spec-builder'
-contains AC-014-04-02 "$ORCH" 'spec-pr-opener'
-contains AC-014-04-02 "$ORCH" 'failing fix'
-contains AC-014-04-02 "$ORCH" 'spec-verifier'
-# AC-014-04-03 — counter independent of Phase 1, max 3, referencing spec 008
-contains AC-014-04-03 "$BUILD" 'independent of Phase 1'
-contains AC-014-04-03 "$ORCH" 'independent of Phase 1'
-contains AC-014-04-03 "$BUILD" 'max 3'
-contains AC-014-04-03 "$ORCH" 'max 3'
-contains AC-014-04-03 "$BUILD" 'spec 008'
-contains AC-014-04-03 "$ORCH" 'spec 008'
-# AC-014-04-04 — exhaustion stops the pipeline with the escalation payload
-contains AC-014-04-04 "$BUILD" '3rd FAIL'
-contains AC-014-04-04 "$ORCH" '3rd FAIL'
+contains AC-014-04-01 "$BUILD" 'scripts/open-spec-pr.sh'
+contains AC-014-04-02 "$DRIVER" '--stage repush'
+contains AC-014-04-03 "$BUILD" 'independent'
+contains AC-014-04-03 "$BUILD" 'max-3'
 contains AC-014-04-04 "$BUILD" 'verbatim'
-contains AC-014-04-04 "$ORCH" 'verbatim'
-contains AC-014-04-04 "$BUILD" 'no 4th round'
-contains AC-014-04-04 "$ORCH" 'no 4th round'
+contains AC-014-04-04 "$BUILD" '4th round'
 contains AC-014-04-04 "$BUILD" 'escalate to the human'
-contains AC-014-04-04 "$ORCH" 'escalate to the human'
-# AC-014-04-05 — never a silent green; outcome recorded in 25-verification.md
-contains AC-014-04-05 "$BUILD" 'never reported as green'
-contains AC-014-04-05 "$ORCH" 'never reported as green'
-contains AC-014-04-05 "$BUILD" '25-verification.md'
-contains AC-014-04-05 "$ORCH" '25-verification.md'
-# AC-014-04-06 — each re-push re-triggers CI; the re-check waits for the run
-contains AC-014-04-06 "$BUILD" 'Self CI'
-contains AC-014-04-06 "$ORCH" 'Self CI'
-contains AC-014-04-06 "$BUILD" 'waits for the re-triggered run'
-contains AC-014-04-06 "$ORCH" 'waits for the re-triggered run'
-# AC-014-04-07 — the orchestrator stays out of the mechanics; a git push deny
-# rule is the safe direction (spec 047), so only a non-deny rule is a finding.
+contains AC-014-04-05 "$BUILD" 'never report a failing run as green'
+contains AC-014-04-06 "$DRIVER" 'check_ci_status'
 absent AC-014-04-07 "$BUILD" 'gh pr checks'
-absent AC-014-04-07 "$ORCH" 'gh pr checks'
 absent AC-014-04-07 "$BUILD" 'git (commit|push)'
-if grep -E 'git (commit|push)' "$ORCH" | grep -qv 'deny'; then
-  fail "AC-014-04-07 — non-deny git push/commit rule present in ${ORCH#"$ROOT"/}"
-else
-  pass "AC-014-04-07 — no non-deny git push/commit rule in ${ORCH#"$ROOT"/}"
-fi
-# AC-014-04-08 — no open-ended re-run phrasing in the loop
 absent AC-014-04-08 "$BUILD" "$BANNED"
-absent AC-014-04-08 "$ORCH" "$BANNED"
-# AC-014-04-09 — no new infrastructure: every cited agent resolves, no new
-# script or workflow references
 while IFS= read -r tok; do
   [ -z "$tok" ] && continue
   if [ -f "$ROOT/agents/$tok.md" ]; then
-    pass "AC-014-04-09 — agent '$tok' cited in build.md/spec-pipeline.md resolves"
+    pass "AC-014-04-09 — agent '$tok' cited in build.md resolves"
   else
     fail "AC-014-04-09 — agent '$tok' cited but agents/$tok.md does not exist"
   fi
-done < <(grep -hoP '`\Kspec-[a-z][a-z0-9-]*' "$BUILD" "$ORCH" 2>/dev/null | sort -u || true)
-# The dispatcher names the mechanical tail scripts (spec 047); every cited
-# script must exist, which is stricter than a blanket absence ban.
+done < <(grep -hoP '`\Kspec-[a-z][a-z0-9-]*' "$BUILD" 2>/dev/null | sort -u || true)
 while IFS= read -r script_path; do
   [ -z "$script_path" ] && continue
   if [ -f "$ROOT/$script_path" ]; then
@@ -290,39 +209,18 @@ while IFS= read -r script_path; do
     fail "AC-014-04-09 — script '$script_path' cited in build.md does not exist"
   fi
 done < <(grep -hoP '`\Kscripts/[a-z0-9-]+\.sh' "$BUILD" 2>/dev/null | sort -u || true)
-# Spec 034 amendment: the orchestrator runs one script itself — the fail-open
-# judgment preflight, as its first action for both /spec and /build. The
-# original blanket ban stays for every other scripts/ reference.
-if grep -vE 'scripts/(judgment-preflight|run-mutation|resolve-pipeline-mode)\.sh' "$ORCH" | grep -qE 'scripts/'; then
-  fail "AC-014-04-09 — forbidden pattern 'scripts/' present in ${ORCH#"$ROOT"/} outside the allowed judgment-preflight and mutation-evidence invocations"
-else
-  pass "AC-014-04-09 — only the allowed script invocations appear in ${ORCH#"$ROOT"/}"
-fi
 absent AC-014-04-09 "$BUILD" '\.github/workflows'
-absent AC-014-04-09 "$ORCH" '\.github/workflows'
 
-# ── Task 5 — agents/spec-pr-opener.md (AC-014-05) ────────────────────────────
-OPENER_FM="$(frontmatter "$OPENER")"
-
-echo "Task 5 — fix-round re-push mode in the PR Opener prompt..."
-# AC-014-05-01 — fix-round re-push mode: conventional commit on the existing branch
-contains AC-014-05-01 "$OPENER" 'fix round'
-contains AC-014-05-01 "$OPENER" 'conventional commit'
-contains AC-014-05-01 "$OPENER" 'failing check ID'
-contains AC-014-05-01 "$OPENER" 'existing `spec/NNN-slug` branch'
-# AC-014-05-02 — no second PR is opened; the existing PR is confirmed
-contains AC-014-05-02 "$OPENER" 'do not open a new PR'
-contains AC-014-05-02 "$OPENER" 'gh pr view'
-# AC-014-05-03 — the re-push re-triggers the Self CI workflow
-contains AC-014-05-03 "$OPENER" 're-triggers the Self CI'
-# AC-014-05-04 — initial-open and safety rules are unchanged
-contains AC-014-05-04 "$OPENER" '30-report.md'
-contains AC-014-05-04 "$OPENER" 'main`/`master'
-contains AC-014-05-04 "$OPENER" 'Never create git version tags'
-# AC-014-05-05 — frontmatter is unchanged; git push*: ask still permits the re-push
-str_contains AC-014-05-05 'spec-pr-opener.md frontmatter' "$OPENER_FM" '"git push*": ask'
-# AC-014-05-06 — no open-ended re-run phrasing is added
-absent AC-014-05-06 "$OPENER" "$BANNED"
+# ── Task 5 — scripts/open-spec-pr.sh repush mode (AC-014-05) ─────────────────
+echo "Task 5 — fix-round re-push mode in scripts/open-spec-pr.sh..."
+contains AC-014-05-01 "$PR_SCRIPT" 'run_stage_repush'
+contains AC-014-05-02 "$PR_SCRIPT" 'repush)'
+contains AC-014-05-03 "$PR_SCRIPT" 'git push origin "$branch"'
+contains AC-014-05-04 "$PR_SCRIPT" '30-report.md'
+contains AC-014-05-04 "$PR_SCRIPT" 'master'
+contains AC-014-05-04 "$PR_SCRIPT" 'reject_t3_flag'
+contains AC-014-05-05 "$PR_SCRIPT" 'check_branch_precondition'
+absent AC-014-05-06 "$PR_SCRIPT" "$BANNED"
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 echo ""

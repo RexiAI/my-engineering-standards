@@ -6,7 +6,7 @@ license: See repo root
 
 # Spec Pipeline — Queue Autopilot (`/autopilot`)
 
-Runs one or more specification slugs end-to-end through Stages 1–5 with autopilot explicitly enabled (`docs/SPEC_PIPELINE.md §Autopilot mode`), recording every resolved ask in `specs/<slug>/45-decisions.md` and emitting a deterministic morning report.
+Runs one or more specification slugs end-to-end through the two-agent pipeline (`spec-specifier`, `spec-builder`, and deterministic scripts) with autopilot explicitly enabled (`docs/SPEC_PIPELINE.md §Autopilot mode`), recording every resolved ask in `specs/<slug>/45-decisions.md` and emitting a deterministic morning report.
 
 ## When to use
 
@@ -36,8 +36,8 @@ Read `docs/SPEC_PIPELINE.md` (`§Autopilot mode`, `§Hard stops`, `§Never-list`
    For each `<slug>`:
    - **Preflight**: Run `scripts/autopilot-preflight.sh <slug>` via `run_command`. On non-zero exit, treat it as a hard stop (do not skip to the next slug).
    - **Stage 1 (if needed)**: If `specs/<slug>/10-tasks.md` or `specs/<slug>/20-acceptance/` is absent, invoke `spec-specifier` via `invoke_subagent` with autopilot `on`; the specifier loads the design skill only for a UI surface.
-   - **Stages 2–5**: Execute the `build` skill's full or lite chain (`scripts/resolve-pipeline-mode.sh`) with autopilot `on`, including creating `spec/<slug>` from `HEAD` if branch naming is the sole PR Opener precondition gap (never pushing `main`/`master`).
-   - **Hard-stop handling**: On any hard stop (`docs/SPEC_PIPELINE.md §Hard stops` or `§Never-list`), halt the queue immediately — **do not** continue to the next slug.
+   - **Build, gates, PR, CI, deploy, archive**: Delegate build execution to `scripts/run-spec-build.sh --autopilot <slug>` (with `spec-builder` as the sole build agent and `scripts/open-spec-pr.sh` owning commits, push, draft PR, and stage-5d archival).
+   - **Hard-stop handling**: On any hard stop (`docs/SPEC_PIPELINE.md §Hard stops` or `§Never-list`), halt the queue immediately at the first hard stop — **do not** continue to the next slug.
    - **Harness problems**: On an environment or tool problem (missing file, broken credential), run `scripts/record-harness-issue.sh specs/<slug> --kind <environment|task|tool> --task <label> --detail <text>`, then continue or stop per the matrix. A harness issue is not a gate failure and never a pass.
 4. **Write the morning report (always, even on hard stop)**:
    Run `scripts/autopilot-report.sh` with the queue outcomes so `docs/changes/autopilot-YYYY-MM-DD.md` (when at least one PR opened) or `specs/autopilot-YYYY-MM-DD.md` (when none opened) is written deterministically. Report the generated morning report path and opened draft PR URLs.

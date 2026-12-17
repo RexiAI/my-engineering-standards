@@ -19,7 +19,7 @@ Before coding in any child repo, read the relevant docs from this submodule. The
 - Agent and skill standards (Agent Skills spec and established design principles) are mechanically checked by `scripts/check-skills.sh` — see `docs/AGENTS_AND_SKILLS.md`. Every `skills/*/SKILL.md` and `language-specific/*/SKILL.md` is validated for frontmatter compliance, name-directory matching, line limits, and reference structure. Exit 0 = all skills compliant.
 - Agent prompt length is mechanically checked by `scripts/check-agent-line-cap.sh`, alongside `scripts/check-skills.sh` and `scripts/check-orchestration.sh` — every `agents/spec-*.md` must stay at or under 120 lines, because procedure that belongs in a stage doc under `docs/spec-pipeline/` or a script under `scripts/` is read on demand, not on every invocation. Exit 0 = every prompt within the cap.
 - Use conventional commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`.
-- Never commit or push changes unless the user explicitly instructs it. Commits and pushes require manual confirmation. **Exception**: the spec pipeline's PR Opener stage (`agents/spec-pr-opener.md`) may commit, push, and open a draft PR unattended, but only on a `spec/NNN-slug` branch and only after every configured quality gate is green — the builder's `30-report.md` records the gate results and `scripts/run-mutation.sh` appends its result. The PR Opener never commits or pushes outside that carve-out. No other agent or workflow gets this exception.
+- Never commit or push changes unless the user explicitly instructs it. Commits and pushes require manual confirmation. **Exception**: the spec pipeline's deterministic PR script (`scripts/open-spec-pr.sh`, ADR 0035) owns the sole T2 commit, push, and draft-PR carve-out, and only on a `spec/NNN-slug` branch after every configured quality gate is green — the builder's `30-report.md` records the gate results and `scripts/run-mutation.sh` appends its result. No LLM agent holds this carve-out.
 - **All changes reach `main` via pull request. Direct push to `main` or `master` is forbidden — for humans and agents alike, with no exceptions.** This applies to this repo and every child repo. See `docs/GIT_WORKFLOW.md §Strategy: Trunk-Based Development` and `templates/branch-protection.md`.
 - **Auto-merge authority.** An automatic merge may occur only through GitHub native auto-merge, on a pull request whose required checks (`pr-size`, `review-verdict`, CI) are green, and only when the repository variable `PR_AUTOMERGE_MODE` is `live` (`report` is the default). The pr-review agent still never merges — it reviews and comments only. The PR-only flow and the no-direct-push rule are unchanged. See `docs/CI_CD.md §PR Size Gate and Review-Gated Auto-Merge` and `templates/branch-protection.md`.
 - **Never create git version tags.** Tags are created automatically by CI (Semantic Release) after a PR merges to `main`. See `docs/GIT_WORKFLOW.md §Versioning` and `docs/CI_CD.md §Release Process`.
@@ -127,7 +127,7 @@ committed:
 - `GITHUB_TOKEN` — GitHub MCP server auth (`okf/mcp-server-connection.md`) and
   PR diagnostic comments (`docs/TESTING.md`); fine-grained PAT with `repo` scope.
 - `GH_TOKEN` — `gh` CLI / release automation (`docs/CI_CD.md` §Release Process);
-  the spec PR Opener uses it when pushing the spec branch and opening the draft PR.
+  `scripts/open-spec-pr.sh` uses it when pushing the spec branch and opening the draft PR.
 
 One-time setup per machine:
 

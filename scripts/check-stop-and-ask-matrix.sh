@@ -59,11 +59,8 @@ SELF_SCRIPT="$ROOT/scripts/check-stop-and-ask-matrix.sh"
 AGENT_DIR="$ROOT/agents"
 
 AGENT_FILES=(
-  spec-pipeline.md
   spec-specifier.md
   spec-builder.md
-  spec-verifier.md
-  spec-pr-opener.md
 )
 
 # Forbidden gate-config paths: the gate script itself (incl. the `.standards/`

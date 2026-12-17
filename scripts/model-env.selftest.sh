@@ -88,7 +88,7 @@ run_capture() {
   if "$@" >"$out" 2>"$err"; then RUN_RC=0; else RUN_RC=$?; fi
 }
 
-# write_refs_opencode ROOT — fixture opencode.json with 6 {env:...} references
+# write_refs_opencode ROOT — fixture opencode.json with 3 {env:...} references
 write_refs_opencode() {
   mkdir -p "$1/config"
   cat > "$1/opencode.json" <<'EOF'
@@ -97,9 +97,6 @@ write_refs_opencode() {
   "agent": {
     "spec-specifier": { "model": "{env:SPEC_SPECIFIER_MODEL}" },
     "spec-builder": { "model": "{env:SPEC_BUILDER_MODEL}" },
-    "spec-verifier": { "model": "{env:SPEC_VERIFIER_MODEL}" },
-    "spec-pr-opener": { "model": "{env:SPEC_PR_OPENER_MODEL}" },
-    "spec-pipeline": { "model": "{env:SPEC_PIPELINE_MODEL}" },
     "pr-review": { "model": "{env:SPEC_PR_REVIEW_MODEL}" }
   }
 }
@@ -232,20 +229,18 @@ for tpl in "$PARENT_TPL" "$CHILD_TPL"; do
 done
 
 exec_parent="$(envrc_exec_lines "$PARENT_TPL")"
-if [ "$(printf '%s\n' "$exec_parent" | grep -c '^dotenv_if_exists ')" -eq 5 ] \
+if [ "$(printf '%s\n' "$exec_parent" | grep -c '^dotenv_if_exists ')" -eq 3 ] \
    && [ "$(printf '%s\n' "$exec_parent" | grep -v '^dotenv_if_exists ' | grep -c . || true)" -eq 0 ]; then
-  ok "AC-025-01-02 templates/.envrc.example has exactly five dotenv_if_exists lines"
+  ok "AC-025-01-02 templates/.envrc.example has exactly three dotenv_if_exists lines"
 else
-  bad "AC-025-01-02 templates/.envrc.example has exactly five dotenv_if_exists lines"
+  bad "AC-025-01-02 templates/.envrc.example has exactly three dotenv_if_exists lines"
 fi
 if [ "$(printf '%s\n' "$exec_parent" | sed -n '1p')" = 'dotenv_if_exists config/model.local.env.example' ] \
    && [ "$(printf '%s\n' "$exec_parent" | sed -n '2p')" = 'dotenv_if_exists config/model.local.env' ] \
-   && [ "$(printf '%s\n' "$exec_parent" | sed -n '3p')" = 'dotenv_if_exists config/agent.local.env' ] \
-   && [ "$(printf '%s\n' "$exec_parent" | sed -n '4p')" = 'dotenv_if_exists config/capability.local.env.example' ] \
-   && [ "$(printf '%s\n' "$exec_parent" | sed -n '5p')" = 'dotenv_if_exists config/capability.local.env' ]; then
-  ok "AC-025-01-02 example line order: model + credentials + capability (example before override)"
+   && [ "$(printf '%s\n' "$exec_parent" | sed -n '3p')" = 'dotenv_if_exists config/agent.local.env' ]; then
+  ok "AC-025-01-02 example line order: model defaults -> model override -> credentials"
 else
-  bad "AC-025-01-02 example line order: model + credentials + capability (example before override)"
+  bad "AC-025-01-02 example line order: model defaults -> model override -> credentials"
 fi
 if ! printf '%s\n' "$exec_parent" | grep -qE "eval|bash |source|^\. |$EMIT"; then
   ok "AC-025-01-02 no eval / bash invocation / source / . / emit flag in executable lines"
@@ -319,15 +314,15 @@ done
 
 echo "== AC-025-02 parent .envrc semantics =="
 
-# 02-01: example alone -> all 6 non-empty, differentiated defaults, exit 0
+# 02-01: example alone -> all roster vars non-empty, differentiated defaults, exit 0
 f0201="$(mktemp -d "$TMP/parent-0201.XXXXXX")"
 write_example "$f0201" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 run_capture "$TMP/s0201" "$TMP/e0201" snap_envrc "$PARENT_TPL" "$f0201"
 snap="$(cat "$TMP/s0201")"
-if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 6 ]; then
-  ok "AC-025-02-01 AC-025-06-03 example alone: all 6 vars non-empty, plus-tier -> plus, fast-tier -> fast, exit 0"
+if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ]; then
+  ok "AC-025-02-01 AC-025-06-03 example alone: all ${#ALL_VARS[@]} vars non-empty, plus-tier -> plus, fast-tier -> fast, exit 0"
 else
-  bad "AC-025-02-01 AC-025-06-03 example alone: all 6 vars non-empty, differentiated (rc=$RUN_RC, snap=$(tr '\n' ' ' <<< "$snap"))"
+  bad "AC-025-02-01 AC-025-06-03 example alone: all ${#ALL_VARS[@]} vars non-empty, differentiated (rc=$RUN_RC, snap=$(tr '\n' ' ' <<< "$snap"))"
 fi
 
 # 02-02: per-machine override beats the committed example
@@ -338,12 +333,12 @@ printf 'SPEC_SPECIFIER_MODEL=%s\n' "$override_val" > "$f0202/config/model.local.
 run_capture "$TMP/s0202" "$TMP/e0202" snap_envrc "$PARENT_TPL" "$f0202"
 snap="$(cat "$TMP/s0202")"
 if snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$override_val" \
-   && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
+   && snapshot_has "$snap" SPEC_PR_REVIEW_MODEL "$DEFAULT_PLUS" \
    && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
-   && [ "$(snapshot_count "$snap")" -eq 6 ] && [ "$RUN_RC" -eq 0 ]; then
-  ok "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 4 keep defaults, exit 0"
+   && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ] && [ "$RUN_RC" -eq 0 ]; then
+  ok "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, others keep defaults, exit 0"
 else
-  bad "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, other 4 keep defaults (rc=$RUN_RC)"
+  bad "AC-025-02-02 AC-025-06-03 override file: SPEC_SPECIFIER_MODEL wins, others keep defaults (rc=$RUN_RC)"
 fi
 
 # 02-03: a dotenv line clobbers a pre-exported shell var (later wins, accepted)
@@ -368,8 +363,8 @@ snap="$(cat "$TMP/s0204")"
 if snapshot_has "$snap" GITHUB_TOKEN "$tok_t" \
    && snapshot_has "$snap" GH_TOKEN "$tok_g" \
    && snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$DEFAULT_PLUS" \
-   && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
-    && [ "$(snapshot_count "$snap")" -eq 6 ]; then
+   && snapshot_has "$snap" SPEC_PR_REVIEW_MODEL "$DEFAULT_PLUS" \
+    && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ]; then
   ok "AC-025-02-04 AC-025-06-03 credentials: GITHUB_TOKEN + GH_TOKEN load from the third line, model vars intact"
 else
   bad "AC-025-02-04 AC-025-06-03 credentials: GITHUB_TOKEN + GH_TOKEN load from the third line (snap=$(tr '\n' ' ' <<< "$snap"))"
@@ -428,15 +423,15 @@ fi
 
 echo "== AC-025-03 child template + bootstrap =="
 
-# 03-01: no child files -> all 6 vars resolve to the parent's committed defaults
+# 03-01: no child files -> all roster vars resolve to the parent's committed defaults
 f0301="$(mktemp -d "$TMP/child-0301.XXXXXX")"
 write_example "$f0301/.standards" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 run_capture "$TMP/s0301" "$TMP/e0301" snap_envrc "$CHILD_TPL" "$f0301"
 snap="$(cat "$TMP/s0301")"
-if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq 6 ]; then
-  ok "AC-025-03-01 AC-025-06-04 no child files: all 6 vars resolve to the parent's committed defaults, exit 0"
+if [ "$RUN_RC" -eq 0 ] && tier_snapshot_ok "$snap" && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ]; then
+  ok "AC-025-03-01 AC-025-06-04 no child files: all ${#ALL_VARS[@]} vars resolve to the parent's committed defaults, exit 0"
 else
-  bad "AC-025-03-01 AC-025-06-04 no child files: all 6 vars resolve to the parent's committed defaults (rc=$RUN_RC)"
+  bad "AC-025-03-01 AC-025-06-04 no child files: all ${#ALL_VARS[@]} vars resolve to the parent's committed defaults (rc=$RUN_RC)"
 fi
 
 # 03-02: child override wins; the parent's other defaults stay
@@ -448,9 +443,9 @@ printf 'SPEC_BUILDER_MODEL=%s\n' "$child_val" > "$f0302/config/model.local.env"
 run_capture "$TMP/s0302" "$TMP/e0302" snap_envrc "$CHILD_TPL" "$f0302"
 snap="$(cat "$TMP/s0302")"
 if snapshot_has "$snap" SPEC_BUILDER_MODEL "$child_val" \
-   && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
+   && snapshot_has "$snap" SPEC_PR_REVIEW_MODEL "$DEFAULT_PLUS" \
    && snapshot_has "$snap" SPEC_SPECIFIER_MODEL "$DEFAULT_PLUS" \
-   && [ "$(snapshot_count "$snap")" -eq 6 ] && [ "$RUN_RC" -eq 0 ]; then
+   && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ] && [ "$RUN_RC" -eq 0 ]; then
   ok "AC-025-03-02 AC-025-06-04 child override: SPEC_BUILDER_MODEL wins, others keep parent defaults, exit 0"
 else
   bad "AC-025-03-02 AC-025-06-04 child override: SPEC_BUILDER_MODEL wins, others keep parent defaults (rc=$RUN_RC)"
@@ -468,7 +463,7 @@ write_example "$f0303/.standards" "$DEFAULT_FAST" "$DEFAULT_PLUS"
 run_capture "$TMP/s0303" "$TMP/e0303" snap_envrc "$CHILD_TPL" "$f0303"
 snap="$(cat "$TMP/s0303")"
 if [ "$RUN_RC" -eq 0 ] \
-   && snapshot_has "$snap" SPEC_VERIFIER_MODEL "$DEFAULT_PLUS" \
+   && snapshot_has "$snap" SPEC_PR_REVIEW_MODEL "$DEFAULT_PLUS" \
    && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
    && [ ! -e "$f0303/.standards/config/model.local.env" ] \
    && [ ! -e "$f0303/.standards/config/agent.local.env" ]; then
@@ -489,7 +484,7 @@ snap="$(cat "$TMP/s0304")"
 if snapshot_has "$snap" GITHUB_TOKEN "$tok_t" \
    && snapshot_has "$snap" GH_TOKEN "$tok_g" \
    && snapshot_has "$snap" SPEC_BUILDER_MODEL "$DEFAULT_FAST" \
-    && [ "$(snapshot_count "$snap")" -eq 6 ]; then
+    && [ "$(snapshot_count "$snap")" -eq "${#ALL_VARS[@]}" ]; then
   ok "AC-025-03-04 AC-025-06-04 child credentials: GITHUB_TOKEN + GH_TOKEN from the child's own file"
 else
   bad "AC-025-03-04 AC-025-06-04 child credentials: GITHUB_TOKEN + GH_TOKEN from the child's own file (snap=$(tr '\n' ' ' <<< "$snap"))"
@@ -534,19 +529,19 @@ fi
 
 # 03-06: live direnv on a bootstrapped child (conditional — PASS-noted skip)
 if command -v direnv >/dev/null 2>&1; then
-  parent_verifier_default="$(grep '^SPEC_VERIFIER_MODEL=' "$ROOT/config/model.local.env.example" | sed -E 's/^[^=]*=//')"
+  parent_specifier_default="$(grep '^SPEC_SPECIFIER_MODEL=' "$ROOT/config/model.local.env.example" | sed -E 's/^[^=]*=//')"
   ( cd "$child" && direnv allow . >/dev/null 2>&1 )
-  live="$( cd "$child" && direnv exec . bash -c 'printf %s "${SPEC_VERIFIER_MODEL:-EMPTY}"' 2>/dev/null )"
-  if [ "$live" = "$parent_verifier_default" ]; then
-    ok "AC-025-03-06 live direnv: bootstrapped child resolves the parent's committed default (spec-verifier)"
+  live="$( cd "$child" && direnv exec . bash -c 'printf %s "${SPEC_SPECIFIER_MODEL:-EMPTY}"' 2>/dev/null )"
+  if [ "$live" = "$parent_specifier_default" ]; then
+    ok "AC-025-03-06 live direnv: bootstrapped child resolves the parent's committed default (spec-specifier)"
   else
-    bad "AC-025-03-06 live direnv: bootstrapped child resolves the parent's committed default (got '$live', want '$parent_verifier_default')"
+    bad "AC-025-03-06 live direnv: bootstrapped child resolves the parent's committed default (got '$live', want '$parent_specifier_default')"
   fi
   child_override_val="$provider/""child-live""$RANDOM"
   mkdir -p "$child/config"
-  printf 'SPEC_VERIFIER_MODEL=%s\n' "$child_override_val" > "$child/config/model.local.env"
+  printf 'SPEC_SPECIFIER_MODEL=%s\n' "$child_override_val" > "$child/config/model.local.env"
   ( cd "$child" && direnv allow . >/dev/null 2>&1 )
-  live="$( cd "$child" && direnv exec . bash -c 'printf %s "${SPEC_VERIFIER_MODEL:-EMPTY}"' 2>/dev/null )"
+  live="$( cd "$child" && direnv exec . bash -c 'printf %s "${SPEC_SPECIFIER_MODEL:-EMPTY}"' 2>/dev/null )"
   if [ "$live" = "$child_override_val" ]; then
     ok "AC-025-03-06 live direnv: child override wins after adding config/model.local.env"
   else
@@ -583,20 +578,21 @@ else
   ok "AC-025-04-03 no loader-name string in any live surface"
 fi
 
-# 04-04: agents no longer cite the loaders; PR Opener checks presence instead
-if grep -q "$LOADENV\|$LOADMODELENV" "$ROOT/agents/spec-pipeline.md" \
-   || grep -q "$LOADENV\|$LOADMODELENV" "$ROOT/agents/spec-pr-opener.md"; then
-  bad "AC-025-04-04 agents/spec-pipeline.md and spec-pr-opener.md cite no loader"
+# 04-04: surviving agents no longer cite the loaders; open-spec-pr.sh checks presence instead
+if grep -q "$LOADENV\|$LOADMODELENV" "$ROOT/agents/spec-specifier.md" \
+   || grep -q "$LOADENV\|$LOADMODELENV" "$ROOT/agents/spec-builder.md" \
+   || grep -q "$LOADENV\|$LOADMODELENV" "$ROOT/scripts/open-spec-pr.sh"; then
+  bad "AC-025-04-04 surviving agents and open-spec-pr.sh cite no loader"
 else
-  ok "AC-025-04-04 agents/spec-pipeline.md and spec-pr-opener.md cite no loader"
+  ok "AC-025-04-04 surviving agents and open-spec-pr.sh cite no loader"
 fi
-if grep -q 'GITHUB_TOKEN' "$ROOT/agents/spec-pr-opener.md" \
-   && grep -q 'GH_TOKEN' "$ROOT/agents/spec-pr-opener.md" \
-   && grep -q 'non-empty' "$ROOT/agents/spec-pr-opener.md" \
-   && grep -q 'stop' "$ROOT/agents/spec-pr-opener.md"; then
-  ok "AC-025-04-04 PR Opener verifies GITHUB_TOKEN + GH_TOKEN non-empty, reports + stops when missing, sources nothing"
+if grep -q 'GITHUB_TOKEN' "$ROOT/scripts/open-spec-pr.sh" \
+   && grep -q 'GH_TOKEN' "$ROOT/scripts/open-spec-pr.sh" \
+   && grep -q 'non-empty' "$ROOT/scripts/open-spec-pr.sh" \
+   && grep -q 'stop' "$ROOT/scripts/open-spec-pr.sh"; then
+  ok "AC-025-04-04 open-spec-pr.sh verifies GITHUB_TOKEN + GH_TOKEN non-empty, reports + stops when missing, sources nothing"
 else
-  bad "AC-025-04-04 PR Opener verifies GITHUB_TOKEN + GH_TOKEN non-empty, reports + stops when missing"
+  bad "AC-025-04-04 open-spec-pr.sh verifies GITHUB_TOKEN + GH_TOKEN non-empty, reports + stops when missing"
 fi
 
 # 04-05: CI sweeper loads committed defaults without a loader

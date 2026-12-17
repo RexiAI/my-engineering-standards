@@ -55,10 +55,10 @@ echo "Checking remediation budget encoding in: $ROOT_DIR"
 echo ""
 
 PIPELINE_DOC="$ROOT_DIR/docs/SPEC_PIPELINE.md"
-VERIFIER="$ROOT_DIR/agents/spec-verifier.md"
+DRIVER="$ROOT_DIR/scripts/run-spec-build.sh"
 BUILDER="$ROOT_DIR/agents/spec-builder.md"
 BUILD_CMD="$ROOT_DIR/commands/build.md"
-ORCHESTRATOR="$ROOT_DIR/agents/spec-pipeline.md"
+PR_SCRIPT="$ROOT_DIR/scripts/open-spec-pr.sh"
 SELF_CI="$ROOT_DIR/.github/workflows/self-ci.yml"
 
 # collapse_whitespace <file>
@@ -104,19 +104,17 @@ echo "── Check 1: docs/SPEC_PIPELINE.md (AC-008-01) ──"
 if require_file "AC-008-01" "docs/SPEC_PIPELINE.md missing" "$PIPELINE_DOC"; then
   assert_contains "AC-008-01" "remediation-budget section present" "## Remediation budget" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 — Pre-PR loop named" "Phase 1 — Pre-PR loop" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "BLOCK hands back to the builder" "hands the failing fix back to \`spec-builder\`" "$PIPELINE_DOC"
+  assert_contains "AC-008-01" "gate failure hands back to the builder" "back to \`spec-builder\`" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 1 budget is max 3" "Phase 1 budget is **max 3**" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 — Post-PR loop named" "Phase 2 — Post-PR loop" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 budget is max 3" "budget is **max 3**" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "Phase 2 counter independent of Phase 1" "independent of **Phase 1**" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "exhaustion stops the pipeline" "Exhausting either budget stops the pipeline" "$PIPELINE_DOC"
+  assert_contains "AC-008-01" "exhaustion stops the pipeline" "Exhausting any budget stops the pipeline" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "emits failing gate IDs and last evidence" "failing gate IDs and the last evidence" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "escalates to the human" "escalates to the human" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "forbidden phrasing verbatim (AC-003)" "re-run until green is forbidden phrasing" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "scoped re-verification named" "scoped re-verification" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "re-runs only the failing gates" "re-runs only the failing gates" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "does not re-run the whole suite" "not the whole suite" "$PIPELINE_DOC"
-  assert_contains "AC-008-01" "30-report.md records phase and attempt count (AC-004)" "records which phase and attempt count each BLOCK was resolved at" "$PIPELINE_DOC"
+  assert_contains "AC-008-01" "30-report.md records phase and attempt count (AC-004)" "records which phase and attempt count each failure was resolved at" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "reconciles with the carve-out halt rule" "triggers remediation up to the cap" "$PIPELINE_DOC"
   assert_contains "AC-008-01" "post-exhaustion stop is the halt" "post-exhaustion stop is the halt" "$PIPELINE_DOC"
   # Phase-2 policy only: the section must not describe CI-query/log mechanics.
@@ -134,32 +132,22 @@ if require_file "AC-008-01" "docs/SPEC_PIPELINE.md missing" "$PIPELINE_DOC"; the
 fi
 echo ""
 
-# ── Check 2: agents/spec-verifier.md (AC-008-02) ──────────────────────────────
-echo "── Check 2: agents/spec-verifier.md (AC-008-02) ──"
-if require_file "AC-008-02" "agents/spec-verifier.md missing" "$VERIFIER"; then
-  assert_contains "AC-008-02" "stops relaying BLOCKs after 3" "stop relaying BLOCKs after 3" "$VERIFIER"
-  assert_contains "AC-008-02" "cap is per phase" "per phase" "$VERIFIER"
-  assert_contains "AC-008-02" "must not accept a 4th re-verification" "must not expect or accept a 4th re-verification of the same BLOCK" "$VERIFIER"
-  assert_contains "AC-008-02" "reads its prior 25-verification.md" "read your prior" "$VERIFIER"
-  assert_contains "AC-008-02" "re-runs only gates that previously failed" "re-run only the gates that previously failed" "$VERIFIER"
-  assert_contains "AC-008-02" "records per-gate results for those gates" "record per-gate results for just those gates" "$VERIFIER"
-  assert_contains "AC-008-02" "does not re-run the full suite" "do not re-run the whole suite" "$VERIFIER"
-  assert_contains "AC-008-02" "records attempt index and phase (AC-004)" "re-verification attempt index and the phase" "$VERIFIER"
-  assert_contains "AC-008-02" "does not fix anything itself" "Do not attempt to fix anything yourself" "$VERIFIER"
-  assert_contains "AC-008-02" "final BLOCK names failing gate IDs and last evidence" "names the failing gate IDs and the last evidence" "$VERIFIER"
-  assert_contains "AC-008-02" "final BLOCK states budget exhausted" "phase budget is exhausted" "$VERIFIER"
-  assert_contains "AC-008-02" "frontmatter edits only 25-verification.md" '"specs/*/25-verification.md": allow' "$VERIFIER"
-  assert_contains "AC-008-02" "frontmatter denies other edits" '"*": deny' "$VERIFIER"
-  assert_contains "AC-008-02" "frontmatter denies commits and pushes" '"git push*": deny' "$VERIFIER"
-  assert_absent  "AC-008-02" "no open-ended re-run phrasing" "re-run until green" "$VERIFIER"
+# ── Check 2: scripts/run-spec-build.sh bounded loops (AC-008-02) ─────────────
+echo "── Check 2: scripts/run-spec-build.sh (AC-008-02) ──"
+if require_file "AC-008-02" "scripts/run-spec-build.sh missing" "$DRIVER"; then
+  assert_contains "AC-008-02" "driver caps remediation rounds at 3" 'while [ "$round" -le 3 ]' "$DRIVER"
+  assert_contains "AC-008-02" "driver reports phase 1 budget exhausted" "phase 1 budget exhausted" "$DRIVER"
+  assert_contains "AC-008-02" "driver reports phase 2 budget exhausted" "phase 2 CI budget exhausted" "$DRIVER"
+  assert_contains "AC-008-02" "driver reports phase 3 budget exhausted" "phase 3 deploy budget exhausted" "$DRIVER"
+  assert_absent  "AC-008-02" "no open-ended re-run phrasing" "re-run until green" "$DRIVER"
 fi
 echo ""
 
 # ── Check 3: agents/spec-builder.md (AC-008-03) ───────────────────────────
 echo "── Check 3: builder re-fix cap (AC-008-03) ──"
 if require_file "AC-008-03" "agents/spec-builder.md missing" "$BUILDER"; then
-  assert_contains "AC-008-03" "Builder stops re-fixing after 3 attempts per BLOCK" "stop re-fixing after **3** attempts per BLOCK" "$BUILDER"
-  assert_contains "AC-008-03" "Builder does not accept another re-fix request" "do not accept another re-fix request" "$BUILDER"
+  assert_contains "AC-008-03" "Builder stops re-fixing after 3 attempts per phase" "stop re-fixing after **3** attempts per phase" "$BUILDER"
+  assert_contains "AC-008-03" "Builder does not accept a 4th re-fix" "do not accept a 4th re-fix" "$BUILDER"
   assert_contains "AC-008-03" "Builder hands back with failing gate IDs and last evidence" "failing gate IDs and the last evidence" "$BUILDER"
   assert_contains "AC-008-03" "Builder frontmatter denies pushes" '"git push*": deny' "$BUILDER"
   assert_contains "AC-008-03" "Builder still forbids commit/push" "Do not commit or push" "$BUILDER"
@@ -167,33 +155,19 @@ if require_file "AC-008-03" "agents/spec-builder.md missing" "$BUILDER"; then
 fi
 echo ""
 
-# ── Check 4: commands/build.md + agents/spec-pipeline.md (AC-008-04) ──────────
-echo "── Check 4: orchestrator + /build command (AC-008-04) ──"
+# ── Check 4: commands/build.md + scripts/open-spec-pr.sh (AC-008-04) ──────────
+echo "── Check 4: driver + /build command (AC-008-04) ──"
 if require_file "AC-008-04" "commands/build.md missing" "$BUILD_CMD"; then
-  assert_contains "AC-008-04" "build.md: BLOCK re-delegates failing fix" "re-delegate the failing fix back to" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: re-invokes Verifier for scoped re-verification" "re-invoke \`spec-verifier\` for scoped re-verification" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: at most 3 cycles" "at most **3** cycles" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: 3rd BLOCK stops the pipeline" "On the 3rd BLOCK" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: relays failing gate IDs and last evidence from 25-verification.md" "failing gate IDs and the last evidence from \`25-verification.md\`" "$BUILD_CMD"
+  assert_contains "AC-008-04" "build.md: delegates to scripts/run-spec-build.sh" "scripts/run-spec-build.sh" "$BUILD_CMD"
+  assert_contains "AC-008-04" "build.md: routes PR ops to scripts/open-spec-pr.sh" "scripts/open-spec-pr.sh" "$BUILD_CMD"
+  assert_contains "AC-008-04" "build.md: names independent max-3 budgets" "independent max-3" "$BUILD_CMD"
   assert_contains "AC-008-04" "build.md: escalates to the human" "escalate to the human" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: no 4th re-delegation" "no 4th re-delegation" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: stage-5 runs only after Verifier PASS" "PASS before stage-5" "$BUILD_CMD"
-  assert_contains "AC-008-04" "build.md: phase-2 acknowledged with independent max-3 budget" "independent max-3 budget" "$BUILD_CMD"
+  assert_contains "AC-008-04" "build.md: never attempts a 4th round" "4th round" "$BUILD_CMD"
   assert_absent  "AC-008-04" "build.md: no open-ended re-run phrasing" "re-run until green" "$BUILD_CMD"
   assert_absent  "AC-008-04" "build.md: no CI-query mechanics" "gh run" "$BUILD_CMD"
 fi
-if require_file "AC-008-04" "agents/spec-pipeline.md missing" "$ORCHESTRATOR"; then
-  assert_contains "AC-008-04" "spec-pipeline.md: BLOCK re-delegates failing fix" "re-delegate the failing fix back to" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: routes the failing fix to the builder" 're-delegate the failing fix back to `spec-builder`' "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: up to 3 cycles" "up to **3** cycles" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: 3rd BLOCK stops the pipeline" "On the 3rd BLOCK" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: relays failing gate IDs and last evidence from 25-verification.md" "failing gate IDs and the last evidence from \`25-verification.md\`" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: escalates to the human" "escalate to the human" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: no 4th re-delegation" "no 4th re-delegation" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: stage-5 runs only after Verifier PASS" "unless the Verifier's verdict is PASS" "$ORCHESTRATOR"
-  assert_contains "AC-008-04" "spec-pipeline.md: phase-2 acknowledged with independent max-3 budget" "independent max-3 budget" "$ORCHESTRATOR"
-  assert_absent  "AC-008-04" "spec-pipeline.md: no open-ended re-run phrasing" "re-run until green" "$ORCHESTRATOR"
-  assert_absent  "AC-008-04" "spec-pipeline.md: no CI-query mechanics" "gh run" "$ORCHESTRATOR"
+if require_file "AC-008-04" "scripts/open-spec-pr.sh missing" "$PR_SCRIPT"; then
+  assert_absent  "AC-008-04" "open-spec-pr.sh: no open-ended re-run phrasing" "re-run until green" "$PR_SCRIPT"
 fi
 echo ""
 
@@ -201,14 +175,9 @@ echo ""
 echo "── Check 5: builder report (AC-008-05) ──"
 if require_file "AC-008-05" "agents/spec-builder.md missing" "$BUILDER"; then
   assert_contains "AC-008-05" "Report section requires a remediation record" "remediation record" "$BUILDER"
-  assert_contains "AC-008-05" "record states phase (1 or 2) and attempt count per BLOCK" "the phase (1 or 2) and the attempt count" "$BUILDER"
-  assert_contains "AC-008-05" "record states none when no BLOCK occurred" "\`none\` when no BLOCK occurred" "$BUILDER"
-  assert_contains "AC-008-05" "record carried from 25-verification.md" "carry it forward from \`25-verification.md\`" "$BUILDER"
-  assert_contains "AC-008-05" "record carried from the orchestrator's loop summary" "orchestrator's loop summary" "$BUILDER"
+  assert_contains "AC-008-05" "record states phase and attempt count" "the phase (1, 2, or 3) and the attempt count" "$BUILDER"
+  assert_contains "AC-008-05" "record states none when no remediation occurred" "\`none\` when no remediation occurred" "$BUILDER"
   assert_contains "AC-008-05" "not invented or guessed" "never guessed or invented" "$BUILDER"
-  assert_contains "AC-008-05" "missing attempt info reported, not fabricated" "no \`25-verification.md\` attempt information is present" "$BUILDER"
-  assert_contains "AC-008-05" "missing info says so rather than fabricating" "rather than fabricating" "$BUILDER"
-  assert_contains "AC-008-05" "Verifier's verdict carried forward" "Verifier strength:" "$BUILDER"
   assert_contains "AC-008-05" "complexity summary kept" "complexity summary" "$BUILDER"
   assert_contains "AC-008-05" "final test status kept" "final test status" "$BUILDER"
   assert_contains "AC-008-05" "mutation block written by the script only" "\`## Mutation testing\` block" "$BUILDER"

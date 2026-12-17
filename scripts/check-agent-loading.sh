@@ -33,7 +33,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_ROOT="$(dirname "$SCRIPT_DIR")"
-AGENTS=(spec-specifier spec-builder spec-verifier spec-pr-opener)
+AGENTS=(spec-specifier spec-builder)
 
 usage() {
   echo "usage: check-agent-loading.sh [ROOT] | --self-test | --runtime <opencode-binary> | --runtime-auto" >&2
@@ -148,7 +148,7 @@ if missing:
     sys.exit(2)
 for line in violations:
     print(line)
-print("PASS — four agents have a canonical prompt reference and full permission parity", file=sys.stdout)
+print("PASS — surviving agents have a canonical prompt reference and full permission parity", file=sys.stdout)
 sys.exit(1 if violations else 0)
 PY
 }

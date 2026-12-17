@@ -9,34 +9,35 @@ license: See repo root
 # Goal
 
 Hand a reviewed spec to the canonical build procedure in `commands/build.md`
-so one dispatcher turns it into a gated draft PR.
+and `scripts/run-spec-build.sh` so `spec-builder` and the deterministic scripts
+turn it into a gated draft PR.
 
 # Why
 
 A trigger surface that restates a stage list, a gate list, or a procedure drifts
-from the command that owns it. This skill keeps only the load condition and the
-pointer, so there is one owner for the build order.
+from the command and driver that own it. This skill keeps only the load condition,
+harness bridge, and pointer, so there is one owner for the build order.
 
 # Completion criteria
 
-- The run reached a draft PR through `commands/build.md`, not through steps
-  copied here.
-- The resolved profile, the deploy evidence, and the archive all came from their
-  named scripts.
-- This skill named no step the command does not own.
+- The run reached a draft PR through `commands/build.md` and `scripts/run-spec-build.sh`,
+  with `spec-builder` as the sole build agent.
+- Gate evidence, mutation evidence, deploy evidence, and the archive all came from
+  their named deterministic scripts.
+- Only `scripts/open-spec-pr.sh` committed, pushed, or opened the draft PR.
 
 # Gates
 
 Gate ids `traceability`, `complexity-and-principles`, `secrets`, `mutation`, and
-`audit-trail` are owned by the scripts the command names, and evidence goes
-through `scripts/record-gate-run.sh`. Remediation stays inside the max-3 budget
-in `docs/SPEC_PIPELINE.md §Remediation budget`: a repeated failure escalates to
-the human, never an unbounded loop.
+`audit-trail` are owned by the scripts `scripts/run-spec-build.sh` invokes, and
+evidence goes through `scripts/record-gate-run.sh`. Remediation stays inside the
+independent max-3 budgets in `docs/SPEC_PIPELINE.md §Remediation budget`: a
+repeated failure escalates to the human, never an unbounded loop.
 
 ## When to use
 
-- User invokes `/build <NNN-slug>` (optionally with `lite`, `full`, or
-  `autopilot`) after reviewing `10-tasks.md` and `20-acceptance/`.
+- User invokes `/build <NNN-slug>` (optionally with `autopilot`) after reviewing
+  `10-tasks.md` and `20-acceptance/`.
 - The user asks to run the build stages for a prepared spec.
 
 ## Invocation
@@ -46,18 +47,21 @@ the human, never an unbounded loop.
 
 ## Procedure
 
-Read `commands/build.md` and follow it. It is the single canonical build
-procedure; this skill adds no stage order, gate invocation, or step of its own.
+Read `commands/build.md` and follow it. In Antigravity harness mode, invoke
+`spec-builder` via `invoke_subagent` (or pass a `SPEC_BUILDER_CMD` wrapper) and
+run `scripts/run-spec-build.sh <NNN-slug>` for the deterministic gate, PR
+(`scripts/open-spec-pr.sh`), CI, deploy, and archive phases.
 
 ## What it is not
 
-- Not a second procedure: it never bypasses `commands/build.md` or restates its
-  steps.
-- Not a push surface: only `spec-pr-opener` commits, pushes, and opens the PR.
+- Not a second procedure: it never bypasses `commands/build.md` or
+  `scripts/run-spec-build.sh`.
+- Not a push surface: only `scripts/open-spec-pr.sh` commits, pushes, and opens the PR.
 
 ## Validation
 
-- Level 1 structural validation is covered by the repository's harness gates.
+- Level 1 structural validation is covered by `scripts/check-antigravity.sh` and
+  `scripts/tests/antigravity.bats`.
 
 ## Margin notes
 

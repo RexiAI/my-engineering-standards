@@ -51,7 +51,7 @@
 # okf reference (.standards/okf/) is consumed in place, and a root `okf`
 # symlink is actively removed by the core-wiring run (same dangling-link
 # hazard as AGENTS.md in submodule-less CI checkouts).
-# The spec pipeline's deploy verifier (agents/spec-deployer.md) ships inside
+# The spec pipeline agents (spec-specifier, spec-builder) ship inside
 # agent-spec-pipeline's .opencode/agents copy. The media agent family is
 # opt-in (ADR 0018): its files live in agents-optional/ — outside the default
 # .opencode/agents wiring — and `--with-media` is the only per-repo way to load

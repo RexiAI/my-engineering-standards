@@ -21,6 +21,8 @@ permission:
     "scripts/run-mutation.sh": deny
     "scripts/verify-production-deploy.sh": deny
     "scripts/archive-spec.sh": deny
+    "scripts/open-spec-pr.sh": deny
+    "scripts/run-spec-build.sh": deny
     "scripts/model-env.*": deny
     "runs.jsonl": deny
     "specs/*/45-decisions.md": deny
@@ -89,32 +91,28 @@ before reporting the task done.
 ## Final audit
 Before your first fix, write `specs/NNN-slug/32-final-audit.md` with `## Incomplete`,
 `## Assumed without checking`, and `## Not exercised`. Resolve or justify every entry
-in `30-report.md` and commit the audit with the task work. The audit file survives
-context compaction: re-read it after any compaction before continuing.
+in `30-report.md`. The audit file survives context compaction: re-read it after any
+compaction before continuing.
 
 You own `30-report.md`: complexity summary, gate results, final test status, and the
-remediation record (the phase (1 or 2) and the attempt count per BLOCK, or `none`
-when no BLOCK occurred — carry it forward from `25-verification.md` and the
-orchestrator's loop summary, never guessed or invented, and say so rather than
-fabricating when no `25-verification.md` attempt information is present). On a split
-run record the resolver's verdict as `Verifier strength: verified` or `Verifier
-strength: unverified`; a solo run records `Verifier strength: n/a (solo)`. An unknown
-class is never reported as `verified`. Only `scripts/run-mutation.sh --evidence`
-appends the `## Mutation testing` block; never write or rewrite it.
+remediation record (the phase (1, 2, or 3) and the attempt count per failure, or
+`none` when no remediation occurred — never guessed or invented). Only
+`scripts/run-mutation.sh --evidence` appends the `## Mutation testing` block; never
+write or rewrite it.
 
-In CI failure fix mode you are re-invoked to fix one failing check: fix only its
-cause as diagnosed in `25-verification.md`, re-run the local suite, and report. The
-round count is the orchestrator's, capped at 3; do not re-fix endlessly. The
-information barrier is unchanged; the PR Opener owns the re-push.
+In Phase 2 CI-failure or Phase 3 deploy-failure fix mode you are re-invoked by
+`scripts/run-spec-build.sh` with the failing check IDs and logs: fix only the
+failing check's cause, re-run the local suite, and report. Each phase counter is
+capped at 3; do not re-fix endlessly. The information barrier is unchanged;
+`scripts/open-spec-pr.sh` owns the commit, push, and PR carve-out.
 
 ## Stop conditions
 
 - **Blocking ambiguity** — stop and take the human gate (autopilot: choose the most
   conservative reversible default, record it, continue).
-- **Same gate fails twice** — one solo-to-split escalation, then stop: stop
-  re-fixing after **3** attempts per BLOCK, hand back with the failing gate IDs and
-  the last evidence; do not accept another re-fix request (no 4th re-fix).
+- **Remediation cap** — stop re-fixing after **3** attempts per phase, hand back
+  with the failing gate IDs and the last evidence; do not accept a 4th re-fix.
 - **Risk path** — a `Risk: high` task runs the risk gates and takes mandatory human
   review; never skip them.
-- Never open the PR, never spawn helper agents, never edit a gate or an evidence
-  script. Do not commit or push; the PR Opener owns the carve-out.
+- Never open the PR, never spawn helper agents, never edit a gate, driver, PR, or
+  evidence script. Do not commit or push; `scripts/open-spec-pr.sh` owns the carve-out.

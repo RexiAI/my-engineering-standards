@@ -1,9 +1,11 @@
 # Spec Pipeline
 
-A spec pipeline that turns an informal spec into a tested, gated pull request:
-one builder, an optional independent verifier in split profile, scripted gates,
-and a PR opener that commits and pushes. You write stage 0 and review once
-after stage 1; the rest runs to a draft PR.
+A two-agent spec pipeline (ADR 0035) that turns an informal spec into a tested,
+gated pull request: `spec-specifier` before the human gate, `spec-builder` after
+it, backed by deterministic scripts (`scripts/run-spec-build.sh`, local/design
+gates, `scripts/run-mutation.sh`, `scripts/open-spec-pr.sh`,
+`scripts/verify-production-deploy.sh`, and `scripts/archive-spec.sh`). You write
+stage 0 and review once after stage 1; the rest runs to a draft PR.
 
 This file is the index; each stage's detailed rules live under
 `docs/spec-pipeline/` (table below), the cross-cutting rules here. Read the index
@@ -11,37 +13,34 @@ sections your stage file names, plus that stage file — not the whole set.
 
 ## Stages
 
-| # | Stage | Agent | You do |
+| # | Stage | Owner | You do |
 |---|---|---|---|
 | 0 | Informal spec | — (you) | Write `specs/NNN-slug/00-informal.md` in your own words |
-| 1 | Specifier | `spec-specifier` | Nothing yet — review the output |
+| 1 | Specifier | `spec-specifier` (LLM) | Nothing yet — review the output |
 | — | **Human gate** | — | Read `10-tasks.md` + `20-acceptance/` + `15-design.md` (if present). Fix or approve. |
-| 2 | Builder | `spec-builder` | Nothing — tests, implementation, and structure in one pass |
-| 3 | Verifier (split profile only, optional) | `spec-verifier` | Nothing — independently re-checks the builder |
+| 2 | Builder + local gates | `spec-builder` (LLM) + `scripts/run-spec-build.sh` | Nothing — tests, implementation, and structure in one pass, verified by deterministic scripts |
 | 5a | Mutation evidence | `scripts/run-mutation.sh` | Nothing — writes the `## Mutation testing` block |
-| 5b | PR Opener | `spec-pr-opener` | Nothing — commits, pushes, opens draft PR; only after `30-report.md` is green; no longer archives |
+| 5b | Draft PR | `scripts/open-spec-pr.sh --stage 5b` | Nothing — commits, pushes, opens draft PR; only after `30-report.md` is green |
 | 5c | Deploy verification | `scripts/verify-production-deploy.sh` | Nothing — waits for the live preview, checks health + E2E, writes `40-deploy.md` |
-| 5d | Archive + PR Opener | `scripts/archive-spec.sh`, `spec-pr-opener` | Nothing — the script archives, the same PR Opener commits and pushes |
+| 5d | Archive + push | `scripts/open-spec-pr.sh --stage 5d` (`scripts/archive-spec.sh`) | Nothing — archives the spec and pushes `runs.jsonl` |
 | — | Output | — | Review the draft PR |
 
-Two commands drive it: `/spec` runs stage 1 and stops. `/build` runs stages 2-5 and
-opens the PR. The pipeline never selects a third build agent.
+Two commands drive it: `/spec` runs stage 1 (`spec-specifier`) and stops.
+`/build` runs `scripts/run-spec-build.sh` (driving `spec-builder`, deterministic
+gates, and `scripts/open-spec-pr.sh`) to open the draft PR.
 
 ## Stage files
 
-| Stage | Agent | Stage file |
+| Stage | Owner | Stage file |
 |---|---|---|
-| 1 | Specifier | `docs/spec-pipeline/specifier.md` |
-| 2 | Builder | `docs/spec-pipeline/builder.md` |
-| 3 | Verifier (split only) | `docs/spec-pipeline/verifier.md` |
+| 1 | `spec-specifier` | `docs/spec-pipeline/specifier.md` |
+| 2 | `spec-builder` | `docs/spec-pipeline/builder.md` |
 | 5a | Mutation evidence (script) | `docs/spec-pipeline/mutation-runner.md` |
-| 5b / 5d | PR Opener | `docs/spec-pipeline/pr-opener.md` |
+| 5b / 5d | `scripts/open-spec-pr.sh` (script) | `docs/spec-pipeline/pr-opener.md` |
 | 5c | Deploy verification (script) | `docs/spec-pipeline/deployer.md` |
 
 Shared files; read one only when your stage file says "Must read" it:
 
-- `docs/spec-pipeline/harness-modes.md` — profile rules and aliases; the
-  resolver is the only owner.
 - `docs/spec-pipeline/audit-contract.md` — audit contract, evidence blocks,
   definition of done.
 - `docs/spec-pipeline/post-pr-loops.md` — post-PR CI loop, production deploy
@@ -164,34 +163,28 @@ At a hard stop the queue stops; it does not skip to the next slug.
 
 ## Lite mode
 
-`scripts/resolve-pipeline-mode.sh` is the only owner of the profile decision: it
-reads the per-machine capability classes, resolves `single` (one implementing
-agent plus scripted gates) or `split` (one builder plus an independent verifier),
-records the decision in `45-decisions.md`, and never selects a third agent.
-`lite` and `full` remain accepted tokens as compatibility aliases, both mapping
-to `split`. High risk adds gates and mandatory human review, never an agent.
-Rules, strength, and exit codes live in [`docs/spec-pipeline/harness-modes.md`](spec-pipeline/harness-modes.md);
-ADR [0020](adr/0020-pipeline-lite-mode.md) is amended by
-[0031](adr/0032-one-agent-per-task.md).
+Superseded by ADR [0035](adr/0035-two-agent-spec-pipeline.md): the two-agent
+pipeline always runs `spec-specifier` (Stage 1) and `spec-builder` (Stage 2)
+backed by deterministic scripts (`scripts/run-spec-build.sh`, local/design gates,
+`scripts/run-mutation.sh`, and `scripts/open-spec-pr.sh`). High risk adds
+deterministic gates and mandatory human review, never an extra agent.
 
 ## Commit and push carve-out
 
 `AGENTS.md` says never commit or push without explicit instruction. The pipeline is
 a narrow, stated exception:
 
-- Only the two tail stages that write to the branch may commit and push:
-  stage 5b (PR Opener) and stage 5d (same `spec-pr-opener` agent, acting again
-  after the archive script). 5d runs under the same commit-and-push carve-out as
-  5b: branch `spec/NNN-slug`, never `main`/`master`.
-- They may commit, push, and open a **draft** PR, but only:
+- Only the deterministic PR script (`scripts/open-spec-pr.sh`, ADR 0035) owns
+  the T2 commit-and-push carve-out for stage 5b, stage 5d, and Phase 2 repushes.
+  No LLM agent holds remote-write authority.
+- It may commit, push, and open a **draft** PR, but only:
   - on a branch named `spec/NNN-slug`, never `main`/`master`
   - one conventional commit per task from `10-tasks.md`
-  - the tracked, append-only ledger `runs.jsonl` is committed in the PR Opener's
-    own docs/archive commit — never in a task commit, never gitignored, never
-    left dirty in the working tree
-  - only after the Verifier reports PASS in split profile and the builder's
-    `30-report.md` records every configured gate green, including the mutation
-    result
+  - the tracked, append-only ledger `runs.jsonl` is committed in the stage-5d
+    docs/archive commit — never in a task commit, never gitignored, never left
+    dirty in the working tree
+  - only after `30-report.md` records every configured gate green, including the
+    `## Mutation testing` result
 - Any gate failure halts the pipeline. Nothing is committed. `30-report.md`
   explains what failed.
 - The PR body links `10-tasks.md` and `30-report.md`. CI gates are the reviewer of
@@ -202,19 +195,19 @@ a narrow, stated exception:
 Every gate-failure loop in the spec pipeline is bounded. The budget has three
 phases, each with its own counter, and each capped at **max 3**. The exact
 phrasing `re-run until green is forbidden phrasing`: no gate is ever re-run
-"until green" — every re-run is a counted attempt under one of the two
+"until green" — every re-run is a counted attempt under one of the three
 budgets.
 
-**Phase 1 — Pre-PR loop.** The local gates and the design gates, run before
-anything is pushed. On a Verifier BLOCK the pipeline hands the failing fix
-back to `spec-builder`, then re-invokes the Verifier for **scoped
-re-verification**: it re-runs only the failing gates, not the whole suite. The
-Phase 1 budget is **max 3**.
+**Phase 1 — Pre-PR loop.** The local gates and the design gates, run by
+`scripts/run-spec-build.sh` before anything is pushed. On a gate failure the
+driver hands the failing gate IDs and evidence back to `spec-builder`, then
+re-runs only the failing gates. The Phase 1 budget is **max 3**.
 
 **Phase 2 — Post-PR loop.** The CI gates that run after the push. Its budget
 is **max 3**, and its counter is independent of **Phase 1** — a Phase 1
-exhaustion does not consume Phase 2 budget or vice versa. This section states
-the policy; the loop's mechanics are spec 014's territory, not this document's.
+exhaustion does not consume Phase 2 budget or vice versa. On failure,
+`scripts/run-spec-build.sh` routes failing check IDs and logs to `spec-builder`
+and re-pushes via `scripts/open-spec-pr.sh --stage repush`.
 
 **Phase 3 — deploy-verification loop.** The live-system deploy checks stage 5c
 runs after the PR opened (spec 031). Its budget is **max 3** fix-and-redeploy
@@ -225,12 +218,11 @@ exhaustion of one does not consume another's budget. The mechanics live in
 Phase ordering is explicit: phase 3 runs only after the phase-2 post-PR
 CI loop is green — the two loops never race and phase 3 never starts early.
 
-Exhausting either budget stops the pipeline: the stop emits the failing gate
+Exhausting any budget stops the pipeline: the stop emits the failing gate
 IDs and the last evidence, and escalates to the human. This is the halt the
 "Commit and push carve-out" describes — a gate failure triggers remediation up
 to the cap, and only the post-exhaustion stop is the halt that wording means.
 Before exhaustion, a gate failure is a re-delegation signal, not a stop.
 
-`30-report.md` records which phase and attempt count each BLOCK was resolved
-at, carried forward from the verifier's `25-verification.md` attempt entries,
-so budget exhaustion is auditable.
+`30-report.md` records which phase and attempt count each failure was resolved
+at, so budget exhaustion is auditable.
