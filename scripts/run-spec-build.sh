@@ -125,6 +125,7 @@ run_one_local_gate() {
   local princ_cmd="${SPEC_PRINCIPLES_CMD:-$SCRIPT_DIR/check-code-principles.sh}"
   local sec_cmd="${SPEC_SECRETS_CMD:-$SCRIPT_DIR/check-no-hardcoded-secrets.sh}"
   local audit_cmd="${SPEC_AUDIT_CMD:-$SCRIPT_DIR/check-audit-trail.sh}"
+  local goal_cmd="${SPEC_GOAL_CONTRACT_CMD:-$SCRIPT_DIR/check-goal-contract.sh}"
 
   case "$gate" in
     tests)                     $test_cmd >"$out_file" 2>&1 ;;
@@ -132,6 +133,7 @@ run_one_local_gate() {
     complexity-and-principles) "$princ_cmd" >"$out_file" 2>&1 ;;
     secrets)                   "$sec_cmd" >"$out_file" 2>&1 ;;
     audit-trail)               "$audit_cmd" "$slug" >"$out_file" 2>&1 ;;
+    goal-contract)             "$goal_cmd" "$slug" >"$out_file" 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -158,7 +160,7 @@ run_phase1_loop() {
   local slug="$1"
   invoke_builder "$slug" || { LAST_STOP_REASON="spec-builder failed"; return 1; }
 
-  local gates=(tests traceability complexity-and-principles secrets audit-trail)
+  local gates=(tests traceability complexity-and-principles secrets audit-trail goal-contract)
   if run_local_gates_subset "$slug" "${gates[@]}"; then
     return 0
   fi

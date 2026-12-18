@@ -185,6 +185,23 @@ EMBEDDED_DOCS=" 00-informal.md 10-tasks.md 25-verification.md 30-report.md "
   echo "## Quality gates"
   echo ""
   echo "$REPORT"
+  # Goal attempts summary: emitted only when 50-attempts/*.md exist, so specs
+  # without a goal contract archive unchanged (no empty goal sections).
+  if compgen -G "$SPEC_DIR/50-attempts/*.md" >/dev/null 2>&1; then
+    echo ""
+    echo "## Goal attempts"
+    for attempt in "$SPEC_DIR"/50-attempts/*.md; do
+      [ -f "$attempt" ] || continue
+      attempt_name="${attempt##*/}"
+      attempt_name="${attempt_name%.md}"
+      echo ""
+      echo "### $attempt_name"
+      for label in "Strategy" "Metric before" "Metric after" "Decision"; do
+        value="$(sed -nE "s/^[[:space:]]*(-[[:space:]]*)?${label}:[[:space:]]*(.*)$/\2/p" "$attempt" | head -1)"
+        echo "- ${label}: ${value}"
+      done
+    done
+  fi
   # Remaining top-level NN-*.md evidence artifacts (e.g. 35-spike-report.md),
   # embedded verbatim in filename order so their internal "^## …" anchors stay
   # grep-matchable in the one-pager. Globs sort lexicographically; the [ -f ]

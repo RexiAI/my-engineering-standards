@@ -11,7 +11,7 @@
 # The full log still reaches the evidence file: the stage appends it to
 # 25-verification.md with a shell redirect (`cat "$LOG"`), at zero context cost.
 # The canonical recipe lives in exactly one place —
-# docs/spec-pipeline/verifier.md §Test-log capture.
+# docs/spec-pipeline/builder.md §Test-lane capture.
 #
 # Only test-suite output is ever filtered. The design-principles gate (every
 # FAIL/WARN line must stay verbatim) and the complexity linters (tool-specific
@@ -47,7 +47,7 @@
 #   2 — usage error, refused log path under specs/, or unreadable log (--read)
 #
 # Standards reference:
-#   docs/spec-pipeline/verifier.md §Test-log capture
+#   docs/spec-pipeline/builder.md §Test-lane capture
 #   docs/spec-pipeline/audit-contract.md §Audit contract
 set -euo pipefail
 

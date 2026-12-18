@@ -46,6 +46,7 @@ Shared files; read one only when your stage file says "Must read" it:
 - `docs/spec-pipeline/post-pr-loops.md` — post-PR CI loop, production deploy
   verification.
 - `docs/spec-pipeline/model-config.md` — model configuration, PR review wiring.
+- `docs/spec-pipeline/goal-contract.md` — measurable-goal contract (`12-goal.md`) rules.
 - `docs/spec-pipeline/typed-judgment.md` — typed-judgment layer.
 
 ## Artifact layout
@@ -54,9 +55,11 @@ Shared files; read one only when your stage file says "Must read" it:
 specs/NNN-slug/                          ← PR branch only, gone on main
   00-informal.md        you write this, and only this
   10-tasks.md           specifier: numbered tasks, acceptance criteria
+  12-goal.md            optional Stage 1 goal contract (measurable-goal specs only)
   15-design.md          specifier (design read): design read, dial values, per-task directives (UI-surface specs only)
   20-acceptance/
     AC-NNN-name.md      specifier: Given/When/Then scenarios, one file per task
+  50-attempts/          Stage 2 attempt-record folder (one markdown file per attempt)
   25-verification.md    verifier (split) or builder (single): independent re-check results, PASS/FAIL verdict
   30-report.md          builder: gate results, final test status, remediation record; the ## Mutation testing block is appended by scripts/run-mutation.sh
   32-final-audit.md     builder: ## Incomplete, ## Assumed without checking, ## Not exercised

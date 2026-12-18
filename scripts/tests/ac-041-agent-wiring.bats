@@ -10,14 +10,14 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 STAGES="$REPO_ROOT/docs/spec-pipeline"
-VERIFIER_DOC="$STAGES/verifier.md"
+BUILDER_DOC="$STAGES/builder.md"
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
 @test "AC-041-21 — the full-test-suite block records the filtered shape" {
   local section flat
-  section="$(awk '/^## Test-log capture/ { inblock = 1 } inblock && /^## Telemetry/ { exit } inblock { print }' "$VERIFIER_DOC")"
+  section="$(awk '/^## Test-lane capture/ { inblock = 1 } inblock && /^## Goal loop/ { exit } inblock { print }' "$BUILDER_DOC")"
   [ -n "$section" ]
   flat="$(tr '\n' ' ' <<< "$section" | tr -s ' ')"
   [[ "$flat" == *'scripts/agent-test-summary.sh --run'* ]]
@@ -29,7 +29,7 @@ teardown() { teardown_tmpdir; }
 
 @test "AC-041-22 — the append recipe puts the full log in the evidence file verbatim" {
   local recipe fixture spec log start
-  recipe="$(grep -m1 "^{ printf '## Raw log:" "$VERIFIER_DOC")"
+  recipe="$(grep -m1 "^{ printf '## Raw log:" "$BUILDER_DOC")"
   [ -n "$recipe" ]
   [ "$(grep -o '\$LOG' <<< "$recipe" | wc -l | tr -d ' ')" -eq 1 ]
   recipe="${recipe//<check>/full test suite}"
@@ -51,7 +51,7 @@ teardown() { teardown_tmpdir; }
 
 @test "AC-041-23 — every suite-running stage cites the helper" {
   local doc
-  for doc in coder refactorer verifier mutation-runner; do
+  for doc in coder refactorer builder mutation-runner; do
     grep -q 'scripts/agent-test-summary.sh' "$STAGES/$doc.md"
   done
 }
@@ -65,12 +65,12 @@ teardown() { teardown_tmpdir; }
 
 @test "AC-041-25 — design-principles and complexity lanes are never filtered" {
   local complexity_row flat
-  flat="$(tr '\n' ' ' < "$VERIFIER_DOC" | tr -s ' ')"
-  grep -q 'scripts/check-code-principles.sh' "$VERIFIER_DOC"
+  flat="$(tr '\n' ' ' < "$BUILDER_DOC" | tr -s ' ')"
+  grep -q 'scripts/check-code-principles.sh' "$BUILDER_DOC"
   [[ "$flat" == *"Only the test-suite lane is filtered"* ]]
   [[ "$flat" == *"design-principles gate and the complexity linters are invoked directly"* ]]
   [[ "$flat" == *'every `FAIL` and `WARN` line must be recorded verbatim'* ]]
-  complexity_row="$(grep -m1 '| 3 | Complexity gate' "$VERIFIER_DOC")"
+  complexity_row="$(grep -m1 '| Complexity gate |' "$BUILDER_DOC")"
   [ -n "$complexity_row" ]
   [[ "$complexity_row" != *"agent-test-summary"* ]]
 }
