@@ -111,7 +111,7 @@ capped at 3; do not re-fix endlessly. The information barrier is unchanged;
 - **Blocking ambiguity** — stop and take the human gate (autopilot: choose the most
   conservative reversible default, record it, continue).
 - **Remediation cap** — stop re-fixing after **3** attempts per phase, hand back
-  with the failing gate IDs and the last evidence; do not accept a 4th re-fix.
+  with the failing gate IDs and the last evidence for escalation; no 4th re-fix.
 - **Risk path** — a `Risk: high` task runs the risk gates and takes mandatory human
   review; never skip them.
 - Never open the PR, never spawn helper agents, never edit a gate, driver, PR, or

@@ -9,7 +9,6 @@ bats_require_minimum_version 1.5.0
 
 FILES=(
   "$REPO_ROOT/agents/spec-builder.md"
-  "$REPO_ROOT/agents/spec-verifier.md"
   "$REPO_ROOT/commands/build.md"
   "$REPO_ROOT/.agents/skills/build/SKILL.md"
 )

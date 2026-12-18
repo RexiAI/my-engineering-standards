@@ -92,6 +92,10 @@ check_mutation_block() {
 
 check_report_precondition() {
   local report="specs/$SLUG/30-report.md"
+  local archive="docs/changes/$SLUG.md"
+  if [ "$STAGE" = "repush" ] && [ ! -f "$report" ] && [ -s "$archive" ]; then
+    return 0
+  fi
   [ -f "$report" ] || die "30-report.md precondition failed: '$report' not found"
   [ -s "$report" ] || die "30-report.md precondition failed: '$report' is empty"
   if grep -qE '(:[[:space:]]*(FAIL|BLOCK)\b|\|[[:space:]]*(FAIL|BLOCK)[[:space:]]*\||^(FAIL|BLOCK)\b)' "$report"; then

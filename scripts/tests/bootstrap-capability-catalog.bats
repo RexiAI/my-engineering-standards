@@ -577,13 +577,13 @@ checksums() { # checksums [DIR] — "cksum NAME" per file, portable across Linux
     [ -d "$root/.opencode/$d" ] || { echo ".opencode/$d not a directory"; return 1; }
     [ ! -L "$root/.opencode/$d" ] || { echo ".opencode/$d is still a symlink"; return 1; }
   done
-  [ -f "$root/.opencode/agents/spec-verifier.md" ] || { echo "agents copy is empty"; return 1; }
+  [ -f "$root/.opencode/agents/spec-builder.md" ] || { echo "agents copy is empty"; return 1; }
 }
 
 @test "AC-033-40: --with-spec-pipeline wires the spec pipeline agents" {
   run_bootstrap --with-spec-pipeline
   assert_exit_code 0 "$status"
-  [ -f "$CHILD/.opencode/agents/spec-verifier.md" ] || { echo "spec agents not wired"; return 1; }
+  [ -f "$CHILD/.opencode/agents/spec-builder.md" ] || { echo "spec agents not wired"; return 1; }
   [ -f "$CHILD/.opencode/commands/spec.md" ] || { echo "spec commands not wired"; return 1; }
   printf '%s\n' "$output" | grep -qE '^SKIPPED \(exists\) agent-spec-pipeline:|^CREATED agent-spec-pipeline:'
 }

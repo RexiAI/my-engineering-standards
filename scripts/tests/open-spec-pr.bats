@@ -267,3 +267,39 @@ EOF
   run bash -c "cd '$WORK' && '$SCRIPT' --stage bogus 049-sample"
   [ "$status" -ne 0 ]
 }
+
+@test "unit: repush accepts an archived spec (docs/changes/<slug>.md) while 5b/5d still require 30-report.md" {
+  setup_spec_fixture "049-sample"
+  rm -rf "$WORK/specs/049-sample"
+  mkdir -p "$WORK/docs/changes"
+  echo "# 049 — Sample (Archived)" > "$WORK/docs/changes/049-sample.md"
+
+  # repush succeeds when non-empty archive exists
+  run env \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage repush --dry-run 049-sample"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"git push origin spec/049-sample"* ]]
+
+  # 5b and 5d still strictly require specs/<slug>/30-report.md
+  run env \
+    OPEN_SPEC_PR_AUDIT_CMD="$STUB_BIN/audit-ok.sh" \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage 5b --dry-run 049-sample"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"30-report.md"* ]]
+
+  run env \
+    OPEN_SPEC_PR_ARCHIVE_CMD="$STUB_BIN/archive-ok.sh" \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage 5d --dry-run 049-sample"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"30-report.md"* ]]
+
+  # repush rejects an empty archive file
+  : > "$WORK/docs/changes/049-sample.md"
+  run env \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage repush --dry-run 049-sample"
+  [ "$status" -ne 0 ]
+}

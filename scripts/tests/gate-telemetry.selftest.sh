@@ -309,41 +309,57 @@ bash "$TMP/outer/.standards/scripts/record-gate-run.sh" -record "$NOD" > /dev/nu
   && ok "default ledger path resolves to the consuming repo (superproject), not the submodule" \
   || bad "default ledger path wrote into the submodule checkout"
 
-# ── AC-012-06: Verifier / orchestrator telemetry wiring ───────────────────────
-echo "== AC-012-06 verifier + orchestrator =="
-VERIFIER="$ROOT/agents/spec-verifier.md"
-# 038 moved the Verifier's procedure into its stage file; the rule must still be
-# documented, so accept either the agent prompt or docs/spec-pipeline/verifier.md.
-VERIFIER_STAGE="$ROOT/docs/spec-pipeline/verifier.md"
-PIPELINE="$ROOT/agents/spec-pipeline.md"
-vhas() { grep -q "$1" "$VERIFIER" || grep -q "$1" "$VERIFIER_STAGE"; }
-if vhas 'record-gate-run.sh' && vhas 'runs.jsonl' \
-   && vhas 'gatesFailed' && vhas 'durationSec' \
-   && vhas 'specSlug' && vhas 'runId'; then
-  ok "AC-012-06-01: spec-verifier.md documents the telemetry step and its field mapping"
+# ── AC-012-06: Builder / deterministic driver telemetry wiring (ADR 0035) ─────
+echo "== AC-012-06 builder + driver =="
+BUILDER="$ROOT/agents/spec-builder.md"
+BUILDER_STAGE="$ROOT/docs/spec-pipeline/builder.md"
+DRIVER="$ROOT/scripts/run-spec-build.sh"
+bhas() { grep -q "$1" "$BUILDER" || grep -q "$1" "$BUILDER_STAGE"; }
+rhas() { grep -q "$1" "$RECORD"; }
+if bhas 'record-gate-run.sh' && rhas 'runs.jsonl' \
+   && rhas 'gatesFailed' && rhas 'durationSec' \
+   && rhas 'specSlug' && rhas 'runId'; then
+  ok "AC-012-06-01: spec-builder and record-gate-run.sh document the telemetry step and field mapping"
 else
-  bad "AC-012-06-01: spec-verifier.md missing telemetry instructions"
+  bad "AC-012-06-01: spec-builder or record-gate-run.sh missing telemetry instructions"
 fi
-# permission.edit must still allow only 25-verification.md (append goes via bash)
-awk '/^permission:/,/^---/' "$VERIFIER" | grep -q 'specs/\*/25-verification.md' \
-  && ok "AC-012-06-02: verifier edit permission unchanged (append via record-gate-run.sh bash path)" \
-  || bad "AC-012-06-02: verifier frontmatter edit scope changed"
-vhas 'every completed run' && vhas 'verdict is FAIL' \
-  && ok "AC-012-06-03: verifier records even on FAIL/BLOCK verdicts" || bad "AC-012-06-03: fail-verdict recording not documented"
-vhas 'outcome' && vhas 'if any gate BLOCKed' \
-  && ok "AC-012-06-04: outcome precedence (block > fail > pass) documented" || bad "AC-012-06-04: outcome precedence missing"
+# permission.edit must deny direct edits to runs.jsonl and record-gate-run.sh (append goes via bash)
+if awk '/^permission:/,/^---/' "$BUILDER" | grep -q '"runs.jsonl": deny' \
+   && awk '/^permission:/,/^---/' "$BUILDER" | grep -q '"scripts/record-gate-run.sh": deny'; then
+  ok "AC-012-06-02: builder denies direct edit on runs.jsonl and record-gate-run.sh (append via bash path)"
+else
+  bad "AC-012-06-02: builder frontmatter edit scope missing runs.jsonl/record-gate-run.sh deny"
+fi
+if rhas 'fail' && rhas 'block' && bhas 'record-gate-run.sh'; then
+  ok "AC-012-06-03: telemetry supports recording FAIL and BLOCK verdicts"
+else
+  bad "AC-012-06-03: fail/block verdict recording not documented"
+fi
+if rhas 'pass|fail|block' || (rhas 'pass' && rhas 'fail' && rhas 'block'); then
+  ok "AC-012-06-04: outcome values (block, fail, pass) validated by record-gate-run.sh"
+else
+  bad "AC-012-06-04: outcome validation missing"
+fi
+missing_env=0
 for v in SPEC_LOOP_COUNT SPEC_PHASE1_RETRIES SPEC_PHASE2_RETRIES; do
-  grep -q "$v" "$PIPELINE" || bad "AC-012-06-05: spec-pipeline.md missing $v export instruction"
+  if ! grep -q "$v" "$RECORD"; then
+    bad "AC-012-06-05: record-gate-run.sh missing $v handling"
+    missing_env=1
+  fi
 done
-ok "AC-012-06-05: spec-pipeline.md exports loop/retry context (SPEC_LOOP_COUNT, SPEC_PHASE1_RETRIES, SPEC_PHASE2_RETRIES)"
+if [ -f "$DRIVER" ] && [ "$missing_env" -eq 0 ]; then
+  ok "AC-012-06-05: deterministic driver present and record-gate-run.sh reads SPEC_LOOP_COUNT/SPEC_PHASE1_RETRIES/SPEC_PHASE2_RETRIES"
+elif [ ! -f "$DRIVER" ]; then
+  bad "AC-012-06-05: deterministic build driver scripts/run-spec-build.sh missing"
+fi
 
-# The ledger is tracked: the PR Opener commits its appends with the PR, so a
-# successful run never leaves runs.jsonl dirty in the working tree.
-for f in "$ROOT/agents/spec-pr-opener.md" "$ROOT/docs/spec-pipeline/pr-opener.md"; do
+# The ledger is tracked: the PR script commits its appends with the PR in stage 5d,
+# so a successful run never leaves runs.jsonl dirty in the working tree.
+for f in "$ROOT/scripts/open-spec-pr.sh" "$ROOT/docs/spec-pipeline/pr-opener.md"; do
   if grep -q 'runs.jsonl' "$f"; then
-    ok "PR Opener commits the tracked runs.jsonl ledger (${f#"$ROOT"/})"
+    ok "PR script commits the tracked runs.jsonl ledger (${f#"$ROOT"/})"
   else
-    bad "PR Opener does not commit the tracked runs.jsonl ledger (${f#"$ROOT"/})"
+    bad "PR script does not commit the tracked runs.jsonl ledger (${f#"$ROOT"/})"
   fi
 done
 

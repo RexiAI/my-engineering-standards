@@ -13,7 +13,9 @@ bats_require_minimum_version 1.5.0
 
 PREFLIGHT="$REPO_ROOT/scripts/judgment-preflight.sh"
 STATUS="$REPO_ROOT/scripts/judgment-status.sh"
-PIPE_AGENT="$REPO_ROOT/agents/spec-pipeline.md"
+SPEC_CMD="$REPO_ROOT/commands/spec.md"
+BUILD_CMD="$REPO_ROOT/commands/build.md"
+BUILD_DRIVER="$REPO_ROOT/scripts/run-spec-build.sh"
 SPEC_UX="$REPO_ROOT/skills/design-read/references/ux.md"
 CI_TRIAGE="$REPO_ROOT/skills/ci-triage/SKILL.md"
 # spec 037: the index keeps the cross-cutting rules; model config and the
@@ -194,24 +196,28 @@ pid_file() {
 
 # ── Task 4: /spec and /build wiring ─────────────────────────────────────────
 
-@test "AC-034-17: spec-pipeline runs the preflight first for /spec" {
-  grep_file "$PIPE_AGENT" 'scripts/judgment-preflight\.sh' 'before any delegation' '/spec'
-  awk '/judgment preflight|Judgment preflight/{f=1} f{print}' "$PIPE_AGENT" | grep -q '/spec'
+@test "AC-034-17: /spec runs the preflight first before invoking spec-specifier" {
+  grep_file "$SPEC_CMD" 'scripts/judgment-preflight\.sh' 'spec-specifier'
+  local pre_line inv_line
+  pre_line="$(grep -n 'scripts/judgment-preflight\.sh' "$SPEC_CMD" | head -1 | cut -d: -f1)"
+  inv_line="$(grep -n 'Invoke `spec-specifier`' "$SPEC_CMD" | head -1 | cut -d: -f1)"
+  [ -n "$pre_line" ] && [ -n "$inv_line" ] && [ "$pre_line" -lt "$inv_line" ]
 }
 
-@test "AC-034-18: spec-pipeline runs the preflight first for /build" {
-  grep_file "$PIPE_AGENT" 'scripts/judgment-preflight\.sh' 'before any delegation' '/build'
-  awk '/judgment preflight|Judgment preflight/{f=1} f{print}' "$PIPE_AGENT" | grep -q '/build'
+@test "AC-034-18: /build runs the preflight first via run-spec-build.sh" {
+  grep_file "$BUILD_CMD" 'scripts/run-spec-build\.sh' 'scripts/judgment-preflight\.sh'
+  grep_file "$BUILD_DRIVER" 'judgment-preflight\.sh' 'run_judgment_preflight'
+  local pre_line build_line
+  pre_line="$(awk '/^run_single_spec\(\)/,/^}/' "$BUILD_DRIVER" | grep -n 'run_judgment_preflight' | head -1 | cut -d: -f1)"
+  build_line="$(awk '/^run_single_spec\(\)/,/^}/' "$BUILD_DRIVER" | grep -n 'run_phase1_loop' | head -1 | cut -d: -f1)"
+  [ -n "$pre_line" ] && [ -n "$build_line" ] && [ "$pre_line" -lt "$build_line" ]
 }
 
 @test "AC-034-19: a preflight warning never halts stage delegation" {
-  grep_file "$PIPE_AGENT" \
-    'never block' \
-    'continuing without' \
-    'JUDGMENT_REQUIRED=1' \
-    'non-zero'
-  # exit 0 is explicitly the continue path; only a non-zero exit stops the run
-  ! grep -qE 'preflight.*(exit 0|warning).*(stop|halt)' "$PIPE_AGENT"
+  grep_file "$SPEC_CMD" 'fail-open' 'JUDGMENT_REQUIRED=1'
+  grep_file "$BUILD_DRIVER" 'fail-open' 'JUDGMENT_REQUIRED' 'REQUIRE_JUDGMENT'
+  # exit 0 is explicitly the continue path; only REQUIRE_JUDGMENT=1 stops the run
+  ! grep -qE 'preflight.*(exit 0|warning).*(stop|halt)' "$SPEC_CMD" "$BUILD_DRIVER"
 }
 
 # ── Task 5: spec-ux exit-10 contract ────────────────────────────────────────

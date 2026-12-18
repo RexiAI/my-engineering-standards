@@ -54,13 +54,13 @@ SCOPE=(agents commands AGENTS.md docs scripts skills)
 @test "AC-037-03-02: index-section references keep the index path" {
   grep -rqF 'docs/SPEC_PIPELINE.md §Remediation budget' "$REPO_ROOT/agents"
   grep -qF '## Remediation budget' "$DOC"
-  grep -rqF 'docs/SPEC_PIPELINE.md §Stop-and-Ask decision matrix' "$REPO_ROOT/agents"
+  grep -rqE 'docs/SPEC_PIPELINE\.md`? .*§Stop-and-Ask decision matrix' "$REPO_ROOT/agents"
   grep -qF '## Stop-and-Ask decision matrix' "$DOC"
 }
 
 @test "AC-037-03-03: each stage agent reads its own stage file plus named index sections" {
   local agent stage
-  for agent in specifier builder verifier pr-opener; do
+  for agent in specifier builder; do
     local file="$REPO_ROOT/agents/spec-$agent.md"
     [ -f "$file" ] || { echo "missing agents/spec-$agent.md" >&2; return 1; }
     stage="$DIR/$agent.md"
@@ -78,11 +78,11 @@ SCOPE=(agents commands AGENTS.md docs scripts skills)
   done
 }
 
-@test "unit: the orchestrator's full-index read is intentional and documented" {
-  # agents/spec-pipeline.md orchestrates every stage, so unlike a stage agent it
-  # reads the index in full — but it must point at the stage-file table.
-  grep -qF 'docs/SPEC_PIPELINE.md` in full' "$REPO_ROOT/agents/spec-pipeline.md"
-  grep -qF '§Stage files' "$REPO_ROOT/agents/spec-pipeline.md"
+@test "unit: the index stage-file table maps every stage and deterministic build driver exists" {
+  # ADR 0035 retired agents/spec-pipeline.md in favor of scripts/run-spec-build.sh;
+  # the index keeps the stage-file table as the single map to stage docs.
+  grep -qF '## Stage files' "$DOC"
+  [ -f "$REPO_ROOT/scripts/run-spec-build.sh" ]
 }
 
 @test "unit: no moved section is still linked from the AGENTS.md one-liner" {

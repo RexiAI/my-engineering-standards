@@ -375,7 +375,7 @@ fi
 echo ""
 
 # AC-024-01-12 — Spec-pipeline agents untouched
-SPEC_AGENTS=(spec-builder spec-pipeline spec-pr-opener spec-specifier spec-verifier)
+SPEC_AGENTS=(spec-builder spec-specifier)
 MISSING_SPEC=()
 for a in "${SPEC_AGENTS[@]}"; do
   [ -f "$ROOT_DIR/agents/$a.md" ] || MISSING_SPEC+=("$a")
@@ -385,7 +385,7 @@ EXTRA_SPEC="$(find "$ROOT_DIR/agents" -maxdepth 1 -name 'spec-*.md' -printf '%f\
       case " ${SPEC_AGENTS[*]} " in *" $n "*) ;; *) echo "$n" ;; esac
     done || true)"
 if [ "${#MISSING_SPEC[@]}" -eq 0 ] && [ -z "$EXTRA_SPEC" ]; then
-  pass "AC-024-01-12: exactly the 5 surviving spec-pipeline agents exist under agents/, none added"
+  pass "AC-024-01-12: exactly the 2 surviving spec-pipeline agents exist under agents/, none added"
 else
   fail "AC-024-01-12: spec-pipeline agent set changed — missing: ${MISSING_SPEC[*]:-}, extra: $EXTRA_SPEC"
 fi
