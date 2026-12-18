@@ -27,20 +27,15 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
 
 - `name`: matches the canonical agent filename stem.
 - `description`: summary of the subagent's role and pipeline stage.
-- `subagent: true` and `mainAgent`: `spec-pipeline` sets `mainAgent: true` so it
-  can be selected as a primary session agent (matching its OpenCode `mode: primary`);
-  all other definitions set `mainAgent: false` so they register as invocable
-  background subagents without replacing the primary session agent.
+- `subagent: true` and `mainAgent: false`: all subagents register as invocable
+  background subagents without replacing the primary session agent (the retired
+  `spec-pipeline` orchestrator is replaced by `scripts/run-spec-build.sh`, ADR 0035).
 - `tools`:
   - Write- and test-capable subagents (`spec-specifier`, `spec-builder`,
-    `spec-verifier`, `spec-pr-opener`, `spec-pipeline`, `e2e-runner`, and opt-in
-    `agents-optional/media-*.md`) declare
+    `e2e-runner`, and opt-in `agents-optional/media-*.md`) declare
     `tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]`.
-  - The orchestrator `spec-pipeline` (`mainAgent: true`) additionally declares
-    `invoke_subagent`: when it is the primary session agent, `tools:` is the
-    session's whole toolset, and without it the orchestrator cannot start any
-    stage subagent. `scripts/check-antigravity.sh` requires it there and
-    rejects it on every other agent (stage agents never delegate).
+  - Stage agents never declare `invoke_subagent` — `scripts/check-antigravity.sh`
+    rejects `invoke_subagent` on every stage agent.
   - Read-only T0 agents (`pr-review` and opt-in `voice-concierge`) omit `tools:`,
     which gives them Antigravity's read-only default toolset while preserving
     headless OpenCode CLI compatibility for GitHub Actions (`ci-pr-review.yml`)
@@ -50,12 +45,11 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
   abstract model tiers (`inherit`, `flash_lite`, `flash`, `pro`) to
   `invoke_subagent` or `run_workflow` per `docs/spec-pipeline/model-config.md`.
 - **OpenCode surface (`ADR 0033`)**: OpenCode rejects the Antigravity `tools:`
-  list, so it loads `spec-specifier`, `spec-builder`, `spec-verifier`, and
-  `spec-pr-opener` from `opencode.json` `agent.<name>` entries whose `prompt` is
-  a `{file:agents/<name>.md}` reference (and a child-relative
-  `{file:.standards/agents/<name>.md}` reference in the bridge template). The
-  canonical prompt stays in `agents/<name>.md`; the config entry copies the
-  permission rules and no prose.
+  list, so it loads `spec-specifier` and `spec-builder` from `opencode.json`
+  `agent.<name>` entries whose `prompt` is a `{file:agents/<name>.md}` reference
+  (and a child-relative `{file:.standards/agents/<name>.md}` reference in the
+  bridge template). The canonical prompt stays in `agents/<name>.md`; the config
+  entry copies the permission rules and no prose.
 
 ---
 
@@ -71,10 +65,10 @@ slash commands:
    `spec-specifier` via `invoke_subagent`, and pauses at the human review gate.
    The specifier loads `skills/design-read/SKILL.md` only when the informal spec
    names a UI surface; there is no separate UX stage or agent.
-2. **`/build <NNN-slug> [lite|full]`**
-   Resolves the pipeline profile via `scripts/resolve-pipeline-mode.sh`, the
-   single owner of the decision (rules: `docs/spec-pipeline/harness-modes.md`),
-   and delegates Stages 2–5 sequentially via `invoke_subagent`, enforcing the
+2. **`/build <NNN-slug>`**
+   Delegates to `scripts/run-spec-build.sh` (with `spec-builder` as the sole
+   build agent) to run local/design gates, mutation evidence, draft PR creation
+   via `scripts/open-spec-pr.sh` (sole owner of the T2 commit/push carve-out),
    bounded max-3 remediation loops across Phase 1 (pre-PR local/design gates),
    Phase 2 (post-PR CI checks), and Phase 3 (live preview deploy verification),
    ending in an archived spec and draft PR.
@@ -110,8 +104,8 @@ repos), enforcing parity with `opencode.json` and `docs/GOVERNANCE.md`:
   - Direct `vercel deploy` / `vercel --prod` calls (ADR 0008)
   - Staging `.envrc`, `config/agent.local.env`, or `config/model.local.env`, or editing `config/agent.local.env` via file tools
 - **Confirmation `ask` (T2 checkpoints)**:
-  - `git commit` and non-main `git push`
-  - Direct edits to gate-configuration files (`check-code-principles.sh`, `pmd*.xml`, `*golangci*.yml`, `.eslintrc*`, `eslint.config.*`)
+  - `git commit` and non-main `git push` (carve-out: `scripts/open-spec-pr.sh` on `spec/NNN-slug`)
+  - Direct edits to gate-configuration and pipeline-driver files (`check-code-principles.sh`, `scripts/open-spec-pr.sh`, `scripts/run-spec-build.sh`, `pmd*.xml`, `*golangci*.yml`, `.eslintrc*`, `eslint.config.*`)
 
 ---
 

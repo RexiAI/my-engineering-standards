@@ -278,22 +278,29 @@ else
   bad "AGENTS.md names the credentials and the enforcement scripts"
 fi
 
-# PR Opener: presence check, never literals, no env script to source.
-pr_opener="$ROOT/agents/spec-pr-opener.md"
+# PR Opener (ADR 0035: deterministic scripts/open-spec-pr.sh + docs/spec-pipeline/pr-opener.md):
+# presence check, never literals, no env script to source.
+pr_opener="$ROOT/scripts/open-spec-pr.sh"
+pr_opener_doc="$ROOT/docs/spec-pipeline/pr-opener.md"
 if grep -q 'GITHUB_TOKEN' "$pr_opener" \
    && grep -q 'GH_TOKEN' "$pr_opener" \
    && grep -q 'non-empty' "$pr_opener" \
-   && grep -q 'dotenv_if_exists' "$pr_opener" \
-   && ! grep -qE "$GHP|$GHPAT" "$pr_opener"; then
+   && grep -qi 'direnv' "$pr_opener" \
+   && grep -q 'never sources env files' "$pr_opener_doc" \
+   && ! grep -qE "$GHP|$GHPAT" "$pr_opener" \
+   && ! grep -qE "$GHP|$GHPAT" "$pr_opener_doc"; then
   ok "PR Opener verifies credential presence via the direnv flow and uses env vars, never literals"
 else
   bad "PR Opener verifies credential presence via the direnv flow and uses env vars, never literals"
 fi
 
-# Orchestrator: the running shell is direnv-loaded; no per-agent sourcing.
-pipeline="$ROOT/agents/spec-pipeline.md"
-if grep -q 'dotenv_if_exists' "$pipeline" && grep -qi 'AGENTS.md' "$pipeline" \
-   && ! grep -qE "$GHP|$GHPAT" "$pipeline"; then
+# Build driver (ADR 0035: scripts/run-spec-build.sh) + AGENTS.md: the running
+# shell is direnv-loaded; no per-agent sourcing, no literal credentials.
+driver="$ROOT/scripts/run-spec-build.sh"
+agents_md="$ROOT/AGENTS.md"
+if [ -f "$driver" ] && grep -q 'dotenv_if_exists' "$agents_md" && grep -qi 'direnv' "$agents_md" \
+   && ! grep -qE "$GHP|$GHPAT" "$driver" \
+   && ! grep -qE "$GHP|$GHPAT" "$agents_md"; then
   ok "orchestrator documents that the direnv-loaded shell already has the env loaded"
 else
   bad "orchestrator documents that the direnv-loaded shell already has the env loaded"

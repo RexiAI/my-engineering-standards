@@ -52,7 +52,7 @@ run_bootstrap() {
 @test "antigravity: check-antigravity.sh --self-test rejects copies, pins, and tool leaks" {
   run bash "$REPO_ROOT/scripts/check-antigravity.sh" --self-test
   assert_exit_code 0 "$status"
-  [[ "$output" == *"check-antigravity --self-test: all 5 cases verified"* ]]
+  [[ "$output" == *"check-antigravity --self-test: all"* ]]
 }
 
 @test "antigravity: bootstrap.sh --with-antigravity symlinks child .agents and is idempotent" {

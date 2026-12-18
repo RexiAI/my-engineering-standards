@@ -1,22 +1,38 @@
-# PR Opener stage file (stages 5b and 5d)
+# PR & Archive script (`scripts/open-spec-pr.sh` — stages 5b, 5d, and repush)
 
 Index: `docs/SPEC_PIPELINE.md` — read §Stages and §Commit and push carve-out.
 Must read: `docs/spec-pipeline/audit-contract.md` (§Audit contract,
-§Definition of done) before running the audit-trail gate.
+§Definition of done).
 
-Deliverable: a draft PR on `spec/NNN-slug` (5b), then the archive commit (5d).
+Owner: `scripts/open-spec-pr.sh` (a deterministic, gate-checked script — not an
+LLM agent; ADR 0035). It is the sole holder of the T2 remote-write carve-out.
 
-## Lite mode
+Deliverable: a draft PR on `spec/NNN-slug` (`--stage 5b`), Phase 2 CI-fix
+repushes (`--stage repush`), and the final archive commit (`--stage 5d`).
 
-A `lite` run has no Mutation Runner: `30-report.md` records `Pipeline mode: lite`
-and `skipped (lite)` per skipped stage (`docs/spec-pipeline/lite-mode.md`); the
-Verifier PASS precondition is unchanged.
+## Preconditions & T3 enforcement
+
+Before any git write or push, `scripts/open-spec-pr.sh` enforces:
+
+1. **T3 prohibitions (programmatic rejection)**: `--force`, `-f`,
+   `--force-with-lease`, `--merge`, `--tag`, and `--delete-branch` exit non-zero
+   immediately. The script contains no force-push, merge, tag, or branch-deletion
+   execution path.
+2. **Credentials**: `$GITHUB_TOKEN` and `$GH_TOKEN` must be non-empty for live
+   (non-`--dry-run`) runs; the script never sources env files — it stops and
+   reports when missing.
+3. **Branch precondition**: current branch must match `spec/NNN-slug`. `main`,
+   `master`, detached HEAD, and any other branch are refused with zero commits or
+   pushes.
+4. **Report precondition**: `specs/NNN-slug/30-report.md` must exist, be
+   non-empty, carry zero `FAIL`/`BLOCK` gate verdicts, and include a green
+   `## Mutation testing` block.
 
 ## Archive in the PR
 
 `scripts/archive-spec.sh NNN-slug` writes a one-pager to
 `docs/changes/NNN-slug.md` (ask, tasks, scenario IDs, verdict,
-mutation/complexity) and `git rm -r`s `specs/NNN-slug/`.
+mutation/complexity) and removes `specs/NNN-slug/`.
 **Stage 5d runs it as the pipeline's final act, inside the PR, after
 stage 5c's deploy verification**, so the merge commit carries the archive.
 
@@ -26,57 +42,30 @@ Enforcement: `scripts/check-specs-archived.sh` (`validate` job of
 ignored. `archive-spec.sh` refuses a spec with no `30-report.md`; a human may run
 it post-merge for legacy specs.
 
-`archive-spec.sh` copies the `## AC-NNN-NN` headings verbatim, and
-`check-scenario-traceability.sh` check 2 resolves each reference against each
-spec number's authority:
-
-| Spec number NNN | Authority for check 2 |
-|---|---|
-| `specs/NNN-*/` exists (in flight) | `specs/*/20-acceptance/*.md` |
-| `docs/changes/NNN-*.md` exists (archived) | that one-pager |
-| neither exists | out of scope — skipped, not a finding |
-
 ## Stage 5b — commit, push, open the draft PR
 
-Only after `30-report.md` is green; every step is a gate.
+`scripts/open-spec-pr.sh --stage 5b [--dry-run] <NNN-slug>`
 
-1. **Credentials first.** `$GITHUB_TOKEN` and `$GH_TOKEN` both non-empty
-   (direnv → `config/agent.local.env`; never a prompt literal). Missing → stop.
-2. **Audit-trail gate (mandatory), without `--require-deploy`**:
-   `scripts/check-audit-trail.sh NNN-slug`. Stage 5c writes `40-deploy.md` after
-   the PR exists, so a *missing* one is tolerated; a malformed one still fails.
-   Non-zero → report; commit, push, and PR nothing.
-3. **One conventional commit per task** in `10-tasks.md`, on the current branch,
-   which must be `spec/NNN-slug` — never `main`/`master`. Before every task commit
-   review `git status` and stage ONLY task-named files plus `specs/NNN-slug/` —
-   never `git add .`, `git add -A`, or `git add specs/`.
-4. **Push the branch.**
-5. **Open the PR as a draft** (`.github/PULL_REQUEST_TEMPLATE.md` when present),
-   body linking `10-tasks.md` and `30-report.md`. Do not archive here — 5c needs
-   the folder.
-6. **After opening**, append a `PR:` line with the URL and a commit count to
-   `30-report.md`, commit as `docs(spec): record PR URL and commit count for
-   NNN-slug` staging `specs/NNN-slug/30-report.md` and the tracked ledger
-   `runs.jsonl` (append-only: never gitignore or truncate it), and push — 5d
-   carries them into the archive.
+1. Runs `scripts/check-audit-trail.sh <NNN-slug>`. Non-zero → stop; zero commits
+   or pushes.
+2. Stages task work (never staging `runs.jsonl` in a task commit) and creates
+   conventional commit(s) from `specs/NNN-slug/10-tasks.md`.
+3. Pushes `spec/NNN-slug` to `origin`.
+4. Opens a **draft** PR (`gh pr create --draft`) whose body links
+   `specs/NNN-slug/10-tasks.md` and `specs/NNN-slug/30-report.md`.
+
+## Stage repush — Phase 2 CI fix re-push
+
+`scripts/open-spec-pr.sh --stage repush [--dry-run] <NNN-slug>`
+
+Commits any Phase 2 fix changes (excluding `runs.jsonl`) and pushes
+`spec/NNN-slug` without calling `gh pr create`.
 
 ## Stage 5d — archive, then push the archive commit
 
-Invoked again after stage 5c wrote `40-deploy.md` with `PASS` or a skip.
+`scripts/open-spec-pr.sh --stage 5d [--dry-run] <NNN-slug>`
 
-1. **Preconditions.** `40-deploy.md` exists with a verdict. A
-   `Phase-3 budget exhausted` marker plus `Verdict: ESCALATED` means the pipeline
-   STOPPED before you — `docs/spec-pipeline/deployer.md` routes it to the human;
-   do not archive. A frontend repo without `40-deploy.md` fails step 2.
-2. **Audit-trail gate (mandatory), with `--require-deploy`**:
-   `scripts/check-audit-trail.sh --require-deploy NNN-slug`, the final gate.
-   Non-zero ⇒ report and stop; do not archive or push.
-3. **Archive**: `scripts/archive-spec.sh NNN-slug`. Do **not** read the generated
-   archive or anything under `docs/changes/` or `specs/NNN-slug/` — the step is
-   mechanical. If it refuses (no `30-report.md`), report and stop.
-4. **Commit scope**: `docs/changes/NNN-slug.md`, the removed spec paths, and the
-   tracked ledger `runs.jsonl`; commit as `docs(changes): archive NNN-slug`.
-5. **Pre-push gate (mandatory)**: `scripts/check-specs-archived.sh` must exit 0.
-   If it flags another finished spec, archive that one and re-run; if it cannot
-   reach 0, report and do not push.
-6. **Push the branch**, so the pushed head never carries an unarchived spec.
+1. Runs `scripts/archive-spec.sh <NNN-slug>`.
+2. Stages `docs/changes/NNN-slug.md`, the removed `specs/NNN-slug/` paths, and
+   `runs.jsonl` together in the docs/archive commit.
+3. Commits and pushes `spec/NNN-slug` to `origin`.

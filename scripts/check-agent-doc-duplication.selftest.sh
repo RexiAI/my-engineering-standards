@@ -10,7 +10,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK="$ROOT/scripts/check-agent-doc-duplication.sh"
 ORCH_CHECK="$ROOT/scripts/check-orchestration.sh"
-AGENT="$ROOT/agents/spec-pipeline.md"
+SPECIFIER="$ROOT/agents/spec-specifier.md"
+BUILDER="$ROOT/agents/spec-builder.md"
+DRIVER="$ROOT/scripts/run-spec-build.sh"
 DOC="$ROOT/docs/SPEC_PIPELINE.md"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -38,27 +40,28 @@ run_check() { set +e; OUT="$(bash "$CHECK" "$1" 2>&1)"; RC=$?; set -e; }
 # 20 doc lines so a duplicate can sit on doc line 20
 doc_lines() { local i; for i in $(seq 1 19); do echo "filler $i"; done; echo "$1"; }
 
-# ── AC-036-01 — trimmed orchestrator ─────────────────────────────────────────────
+# ── AC-036-01 — trimmed 2-agent pipeline + deterministic driver (ADR 0035) ──────
 has() { grep -qF -- "$2" "$1"; }
-check "AC-036-01-01 frontmatter carries the orchestrator shape" bash -c \
-  "grep -qx 'name: spec-pipeline' '$AGENT' && grep -qx 'mode: primary' '$AGENT' && grep -qF '\"git push*\": deny' '$AGENT'"
-check "AC-036-01-02 /build stage order" bash -c \
-  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-builder.*spec-verifier.*spec-pr-opener'"
-check "AC-036-01-03 /spec flow" bash -c \
-  "tr '\n' ' ' < '$AGENT' | grep -qP 'spec-specifier.*15-design' && grep -q BLOCKED '$AGENT' && grep -q 'human review' '$AGENT'"
-check "AC-036-01-04 stop conditions" bash -c \
-  "grep -q \"unless\" '$AGENT' && grep -q \"Verifier's verdict is PASS\" '$AGENT' && grep -q 'do not run the PR Opener' '$AGENT' \
-   && grep -q 'cannot proceed' '$AGENT' && grep -q 'budget is exhausted' '$AGENT' && grep -q 'escalate to the human' '$AGENT' \
-   && grep -q 'first hard stop' '$AGENT' && grep -q 'morning report' '$AGENT' && grep -q 'stop the queue' '$AGENT'"
-check "AC-036-01-05 runtime actions" bash -c \
-  "grep -q 'scripts/judgment-preflight.sh' '$AGENT' && grep -q SPEC_LOOP_COUNT '$AGENT' && grep -q SPEC_PHASE1_RETRIES '$AGENT' && grep -q SPEC_PHASE2_RETRIES '$AGENT'"
-check "AC-036-01-06 never-list not restated" bash -c \
-  "! grep -qE 'no force-push|no branch deletion|no gate-threshold change|no secret creation/rotation' '$AGENT' \
-   && grep -qF 'docs/SPEC_PIPELINE.md §Never-list' '$AGENT'"
-check "AC-036-01-07 section references, no trigger restatement" bash -c \
-  "for h in 'Remediation budget' 'Never-list' 'Commit and push carve-out' 'Autopilot mode' 'Stop-and-Ask decision matrix'; do
-     grep -qF \"docs/SPEC_PIPELINE.md §\$h\" '$AGENT' || exit 1; done; ! grep -q 'SPEC_AUTOPILOT=1' '$AGENT'"
-check "AC-036-01-08 under 140 lines" bash -c "[ \$(wc -l < '$AGENT') -lt 140 ]"
+check "AC-036-01-01 surviving agents carry subagent shape and deny git push" bash -c \
+  "grep -qx 'name: spec-specifier' '$SPECIFIER' && grep -qx 'mode: subagent' '$SPECIFIER' && grep -qF '\"git push*\": deny' '$SPECIFIER' \
+   && grep -qx 'name: spec-builder' '$BUILDER' && grep -qx 'mode: subagent' '$BUILDER' && grep -qF '\"git push*\": deny' '$BUILDER'"
+check "AC-036-01-02 /build deterministic stage order in run-spec-build.sh" bash -c \
+  "tr '\n' ' ' < '$DRIVER' | grep -qP 'spec-builder.*run-mutation\.sh.*open-spec-pr\.sh'"
+check "AC-036-01-03 /spec flow in spec-specifier.md" bash -c \
+  "tr '\n' ' ' < '$SPECIFIER' | grep -qP '15-design.*BLOCKED' && grep -q 'human' '$SPECIFIER'"
+check "AC-036-01-04 stop conditions in run-spec-build.sh and spec-builder.md" bash -c \
+  "grep -q 'phase 1 budget exhausted' '$DRIVER' && grep -q 'open-spec-pr.sh' '$DRIVER' \
+   && grep -q 'Remediation cap' '$BUILDER' && grep -q 'Stop conditions' '$BUILDER'"
+check "AC-036-01-05 runtime actions in run-spec-build.sh" bash -c \
+  "grep -q 'judgment-preflight.sh' '$DRIVER' && grep -q 'autopilot-trigger.sh' '$DRIVER' \
+   && grep -q 'SPEC_FIX_PHASE' '$DRIVER' && grep -q 'SPEC_FIX_ROUND' '$DRIVER'"
+check "AC-036-01-06 never-list not restated in surviving agents" bash -c \
+  "! grep -qE 'no force-push|no branch deletion|no gate-threshold change|no secret creation/rotation' '$SPECIFIER' '$BUILDER'"
+check "AC-036-01-07 section references in agents, no trigger restatement" bash -c \
+  "grep -qF 'docs/SPEC_PIPELINE.md' '$SPECIFIER' && grep -qF 'docs/SPEC_PIPELINE.md' '$BUILDER' \
+   && ! grep -q 'SPEC_AUTOPILOT=1' '$SPECIFIER' '$BUILDER'"
+check "AC-036-01-08 surviving spec agents under 140 lines" bash -c \
+  "[ \$(wc -l < '$SPECIFIER') -lt 140 ] && [ \$(wc -l < '$BUILDER') -lt 140 ]"
 
 # ── AC-036-02 — rules present in the doc ────────────────────────────────────────
 check "AC-036-02-01 phase-1 and phase-2 max 3" bash -c \

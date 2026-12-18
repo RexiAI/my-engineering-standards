@@ -27,7 +27,7 @@ set -euo pipefail
 #   ./.standards/scripts/bootstrap.sh --copy-agents          # copies instead of symlinking agents/commands/skills
 #
 # Baseline (always-on) capabilities are the catalog's `baseline=yes` rows: core
-# wiring plus the spec-pipeline agent symlinks. --none selects exactly that set
+# wiring plus the spec pipeline agent symlinks. --none selects exactly that set
 # and nothing else; a bare non-TTY run adds the detected stacks (today's
 # behavior) but never CI.
 #

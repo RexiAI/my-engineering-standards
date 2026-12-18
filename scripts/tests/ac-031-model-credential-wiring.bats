@@ -14,7 +14,7 @@ import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 m = d["agent"]["spec-builder"]["model"]
 assert m == "{env:SPEC_BUILDER_MODEL}", m
-assert len(d["agent"]) == 6, sorted(d["agent"])
+assert len(d["agent"]) == 3, sorted(d["agent"])
 print("OK")
 PY
   [ "$status" -eq 0 ]

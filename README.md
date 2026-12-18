@@ -86,11 +86,8 @@ my-engineering-standards/
 │   ├── STREAM_PROCESSING.md     # Kafka, windows, exactly-once
 │   └── TESTING.md               # Three-layer testing strategy
 ├── agents/
-│   ├── spec-pipeline.md         # Orchestrator (/spec, /build, /autopilot)
 │   ├── spec-specifier.md        # Stage 1: tasks + acceptance scenarios (+ conditional design read)
-│   ├── spec-builder.md          # Stage 2: tests, implementation, and structure in one pass
-│   ├── spec-verifier.md         # Stage 3: independent re-check (split profile only)
-│   └── spec-pr-opener.md        # Stage 5: commit, push, draft PR, archive
+│   └── spec-builder.md          # Stage 2: tests, implementation, and structure in one pass
 ├── skills/
 │   ├── design-taste-frontend/   # Anti-slop frontend design skill (vendored)
 │   │   └── SKILL.md

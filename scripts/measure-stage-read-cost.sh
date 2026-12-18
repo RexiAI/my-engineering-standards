@@ -28,7 +28,7 @@
 #
 # Standards reference:
 #   docs/SPEC_PIPELINE.md §Stage files
-#   docs/spec-pipeline/verifier.md
+#   docs/spec-pipeline/builder.md
 set -euo pipefail
 
 if [ "$#" -gt 1 ]; then
@@ -40,7 +40,7 @@ fi
 BASELINE_BYTES=50836
 LIMIT_PERCENT=50
 
-STAGES=(specifier ux coder refactorer verifier mutation-runner pr-opener deployer)
+STAGES=(specifier ux coder refactorer builder mutation-runner pr-opener deployer)
 
 ROOT=""
 over=0

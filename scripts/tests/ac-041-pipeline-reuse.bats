@@ -9,7 +9,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 STAGES="$REPO_ROOT/docs/spec-pipeline"
-VERIFIER_AGENT="$REPO_ROOT/agents/spec-verifier.md"
+BUILDER_AGENT="$REPO_ROOT/agents/spec-builder.md"
 MUTATION_DOC="$STAGES/mutation-runner.md"
 HASH="$(printf 'a%.0s' $(seq 1 64))"
 
@@ -40,9 +40,8 @@ write_verification() {
   } > "$SPECS/$SLUG/25-verification.md"
 }
 
-@test "AC-041-38 — the verifier records the hash inside the full-test-suite block" {
-  grep -q 'Test-run hash:' "$STAGES/verifier.md"
-  grep -q 'immediately after `at:`' "$STAGES/verifier.md"
+@test "AC-041-38 — the full-test-suite block carries Test-run hash immediately after at:" {
+  grep -q 'Test-run hash:' "$MUTATION_DOC"
   local block
   block="$(awk '/^## Evidence: full test suite$/ { inblock = 1 } inblock { print } inblock && /^Test-run hash:/ { exit }' "$SPECS/$SLUG/25-verification.md")"
   [ "$(sed -n '$p' <<< "$block")" = "Test-run hash: $HASH" ]
@@ -52,8 +51,8 @@ write_verification() {
 }
 
 @test "AC-041-39 — a tree that changes during the run is recorded, not hidden" {
-  grep -q 'tree-changed-during-run' "$STAGES/verifier.md"
-  grep -q 'the post-run hash is' "$STAGES/verifier.md"
+  grep -q 'tree-changed-during-run' "$MUTATION_DOC"
+  grep -q 'pre-run hash differs' "$MUTATION_DOC"
 }
 
 @test "AC-041-40 — the reuse branch executes no test command" {
@@ -74,15 +73,10 @@ write_verification() {
   grep -q 'no path skips, reuses, or truncates the mutation run' "$MUTATION_DOC"
 }
 
-@test "AC-041-43 — the verifier never reuses" {
-  local files file hits
-  files="$VERIFIER_AGENT $STAGES/verifier.md"
-  for file in $files; do
-    [[ "$(grep -o 'test-run-reuse\.sh --[a-z-]*' "$file" | sort -u | tr '\n' ' ')" != *"--check"* ]]
-  done
-  hits="$(grep -o 'test-run-reuse\.sh --print-hash' $files | wc -l | tr -d ' ')"
-  [ "$hits" -ge 1 ]
-  grep -q 'never reuses a prior run' "$STAGES/verifier.md"
+@test "AC-041-43 — the builder never reuses a prior run (verifier retired by ADR 0035)" {
+  [ ! -e "$REPO_ROOT/agents/spec-verifier.md" ]
+  [ ! -e "$STAGES/verifier.md" ]
+  [[ "$(grep -o 'test-run-reuse\.sh --[a-z-]*' "$BUILDER_AGENT" | sort -u | tr '\n' ' ')" != *"--check"* ]]
 }
 
 @test "AC-041-44 — a reuse-form report still passes the audit-trail gate" {

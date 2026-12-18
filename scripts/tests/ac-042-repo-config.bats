@@ -19,8 +19,7 @@ doc = json.load(open(sys.argv[1]))
 assert doc["$schema"] == "https://opencode.ai/config.json", doc["$schema"]
 agents = doc["agent"]
 expected = {
-    "spec-specifier", "spec-builder", "spec-verifier", "spec-pr-opener",
-    "spec-pipeline", "pr-review",
+    "spec-specifier", "spec-builder", "pr-review",
 }
 assert set(agents) == expected, sorted(agents)
 for name, cfg in agents.items():
@@ -29,7 +28,7 @@ for name, cfg in agents.items():
 print("OK schema=%s agents=%d" % (doc["$schema"], len(agents)))
 PY
   [ "$status" -eq 0 ]
-  [[ "$output" == *"OK schema=https://opencode.ai/config.json agents=6"* ]]
+  [[ "$output" == *"OK schema=https://opencode.ai/config.json agents=3"* ]]
 }
 
 @test "AC-042-11-02: the denied commands are blocked" {

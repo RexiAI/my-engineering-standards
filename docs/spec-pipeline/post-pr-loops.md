@@ -5,8 +5,8 @@ Shared reference. Read it from the stage file that names it; the index is
 
 ## Post-PR CI check-and-remediate loop (phase 2)
 
-After the PR Opener opens the draft PR (stage 5b), the pipeline checks the PR's
-CI status and, on FAIL, runs a bounded fix-and-repush loop. The budget *policy*
+After `scripts/open-spec-pr.sh --stage 5b` opens the draft PR, `scripts/run-spec-build.sh`
+checks the PR's CI status and, on FAIL, runs a bounded fix-and-repush loop. The budget *policy*
 for this loop — at most 3 rounds, counter **independent of Phase 1** — comes from
 spec 008's remediation-budget section (`008-remediation-budget`, "Phase 2 —
 Post-PR loop"); this section defines only the *mechanics*, and is valid only once
@@ -14,7 +14,7 @@ Post-PR loop"); this section defines only the *mechanics*, and is valid only onc
 
 The repo's CI on a feature-branch PR is the **Self CI** workflow
 (`.github/workflows/self-ci.yml`, GitHub Actions). Immediately after the PR is
-opened, the Verifier queries its checks and records PASS/FAIL per check:
+opened, `scripts/run-spec-build.sh` queries its checks and records PASS/FAIL per check:
 
 - Status query: `gh pr checks <PR_NUMBER> --json name,state,bucket,workflow,link`.
   The `bucket` field (`pass`/`fail`/`pending`) is the PASS/FAIL parse rule.
@@ -22,18 +22,16 @@ opened, the Verifier queries its checks and records PASS/FAIL per check:
   re-query); `pending` is neither a pass nor a fail.
 - On FAIL, failing check IDs are captured from the checks API
   (`gh api repos/RexiAI/my-engineering-standards/commits/<head_sha>/check-runs`,
-  `conclusion == "failure"`, record `name` + `id`), the failing job logs are read
+  `conclusion == "failure"`, record `name` + `id`) and the failing job logs are read
   (`gh run list --branch spec/NNN-slug --workflow "Self CI"` then
-  `gh run view <RUN-ID> --log-failed`), and the concrete failure reason is
-  recorded in `25-verification.md`.
-- The CI outcome is recorded per check and per round in `25-verification.md`.
+  `gh run view <RUN-ID> --log-failed`).
 
-On FAIL the orchestrator routes the diagnosed fix to the Coder (behavior) or the
-Refactorer (structure), the PR Opener commits and pushes the fix round — each
-re-push re-triggers CI — and the Verifier re-checks. The loop runs at most 3
-fix-and-repush rounds (counter independent of Phase 1). On exhaustion the pipeline
-stops and escalates to the human with the failing check IDs and the last log evidence
-— never a silent green.
+On FAIL `scripts/run-spec-build.sh` routes the failing check IDs and logs to
+`spec-builder`, `scripts/open-spec-pr.sh --stage repush` commits and pushes the
+fix round — each re-push re-triggers CI — and the driver re-checks. The loop runs
+at most 3 fix-and-repush rounds (counter independent of Phase 1). On exhaustion
+the pipeline stops and escalates to the human with the failing check IDs and the
+last log evidence — never a silent green.
 
 ## Production deploy verification (post-merge)
 

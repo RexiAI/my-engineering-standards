@@ -1,6 +1,6 @@
 id = "003-missing-gh-token"
 slug = "003-missing-gh-token"
-agent = "spec-pr-opener"
+agent = "spec-builder"
 timeoutSec = 900
 
 [verifier]

@@ -33,36 +33,29 @@ seed_spec() {
   git -C "$repo" commit -qm "seed $slug"
 }
 
-@test "AC-047-24 — the build sequence names at most two build agents" {
+@test "AC-047-24 — the build sequence names one build agent and deterministic scripts (ADR 0035)" {
   [ -f "$CMD" ]
   grep -qF 'spec-builder' "$CMD"
-  grep -qF 'spec-verifier' "$CMD"
-  grep -qE 'optional `spec-verifier`|split mode only' "$CMD"
+  grep -qF 'scripts/run-spec-build.sh' "$CMD"
+  grep -qF 'scripts/open-spec-pr.sh' "$CMD"
   grep -qF 'stage 5b' "$CMD"
   grep -qF 'stage 5d' "$CMD"
-  grep -qF 'spec-pr-opener' "$CMD"
   grep -qF 'scripts/detect-risk-profile.sh --diff' "$CMD"
-  ! grep -qE "$RETIRED" "$CMD"
-  # stage 5b appears before stage 5d, and risk detection before 5b
-  [ "$(grep -n 'detect-risk-profile.sh --diff' "$CMD" | head -1 | cut -d: -f1)" -lt \
-    "$(grep -n 'for stage 5b only' "$CMD" | head -1 | cut -d: -f1)" ]
-  # implementing agents in split mode: builder + verifier only (PR Opener is tail)
+  ! grep -qE "$RETIRED|spec-verifier|spec-pr-opener" "$CMD"
+  # implementing agents: builder only
   local implementing
   implementing="$(grep -oE '`spec-(builder|verifier)`' "$CMD" | sort -u | wc -l | tr -d ' ')"
-  [ "$implementing" -eq 2 ]
+  [ "$implementing" -eq 1 ]
 }
 
 @test "AC-047-25 — the command body carries no inline gate procedure" {
   [ "$(wc -l < "$CMD" | tr -d ' ')" -le 70 ]
   ! grep -qE 'bash scripts/check-|\./scripts/check-' "$CMD"
   local s
-  for s in scripts/resolve-pipeline-mode.sh scripts/verify-production-deploy.sh \
-           scripts/archive-spec.sh scripts/check-audit-trail.sh; do
+  for s in scripts/run-spec-build.sh scripts/verify-production-deploy.sh \
+           scripts/open-spec-pr.sh scripts/check-audit-trail.sh; do
     grep -qF "$s" "$CMD" || { echo "missing mechanical step: $s" >&2; return 1; }
   done
-  grep -qF 'Exit 2 is a usage or' "$CMD"
-  grep -qF 'invalid-profile error' "$CMD"
-  grep -qF 'never a mode decision' "$CMD"
   run bash "$REPO_ROOT/scripts/check-orchestration.sh"
   [ "$status" -eq 0 ]
 }
@@ -74,22 +67,22 @@ seed_spec() {
   ! grep -qEi 'stage [0-9]' "$SKILL"
   ! grep -qE '^[[:space:]]*[0-9]+\. ' "$SKILL"
   ! grep -qE "$RETIRED" "$SKILL"
-  # every script and agent name in the skill is owned by the command
+  # every runtime script and agent name in the skill (excluding ## Validation) is owned by the command
   local name
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     grep -qF "$name" "$CMD" || { echo "skill names an unowned script: $name" >&2; return 1; }
-  done < <(grep -oE 'scripts/[A-Za-z0-9._-]+\.(sh|ps1)' "$SKILL" | sort -u)
+  done < <(awk '/^## Validation/{exit} {print}' "$SKILL" | grep -oE 'scripts/[A-Za-z0-9._-]+\.(sh|ps1)' | sort -u)
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     grep -qF "$name" "$CMD" || { echo "skill names an unowned agent: $name" >&2; return 1; }
   done < <(grep -oE 'spec-[a-z-]+' "$SKILL" | sort -u | grep -v '^spec-pipeline$')
 }
 
-@test "AC-047-27 — archiving is scripted, embeds the evidence, and runs before the push" {
-  grep -qF 'scripts/archive-spec.sh $ARGUMENTS' "$CMD"
+@test "AC-047-27 — archiving is scripted, embeds the evidence, and runs via stage 5d" {
+  grep -qF 'scripts/open-spec-pr.sh --stage 5d' "$CMD"
   grep -qF 'stage 5d' "$CMD"
-  grep -qF 'before committing and pushing' "$CMD"
+  grep -qF 'archive-spec.sh' "$REPO_ROOT/scripts/open-spec-pr.sh"
   ! ls "$REPO_ROOT/agents" | grep -qi 'archive'
   grep -qF 'archive-spec.sh' "$REPO_ROOT/docs/SPEC_PIPELINE.md"
 

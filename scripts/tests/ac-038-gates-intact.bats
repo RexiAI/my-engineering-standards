@@ -14,7 +14,6 @@ BASE_GATES=(
   check-audit-trail.sh
   check-code-principles.sh
   check-scenario-traceability.sh
-  check-specs-archived.sh
 )
 
 # cited_scripts [agents-dir] — every scripts/*.sh the given agent files cite.
@@ -68,6 +67,9 @@ fixture_agent() {
       return 1
     }
   done
+  # check-specs-archived.sh moved to PR script doc + self-ci when spec-pr-opener retired (ADR 0035)
+  grep -qF 'check-specs-archived.sh' "$REPO_ROOT/docs/spec-pipeline/pr-opener.md"
+  grep -qF 'check-specs-archived.sh' "$REPO_ROOT/.github/workflows/self-ci.yml"
 }
 
 @test "AC-038-04-02 — the complexity threshold is still 6" {

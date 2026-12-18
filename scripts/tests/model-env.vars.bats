@@ -11,7 +11,7 @@ SRC() { printf "source '%s/scripts/model-env.vars.sh'" "$REPO_ROOT"; }
 @test "model-env.vars: the var roster and the agent roster are the same length" {
   run bash -c "$(SRC); [ \${#MODEL_ENV_VARS[@]} -eq \${#MODEL_ENV_AGENTS[@]} ] && echo \${#MODEL_ENV_VARS[@]}"
   [ "$status" -eq 0 ]
-  [ "$output" -eq 6 ]
+  [ "$output" -eq 3 ]
 }
 
 @test "model-env.vars: every agent in the roster maps to its own SPEC_*_MODEL var, in order" {

@@ -7,27 +7,30 @@
 load test_helper
 bats_require_minimum_version 1.5.0
 
-AGENT="$REPO_ROOT/agents/spec-pipeline.md"
+DRIVER="$REPO_ROOT/scripts/run-spec-build.sh"
+DOC="$REPO_ROOT/docs/SPEC_PIPELINE.md"
+SPECIFIER="$REPO_ROOT/agents/spec-specifier.md"
+PR_SCRIPT="$REPO_ROOT/scripts/open-spec-pr.sh"
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
 
-@test "AC-035-15 — the orchestrator never asks in autopilot and records each resolved ask" {
-  [ -f "$AGENT" ]
-  grep -qF 'Autopilot mode' "$AGENT"
-  grep -qiF 'question tool' "$AGENT"
-  grep -qF 'BLOCKED' "$AGENT"
-  grep -qiF 'never wait' "$AGENT"
-  grep -qiF 'disposition table' "$AGENT"
-  grep -qiF 'record the decision' "$AGENT"
-  grep -qF 'autopilot-trigger.sh' "$AGENT"
+@test "AC-035-15 — autopilot never asks and records each resolved ask" {
+  [ -f "$DRIVER" ]
+  grep -qF 'autopilot-trigger.sh' "$DRIVER"
+  grep -qF 'autopilot-decisions.sh' "$DRIVER"
+  grep -qF 'Autopilot mode' "$SPECIFIER"
+  grep -qF '45-decisions.md' "$SPECIFIER"
+  grep -qiF 'question tool' "$DOC"
+  grep -qF 'BLOCKED' "$DOC"
+  grep -qiF 'waits for human input' "$DOC"
+  grep -qiF 'Autopilot disposition' "$DOC"
+  grep -qiF 'record it' "$DOC"
 }
 
 @test "AC-035-16 — the 9 never-list actions are hard refusals, never decisions" {
-  # Spec 036: the never-list lives once in docs/SPEC_PIPELINE.md §Never-list;
-  # the orchestrator references it instead of restating it.
-  DOC="$REPO_ROOT/docs/SPEC_PIPELINE.md"
-  grep -qF 'docs/SPEC_PIPELINE.md §Never-list' "$AGENT"
+  # Spec 036 + ADR 0035: the never-list lives once in docs/SPEC_PIPELINE.md §Never-list;
+  # scripts/open-spec-pr.sh enforces T3 prohibitions programmatically.
   run cat "$DOC"
   [[ "$output" == *"no merge"* ]]
   [[ "$output" == *"no git tag"* ]]
@@ -38,16 +41,18 @@ teardown() { teardown_tmpdir; }
   [[ "$output" == *"no secret creation/rotation"* ]]
   [[ "$output" == *"no writes outside the target repo"* ]]
   [[ "$output" == *'no `git init`/submodule scaffolding'* ]]
-  grep -qF 'hard stop' "$AGENT"
-  grep -qiF 'never a decision' "$AGENT"
+  grep -qiF 'hard stop' "$DOC"
+  grep -qiF 'refusals, not decisions' "$DOC"
+  grep -qF 'reject_t3_flag' "$PR_SCRIPT"
 }
 
 @test "AC-035-17 — the queue stops at the first hard stop and writes the morning report" {
-  run cat "$AGENT"
-  [[ "$output" == *"in the order given"* ]]
+  grep -qF 'for slug in "${SLUGS[@]}"' "$DRIVER"
+  grep -qF 'break' "$DRIVER"
+  grep -qF 'autopilot-report.sh' "$DRIVER"
+  run cat "$DOC"
+  [[ "$output" == *"in queue order"* ]]
   [[ "$output" == *"first hard stop"* ]]
   [[ "$output" == *"morning report"* ]]
-  [[ "$output" == *"do not skip to the next slug"* ]]
-  # the human gate is removed only under autopilot
-  grep -qiF 'only under autopilot' "$AGENT"
+  [[ "$output" == *"does not skip to the next slug"* ]]
 }

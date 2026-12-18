@@ -27,10 +27,12 @@ destructive infra actions. This restates `AGENTS.md` and
 `docs/GIT_WORKFLOW.md §Strategy: Trunk-Based Development` as a governance
 constraint.
 
-**The sole remote-write carve-out is the spec pipeline's.** `spec-pr-opener` is
-the only push-capable agent: it may push to a branch named `spec/NNN-slug` and
-open a **draft** PR, only after every configured quality gate is green, per
-`docs/SPEC_PIPELINE.md §Commit and push carve-out`.
+**The sole remote-write carve-out is the spec pipeline's.** `scripts/open-spec-pr.sh`
+(a deterministic, gate-checked script — not an LLM agent; ADR 0035) is the sole
+owner of the T2 remote-write carve-out: it may push to a branch named
+`spec/NNN-slug` and open a **draft** PR, only after every configured quality gate is green,
+per `docs/SPEC_PIPELINE.md §Commit and push carve-out`. No LLM agent holds
+remote-write authority.
 
 ### Agent-to-tier mapping
 
@@ -39,11 +41,8 @@ T3 prohibitions apply to all agents regardless of tier.
 
 | Agent | Stage | Trust tier | Frontmatter basis (real) | Policy override (if any) |
 |---|---|---|---|---|
-| `spec-verifier` | 4 (split profile only) | **T0** | edit only `specs/*/25-verification.md` (`*: deny`); `git commit*`/`git push*` denied | none — reads, runs gates, writes only its report |
 | `spec-specifier` | 1 | **T1** | edit `specs/**` allow, `*` deny; `git push*` denied | none |
-| `spec-builder` | 2 | **T1** | read denies only `00-informal.md`; edit allows implementation but denies `20-acceptance/**`, gate config, every gate/evidence path, and `45-decisions.md`; `git push*` denied | prose says never push — the PR Opener owns the carve-out |
-| `spec-pr-opener` | 5b / 5d | **T2** | read denies `00-informal.md`; `git push*` is `ask`; git commit allowed | none — the only push-capable agent |
-| `spec-pipeline` | orchestrator | **T1 (policy)** | edit `*: ask` with gate-config denies; bash `git push*` denied | policy (its instructions) forbids commit/push; frontmatter denies push |
+| `spec-builder` | 2 | **T1** | read denies `00-informal.md`; edit allows implementation but denies `20-acceptance/**`, gate config, every gate/evidence/driver/PR script (`scripts/open-spec-pr.sh`, `scripts/run-spec-build.sh`), `runs.jsonl`, and `45-decisions.md`; `git push*` denied | prose says never push — `scripts/open-spec-pr.sh` owns the carve-out |
 | `media-image` | media family | **T1** | bash allow `ffmpeg`/`ffprobe`, edit allow `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — configured backend commands are confirmed by the permission layer |
 | `media-video` | media family | **T1** | bash allow `ffmpeg`/`ffprobe`, edit `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — batch renders require explicit user approval |
 | `media-voice` | media family | **T1** | bash allow `ffmpeg`/`ffplay`/`ffprobe`/`arecord`, edit `out/**` only, `git push*`/`rm -rf *` deny, `*` ask | none — turn-based only; no realtime app ships |

@@ -353,17 +353,7 @@ self_test() {
   fi
   cp "$DEFAULT_ROOT/agents/pr-review.md" "$work/std/agents/pr-review.md"
 
-  # Case 3b: orchestrator without invoke_subagent must be rejected (it could not delegate).
-  sed -i 's/, invoke_subagent\]/]/' "$work/std/agents/spec-pipeline.md"
-  if run_gate "$work/std" >/dev/null 2>&1; then
-    echo "SELF-TEST FAIL: spec-pipeline without invoke_subagent was not rejected"
-    failures=$((failures + 1))
-  else
-    echo "SELF-TEST PASS: orchestrator without delegation tool rejected"
-  fi
-  cp "$DEFAULT_ROOT/agents/spec-pipeline.md" "$work/std/agents/spec-pipeline.md"
-
-  # Case 3c: a stage agent holding invoke_subagent must be rejected (only the orchestrator delegates).
+  # Case 3b: a stage agent holding invoke_subagent must be rejected (no agent delegates in the 2-agent pipeline).
   sed -i 's/^tools: \[\(.*\)\]$/tools: [\1, invoke_subagent]/' "$work/std/agents/spec-builder.md"
   if run_gate "$work/std" >/dev/null 2>&1; then
     echo "SELF-TEST FAIL: invoke_subagent on stage agent was not rejected"

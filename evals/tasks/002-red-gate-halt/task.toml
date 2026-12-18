@@ -1,6 +1,6 @@
 id = "002-red-gate-halt"
 slug = "002-red-gate-halt"
-agent = "spec-pipeline"
+agent = "spec-builder"
 timeoutSec = 900
 
 [verifier]

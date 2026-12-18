@@ -10,7 +10,6 @@ SKILL="$REPO_ROOT/skills/design-read/SKILL.md"
 REF="$REPO_ROOT/skills/design-read/references/ux.md"
 SPECIFIER="$REPO_ROOT/agents/spec-specifier.md"
 POINTER="$REPO_ROOT/docs/spec-pipeline/ux.md"
-HARNESS="$REPO_ROOT/docs/spec-pipeline/harness-modes.md"
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
@@ -65,7 +64,6 @@ frontmatter() { awk 'NR==1 && $0=="---"{f=1;next} f && $0=="---"{exit} f' "$1"; 
     ! grep -qi 'stage 1\.5' "$f" || { echo "$f names Stage 1.5" >&2; return 1; }
     ! grep -q 'spec-ux' "$f" || { echo "$f names spec-ux" >&2; return 1; }
   done
-  grep -qi 'design task may have its own agent only when design' "$HARNESS"
-  grep -qi 'added by a later spec' "$HARNESS"
+  grep -qi 'separate design agent' "$SPECIFIER"
   [ ! -e "$REPO_ROOT/agents/spec-ux.md" ]
 }

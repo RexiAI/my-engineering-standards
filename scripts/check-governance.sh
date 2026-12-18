@@ -236,15 +236,15 @@ expect "AC-010-02-06" TIER_OK - "$SECTION" \
 
 # AC-010-02-07 — the sole remote-write carve-out is named and bounded.
 expect "AC-010-02-07" TIER_OK - "$SECTION" \
-  "sole carve-out named: spec-pr-opener may push spec/NNN-slug and open a draft PR once gates are green" \
-  "section must name spec-pr-opener as the only push-capable agent, limited to spec/NNN-slug + draft PR + gates green" \
-  'spec-pr-opener' 'spec/NNN-slug' 'draft' 'every configured quality gate is green'
+  "sole carve-out named: scripts/open-spec-pr.sh may push spec/NNN-slug and open a draft PR once gates are green" \
+  "section must name scripts/open-spec-pr.sh as the sole T2 remote-write carve-out, limited to spec/NNN-slug + draft PR + gates green" \
+  'scripts/open-spec-pr.sh' 'spec/NNN-slug' 'draft' 'every configured quality gate is green'
 
 echo ""
 
 # ── Check 3: agent-to-tier mapping table ──────────────────────────────────────
 AGENTS=(
-  spec-pipeline spec-specifier spec-builder spec-verifier spec-pr-opener
+  spec-specifier spec-builder
 )
 TABLE_OK=1
 for a in "${AGENTS[@]}"; do
@@ -256,19 +256,19 @@ for a in "${AGENTS[@]}"; do
   fi
 done
 if [ "$TABLE_OK" -eq 1 ]; then
-  pass "AC-010-03-01 — all 5 surviving pipeline agents present in the mapping table"
+  pass "AC-010-03-01 — both surviving pipeline agents present in the mapping table"
 fi
 
-# AC-010-03-02 — spec-verifier is T0.
+# AC-010-03-02 — spec-specifier is T1.
 VERIFIER_OK=1
-expect_row "AC-010-03-02" VERIFIER_OK "$SECTION" '| `spec-verifier` |' '**T0**' \
-  "spec-verifier mapped to T0" \
-  "spec-verifier row missing or not mapped to T0 (AC-010-06-05 failure mode)"
+expect_row "AC-010-03-02" VERIFIER_OK "$SECTION" '| `spec-specifier` |' '**T1**' \
+  "spec-specifier mapped to T1" \
+  "spec-specifier row missing or not mapped to T1"
 
-# AC-010-03-03 — spec-pr-opener is T2.
-expect_row "AC-010-03-03" - "$SECTION" '| `spec-pr-opener` |' '**T2**' \
-  "spec-pr-opener mapped to T2" \
-  "spec-pr-opener row missing or not mapped to T2"
+# AC-010-03-03 — spec-builder is T1 (no LLM agent holds T2).
+expect_row "AC-010-03-03" - "$SECTION" '| `spec-builder` |' '**T1**' \
+  "spec-builder mapped to T1" \
+  "spec-builder row missing or not mapped to T1"
 
 # AC-010-03-04 — no agent row assigns T3 (T3 is the universal prohibition).
 T3_ASSIGNED=""
@@ -287,10 +287,10 @@ expect "AC-010-03-05" TIER_OK - "$SECTION" \
   "table must state tiers derive from permission frontmatter (highest granted action class) and that T3 prohibitions apply to all agents regardless of tier" \
   'highest granted action class' 'permission frontmatter' 'regardless of tier'
 
-# AC-010-03-06 — the spec-pipeline orchestrator now declares its permission block.
-expect_row "AC-010-03-06" - "$SECTION" '| `spec-pipeline` |' '`git push*` denied' \
-  "spec-pipeline row records its permission frontmatter (push denied)" \
-  "spec-pipeline row must record that its permission frontmatter denies push"
+# AC-010-03-06 — spec-builder denies git push in its frontmatter.
+expect_row "AC-010-03-06" - "$SECTION" '| `spec-builder` |' '`git push*` denied' \
+  "spec-builder row records its permission frontmatter (push denied)" \
+  "spec-builder row must record that its permission frontmatter denies push"
 
 # AC-047-10 — the builder's deny list covers every gate and evidence path, so no
 # agent can rewrite the gates. Exit 1 when one entry is dropped.
@@ -301,6 +301,8 @@ BUILDER_DENIES=(
   '"scripts/run-mutation.sh": deny'
   '"scripts/verify-production-deploy.sh": deny'
   '"scripts/archive-spec.sh": deny'
+  '"scripts/open-spec-pr.sh": deny'
+  '"scripts/run-spec-build.sh": deny'
   '"scripts/model-env.*": deny'
   '"runs.jsonl": deny'
   '"specs/*/45-decisions.md": deny'

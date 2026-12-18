@@ -39,6 +39,8 @@ cwd = str(payload.get("cwd") or "")
 
 GATE_FILE_PATTERNS = [
     re.compile(r"(^|/)check-code-principles\.sh$"),
+    re.compile(r"(^|/)scripts/open-spec-pr\.sh$"),
+    re.compile(r"(^|/)scripts/run-spec-build\.sh$"),
     re.compile(r"(^|/)pmd[^/]*\.xml$"),
     re.compile(r"(^|/)[^/]*golangci[^/]*\.ya?ml$"),
     re.compile(r"(^|/)\.eslintrc[^/]*$"),
@@ -217,11 +219,11 @@ for seg in split_segments(cmd_line):
             if br in ("main", "master"):
                 emit("deny", f"Bare git push on branch {br} is forbidden (AGENTS.md: direct push to main/master is forbidden).")
 
-        needs_ask = "AGENTS.md requires explicit confirmation before git push (carve-out: spec-pr-opener on spec/NNN-slug)."
+        needs_ask = "AGENTS.md requires explicit confirmation before git push (carve-out: scripts/open-spec-pr.sh on spec/NNN-slug)."
 
     if sub == "commit":
         if needs_ask is None:
-            needs_ask = "AGENTS.md requires explicit confirmation before git commit (carve-out: spec-pr-opener on spec/NNN-slug)."
+            needs_ask = "AGENTS.md requires explicit confirmation before git commit (carve-out: scripts/open-spec-pr.sh on spec/NNN-slug)."
 
 if needs_ask:
     emit("ask", needs_ask)

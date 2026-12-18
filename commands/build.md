@@ -1,32 +1,31 @@
 ---
 description: Run the build stages of the spec pipeline after a reviewed spec, ending in a draft PR.
-agent: spec-pipeline
 ---
 
 # Goal
-Turn one reviewed spec (`specs/$ARGUMENTS/`) into a gated draft PR: a builder
-implements each task, a split-only verifier checks it, scripts record deploy and
-archive evidence, and the PR Opener commits, pushes, and opens the draft.
+Turn one reviewed spec (`specs/$ARGUMENTS/`) into a gated draft PR using the
+two-agent pipeline (`spec-builder` + deterministic scripts): `scripts/run-spec-build.sh`
+drives `spec-builder`, local gates, mutation evidence, `scripts/open-spec-pr.sh`,
+post-PR CI checks, deploy verification, and stage-5d archival.
 
 # Why
-The dispatcher sequences; it does not reason. Predictable steps run in scripts
-that fail deterministically, so one procedure owns the order.
+Predictable sequencing, gate execution, bounded remediation counters, and PR
+operations belong in deterministic scripts, leaving `spec-builder` focused on
+tests, implementation, and structure.
 
 # Completion criteria
 - `10-tasks.md` and `20-acceptance/` exist and were reviewed before this run.
-- The resolved profile is `single` or `split`; in split the verifier's verdict is
-  PASS before stage 5b.
+- `spec-builder` completed all tasks with every configured gate green.
 - `30-report.md` is green, including the `## Mutation testing` block written by
   `scripts/run-mutation.sh --evidence`.
-- `40-deploy.md` carries `Verdict: PASS` or `Verdict: SKIP`, and the archive
-  script ran before the PR Opener reported the draft PR URL.
-- A repeated failure stops at the max-3 remediation budget and escalates.
+- `40-deploy.md` carries `Verdict: PASS` or `Verdict: SKIP`, and stage 5d archived
+  the spec via `scripts/open-spec-pr.sh --stage 5d` before reporting the draft PR URL.
+- A repeated failure stops at the independent max-3 remediation budget (Phases 1, 2, 3)
+  and escalates to the human.
 
 # Gates
 
-Gate ids and owners, recorded through `scripts/record-gate-run.sh`; the scripts
-own their gates, so this command never re-runs one as a substitute for the
-verifier.
+Gate ids and owners, recorded through `scripts/record-gate-run.sh`:
 
 - `traceability` — `scripts/check-scenario-traceability.sh`
 - `complexity-and-principles` — `scripts/check-code-principles.sh`
@@ -36,35 +35,20 @@ verifier.
 
 # Procedure
 
-1. Run `scripts/autopilot-trigger.sh $ARGUMENTS`. On `autopilot`, strip the
-   token and use the disposition table in `docs/SPEC_PIPELINE.md §Autopilot mode`;
-   never emit `BLOCKED` and never wait for input.
-2. Confirm `specs/$ARGUMENTS/10-tasks.md` and `20-acceptance/` exist; otherwise tell the user to run `/spec $ARGUMENTS` first and stop.
-3. Run `scripts/resolve-pipeline-mode.sh specs/$ARGUMENTS $ARGUMENTS` and use
-   its printed profile; it is the only owner of the decision
-   (`docs/spec-pipeline/harness-modes.md`). Exit 2 is a usage or
-   invalid-profile error: relay stderr and stop, never a mode decision.
-4. `single`: invoke `spec-builder`, then continue at step 6. `split`: invoke
-   `spec-builder`, then the optional `spec-verifier` (split mode only), then
-   `scripts/run-mutation.sh --evidence specs/$ARGUMENTS/30-report.md`, then
-   continue at step 6 only when the verifier verdict is PASS.
-5. On a verifier BLOCK, re-delegate the failing fix back to `spec-builder`, then
-   re-invoke `spec-verifier` for scoped re-verification — at most **3** cycles.
-   On the 3rd BLOCK relay the failing gate IDs and the last evidence from
-   `25-verification.md` and escalate to the human; no 4th re-delegation, and
-   stage-5 runs only after a PASS before stage-5.
-6. Before stage 5b run `scripts/detect-risk-profile.sh --diff <base>`; a
-   `risk=high` result adds gates and human review, never an agent. Invoke
-   `spec-pr-opener` for stage 5b only: it verifies `30-report.md` green, runs
-   `scripts/check-audit-trail.sh $ARGUMENTS`, commits per task, pushes the spec
-   branch, and opens the draft PR.
-7. Run `scripts/verify-production-deploy.sh specs/$ARGUMENTS`; it writes
-   `40-deploy.md`. A FAIL or an exhausted phase-3 budget stops the run.
-8. Invoke `spec-pr-opener` for stage 5d: it runs
-   `scripts/archive-spec.sh $ARGUMENTS` before committing and pushing the
-   archived state; no archival agent exists.
-9. Run the post-PR CI check phase-2 loop: `spec-verifier` checks, a diagnosed fix goes to `spec-builder`, and `spec-pr-opener` re-pushes; each re-push re-triggers Self CI and the re-check waits for the re-triggered run.
-   It is at most 3 rounds (max 3) with an independent max-3 budget, independent of Phase 1 (spec 008).
-   On the 3rd FAIL relay the failing check ids and last logs verbatim, never reported as green, and escalate to the human — no 4th round.
-   The loop's mechanics live in `docs/spec-pipeline/post-pr-loops.md`.
-10. Report the draft PR URL. On failure, report `30-report.md`'s explanation.
+1. Run `scripts/run-spec-build.sh $ARGUMENTS` (which runs `scripts/judgment-preflight.sh`
+   and `scripts/autopilot-trigger.sh`, verifies `specs/<slug>/10-tasks.md` and
+   `20-acceptance/`, invokes `spec-builder`, runs all local gates with a max-3 Phase 1
+   remediation budget, appends mutation evidence via `scripts/run-mutation.sh --evidence`,
+   opens the draft PR via `scripts/open-spec-pr.sh --stage 5b`, runs the independent
+   max-3 Phase 2 post-PR CI loop with `scripts/open-spec-pr.sh --stage repush`, runs
+   the independent max-3 Phase 3 deploy verification via
+   `scripts/verify-production-deploy.sh`, and archives via
+   `scripts/open-spec-pr.sh --stage 5d`).
+2. Before stage 5b, `scripts/detect-risk-profile.sh --diff <base>` may flag `risk=high`;
+   high risk adds risk gates and mandatory human review, never an extra agent.
+3. On any budget exhaustion (Phase 1, Phase 2, or Phase 3 — max 3 each, independent
+   counters; see `docs/spec-pipeline/post-pr-loops.md` and
+   `docs/SPEC_PIPELINE.md §Remediation budget`), relay the failing gate/check IDs and
+   last logs verbatim and escalate to the human — never report a failing run as green
+   and never attempt a 4th round.
+4. Report the draft PR URL. On failure, report `30-report.md`'s explanation.

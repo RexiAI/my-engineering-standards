@@ -8,7 +8,6 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 INDEX="$REPO_ROOT/docs/SPEC_PIPELINE.md"
-HARNESS="$REPO_ROOT/docs/spec-pipeline/harness-modes.md"
 LITE="$REPO_ROOT/docs/spec-pipeline/lite-mode.md"
 AUDIT="$REPO_ROOT/docs/spec-pipeline/audit-contract.md"
 GOV="$REPO_ROOT/docs/GOVERNANCE.md"
@@ -28,10 +27,9 @@ section() { # section <file> <heading> — body of a `## <heading>` section
   local stages
   stages="$(section "$INDEX" Stages)"
   local a
-  for a in spec-specifier spec-builder spec-verifier spec-pr-opener; do
+  for a in spec-specifier spec-builder scripts/run-spec-build.sh scripts/open-spec-pr.sh; do
     printf '%s\n' "$stages" | grep -qF "$a" || { echo "stage table missing $a" >&2; return 1; }
   done
-  printf '%s\n' "$stages" | grep -qi 'split profile only'
   printf '%s\n' "$stages" | grep -qi 'human gate'
   ! printf '%s\n' "$stages" | grep -qE "$RETIRED"
 
@@ -50,42 +48,33 @@ section() { # section <file> <heading> — body of a `## <heading>` section
 
   local lite
   lite="$(section "$INDEX" 'Lite mode')"
-  printf '%s\n' "$lite" | grep -qF 'docs/spec-pipeline/harness-modes.md'
-  printf '%s\n' "$lite" | grep -qF 'scripts/resolve-pipeline-mode.sh'
+  printf '%s\n' "$lite" | grep -qF '0035'
+  printf '%s\n' "$lite" | grep -qF 'scripts/run-spec-build.sh'
   ! printf '%s\n' "$lite" | grep -qE 'frontier|standard|small|unknown'
   ! printf '%s\n' "$lite" | grep -qF 'lite-trigger.sh'
   ! printf '%s\n' "$lite" | grep -qF 'classify-spec-size.sh'
 }
 
-@test "AC-047-38 — one document owns the profile rules and the legacy aliases" {
-  grep -qF 'frontier (3) > standard (2) > small (1) > unknown (0)' "$HARNESS"
-  grep -qi 'first match wins' "$HARNESS"
-  grep -qi 'Split is permitted only when' "$HARNESS"
-  grep -qi 'never adds agents' "$HARNESS"
-  grep -qF '`frontier`' "$HARNESS"
-  grep -qi 'single` on every conformance tier' "$HARNESS"
-  grep -qF '| `0` |' "$HARNESS"
-  grep -qF '| `2` |' "$HARNESS"
-  grep -qF '`lite` and `full`' "$HARNESS"
-
-  grep -qF '`lite` → `split`' "$LITE"
-  grep -qF '`full` → `split`' "$LITE"
-  grep -qi 'Neither token adds an agent' "$LITE"
-  grep -qi 'ADR 0020' "$LITE"
-  grep -qi 'capability-based' "$LITE"
-  grep -qF 'scripts/resolve-pipeline-mode.sh' "$LITE"
+@test "AC-047-38 — lite-mode doc records ADR 0035 supersession cleanly" {
+  grep -qi 'ADR 0035' "$LITE"
+  grep -qF 'spec-specifier' "$LITE"
+  grep -qF 'spec-builder' "$LITE"
+  grep -qF 'scripts/run-spec-build.sh' "$LITE"
+  grep -qF 'scripts/open-spec-pr.sh' "$LITE"
+  grep -qi 'never an extra agent' "$LITE"
   ! grep -qF 'lite-trigger.sh' "$LITE"
   ! grep -qF 'classify-spec-size.sh' "$LITE"
 
-  # no other doc restates the class-to-profile table
+  # no doc restates the retired class-to-profile table
   ! grep -qE 'frontier \(3\) > standard|class-to-profile' "$INDEX" "$GOV" "$AGY" "$README"
 }
 
 @test "AC-047-39 — governance, the Antigravity doc, AGENTS.md, and the readme match the files" {
   local table
   table="$(awk '/^### Agent-to-tier mapping/{f=1;next} f && /^No agent is mapped to T3/{exit} f' "$GOV")"
-  printf '%s\n' "$table" | grep -F '| `spec-pr-opener` |' | grep -q 'T2'
-  [ "$(printf '%s\n' "$table" | grep -cE '^\| `spec-[a-z-]+` \|')" -eq 5 ]
+  [ "$(printf '%s\n' "$table" | grep -cE '^\| `spec-[a-z-]+` \|')" -eq 2 ]
+  printf '%s\n' "$table" | grep -qF '`spec-specifier`'
+  printf '%s\n' "$table" | grep -qF '`spec-builder`'
   ! printf '%s\n' "$table" | grep -qE "$RETIRED"
   grep -qF 'No-docs-mirror rule' "$GOV"
 
@@ -99,7 +88,8 @@ section() { # section <file> <heading> — body of a `## <heading>` section
   ! grep -qE "$RETIRED" "$AGY"
   local agy_build
   agy_build="$(sed -n '/`\/build <NNN-slug>/,/`\/autopilot/p' "$AGY")"
-  printf '%s\n' "$agy_build" | grep -qF 'scripts/resolve-pipeline-mode.sh'
+  printf '%s\n' "$agy_build" | grep -qF 'scripts/run-spec-build.sh'
+  printf '%s\n' "$agy_build" | grep -qF 'scripts/open-spec-pr.sh'
 
   ! grep -qE "$RETIRED" "$AGENTS_MD"
   ! grep -qF 'Mutation Runner report' "$AGENTS_MD"
@@ -108,8 +98,7 @@ section() { # section <file> <heading> — body of a `## <heading>` section
 
   local tree
   tree="$(sed -n '/^├── agents\//,/^├── skills\//p' "$README")"
-  printf '%s\n' "$tree" | grep -qF 'spec-pipeline.md'
-  for a in spec-specifier spec-builder spec-verifier spec-pr-opener; do
+  for a in spec-specifier spec-builder; do
     printf '%s\n' "$tree" | grep -qF "$a.md" || { echo "README omits $a" >&2; return 1; }
   done
   ! printf '%s\n' "$tree" | grep -qE "$RETIRED"
@@ -140,7 +129,7 @@ section() { # section <file> <heading> — body of a `## <heading>` section
 
   local f vendor_re
   vendor_re="deep""seek|anthro""pic|open""ai/|gpt""-|clau""de-|gem""ini"
-  for f in "$INDEX" "$HARNESS" "$LITE" "$AUDIT" "$GOV" "$AGY" "$AGENTS_MD" "$README" \
+  for f in "$INDEX" "$LITE" "$AUDIT" "$GOV" "$AGY" "$AGENTS_MD" "$README" \
            "$REPO_ROOT"/commands/*.md "$REPO_ROOT"/.agents/skills/*/SKILL.md; do
     ! grep -qEi "$vendor_re" "$f" || {
       echo "$f contains a vendor id" >&2
@@ -162,7 +151,7 @@ section() { # section <file> <heading> — body of a `## <heading>` section
 
   local carve
   carve="$(section "$INDEX" 'Commit and push carve-out')"
-  printf '%s\n' "$carve" | grep -qF 'spec-pr-opener'
+  printf '%s\n' "$carve" | grep -qF 'scripts/open-spec-pr.sh'
   printf '%s\n' "$carve" | grep -qF 'main'
   printf '%s\n' "$carve" | grep -qF 'master'
   ! printf '%s\n' "$carve" | grep -qE 'spec-coder|spec-refactorer|spec-mutation-runner|spec-deployer|spec-ux'

@@ -23,18 +23,18 @@ teardown() { teardown_tmpdir; }
   [ -f "$SPEC" ]
   grep -qF "$TRIGGER_REF" "$SPEC"
   grep -qiF 'autopilot' "$SPEC"
-  grep -qiF 'do not stop after stage 1' "$SPEC"
+  grep -qiF 'continue directly' "$SPEC"
   grep -qiF 'human review' "$SPEC"
   # the normal-mode stop is still documented
   grep -qiF 'when it prints `normal`' "$SPEC"
 }
 
-@test "AC-035-10 — /build with the token resolves asks per autopilot and never emits BLOCKED" {
+@test "AC-035-10 — /build with the token delegates to run-spec-build.sh and autopilot-trigger.sh" {
   [ -f "$BUILD" ]
   grep -qF "$BUILD_TRIGGER_REF" "$BUILD"
-  grep -qiF 'disposition' "$BUILD"
-  grep -qiF 'never emit' "$BUILD"
-  grep -qiF 'wait for input' "$BUILD"
+  grep -qF 'scripts/run-spec-build.sh' "$BUILD"
+  grep -qF 'autopilot-trigger.sh' "$REPO_ROOT/scripts/run-spec-build.sh"
+  grep -qiF 'Autopilot disposition' "$REPO_ROOT/docs/SPEC_PIPELINE.md"
   # detection is delegated, not re-implemented
   ! grep -qE 'SPEC_AUTOPILOT=[^1]' "$BUILD"
 }

@@ -46,9 +46,8 @@ of being all-or-nothing:
 | Property tests | skip | yes | yes |
 | Mutation testing | skip | yes (≥80%) | yes (≥80%) |
 
-The `single`/`split` profile decides how many implementing agents run; it never
-removes a gate. A high-risk run adds the risk gates and mandatory human review.
-See `docs/spec-pipeline/harness-modes.md`.
+A high-risk run adds the risk gates and mandatory human review; it never adds an
+extra agent (ADR 0035).
 
 ## Language tooling
 
@@ -90,33 +89,31 @@ the existing demotion of `testify`/`gomock` to optional.
 Run each per-task suite through
 `scripts/agent-test-summary.sh --run <log-path> -- <real command>` and read only
 its stdout — the signal lines plus the one `SUMMARY:` line, never the log file.
-The log is author feedback, not evidence. The shape, and the canonical append
-recipe used by the stages that do write evidence, live in
-`docs/spec-pipeline/verifier.md §Test-log capture`.
+The log is author feedback, not evidence.
 
 ## Report and audit
 
 - Write `32-final-audit.md` before the first fix: `## Incomplete`,
   `## Assumed without checking`, `## Not exercised`. Resolve or justify each entry
   in `30-report.md`.
-- Write `30-report.md`: complexity summary, gate results, final test status, the
-  remediation record, and the resolver's `Verifier strength:` verdict.
+- Write `30-report.md`: complexity summary, gate results, final test status, and
+  the remediation record.
 - `scripts/run-mutation.sh --evidence` is the only writer of the
   `## Mutation testing` block.
-- The five evidence blocks in `25-verification.md` are the Verifier's; the builder
-  records its own gate executions through `scripts/record-gate-run.sh`.
+- Record gate executions through `scripts/record-gate-run.sh`.
 
-## Re-fixing a Verifier BLOCK
+## Re-fixing a local gate failure (phase 1)
 
-A BLOCK on behavior or structure is fixed by this same agent. The re-fix budget is
-bounded: stop after **3** attempts per BLOCK. On the 3rd fix that still fails, do
-not accept another re-fix request — hand back with the failing gate IDs and the
-last evidence for escalation. There is no 4th re-fix.
+A failure on behavior or structure is fixed by this same agent when
+`scripts/run-spec-build.sh` hands back the failing gate IDs and evidence. The
+re-fix budget is bounded: stop after **3** attempts per phase. On the 3rd fix
+that still fails, do not accept another re-fix request — hand back with the
+failing gate IDs and the last evidence for escalation. There is no 4th re-fix.
 
-## CI-failure fix mode (phase 2)
+## CI-failure and deploy-failure fix mode (phases 2 and 3)
 
-You may be re-invoked to fix a CI failure surfaced after the PR opened. Fix only
-the failing check's cause as diagnosed in `25-verification.md`, re-run the local
-suite and the named check, and report. The round count is the orchestrator's,
-capped at 3; the information barrier is unchanged. You never push — the PR Opener
-owns the re-push.
+You may be re-invoked by `scripts/run-spec-build.sh` to fix a CI failure (phase 2)
+or deploy failure (phase 3) surfaced after the PR opened. Fix only the failing
+check's cause, re-run the local suite and the named check, and report. Each phase
+counter is capped at 3; the information barrier is unchanged. You never push —
+`scripts/open-spec-pr.sh` owns the re-push.
