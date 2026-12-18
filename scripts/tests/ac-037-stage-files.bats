@@ -40,7 +40,7 @@ BASE_HEADINGS=(
 )
 
 STAGE_FILES=(
-  specifier ux coder refactorer verifier mutation-runner pr-opener deployer
+  specifier ux coder refactorer builder mutation-runner pr-opener deployer
 )
 
 @test "AC-037-02-01: one file per stage agent under docs/spec-pipeline/" {
@@ -89,6 +89,6 @@ STAGE_FILES=(
   for shared in audit-contract model-config rationale typed-judgment post-pr-loops; do
     [ -f "$DIR/$shared.md" ] || { echo "missing shared file: $shared.md" >&2; return 1; }
   done
-  grep -qF 'docs/spec-pipeline/audit-contract.md' "$DIR/verifier.md"
+  grep -qF 'docs/spec-pipeline/audit-contract.md' "$DIR/builder.md"
   grep -qF 'docs/spec-pipeline/typed-judgment.md' "$DIR/model-config.md"
 }

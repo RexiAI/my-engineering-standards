@@ -7,8 +7,9 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 DETECT="$REPO_ROOT/scripts/detect-risk-profile.sh"
-RESOLVE="$REPO_ROOT/scripts/resolve-pipeline-mode.sh"
-RISK_GATES="check-no-hardcoded-secrets.sh,check-code-principles.sh,check-scenario-traceability.sh,run-mutation.sh"
+BUILD_CMD="$REPO_ROOT/commands/build.md"
+BUILDER="$REPO_ROOT/agents/spec-builder.md"
+INDEX="$REPO_ROOT/docs/SPEC_PIPELINE.md"
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
@@ -20,11 +21,6 @@ new_spec() {
   printf '# fixture tasks\n\n%s\n' "$2" > "$d/10-tasks.md"
   : > "$d/20-acceptance/acceptance.md"
   printf '%s\n' "$d"
-}
-
-resolve() { # resolve <implementer> <verifier> <spec-dir>
-  run --separate-stderr env SPEC_IMPLEMENTER_CLASS="$1" SPEC_VERIFIER_CLASS="$2" \
-    bash "$RESOLVE" "$3"
 }
 
 assert_has() {
@@ -64,31 +60,26 @@ make_diff_repo() {
   assert_has 'reason='
 }
 
-@test "AC-046-21: frontier stays single and adds the risk gates" {
+@test "AC-046-21: high risk adds risk gates and mandatory human review, never an extra agent (ADR 0035)" {
   local d
   d="$(new_spec declared-frontier 'Risk: high')"
-  resolve frontier frontier "$d"
+  run bash "$DETECT" "$d"
   [ "$status" -eq 0 ]
-  assert_has 'profile=single'
-  assert_has 'implements=1'
-  assert_has 'human_review=required'
-  assert_has "required_gates=$RISK_GATES"
-  assert_has 'reason=frontier-class'
+  assert_has 'risk=high'
+  grep -qi 'risk gates and mandatory human review, never an extra agent' "$BUILD_CMD"
+  grep -qF '`Risk: high`' "$BUILDER"
+  grep -qi 'mandatory human' "$BUILDER"
 }
 
-# ── AC-046-22 — high risk on a split class still uses two agents ───────────
+# ── AC-046-22 — two-agent pipeline never adds a verifier or third agent ────
 
-@test "AC-046-22: standard/standard keeps split and two agents on high risk" {
-  local d
-  d="$(new_spec declared-standard 'Risk: high')"
-  resolve standard standard "$d"
-  [ "$status" -eq 0 ]
-  assert_has 'profile=split'
-  assert_has 'implements=2'
-  assert_has 'human_review=required'
-  assert_has "required_gates=$RISK_GATES"
-  [[ "$output" != *'verifier2'* ]]
-  [[ "$output" != *'implements=3'* ]]
+@test "AC-046-22: high risk never adds an extra agent (resolve-pipeline-mode retired by ADR 0035)" {
+  [ ! -e "$REPO_ROOT/scripts/resolve-pipeline-mode.sh" ]
+  [ ! -e "$REPO_ROOT/agents/spec-verifier.md" ]
+  grep -qi 'never an extra agent' "$INDEX"
+  local spec_count
+  spec_count="$(find "$REPO_ROOT/agents" -maxdepth 1 -name 'spec-*.md' | wc -l | tr -d ' ')"
+  [ "$spec_count" -eq 2 ]
 }
 
 # ── AC-046-23 — risk from declared paths and from the real diff ───────────
@@ -171,15 +162,13 @@ make_diff_repo() {
   [[ "$stderr" == *'does-not-exist'* ]]
 }
 
-@test "AC-046-24: every high-risk fixture keeps implements at or below 2" {
-  local impl ver d implements
-  for impl in frontier standard small unknown; do
-    for ver in frontier standard small unknown; do
-      d="$(new_spec "ceiling-$impl-$ver" 'Risk: high')"
-      resolve "$impl" "$ver" "$d"
-      [ "$status" -eq 0 ]
-      implements="$(printf '%s\n' "$output" | sed -n 's/^implements=//p')"
-      [ "$implements" -le 2 ]
-    done
-  done
+@test "AC-046-24: every high-risk fixture keeps the pipeline at or below 2 spec agents" {
+  local d
+  d="$(new_spec ceiling-high 'Risk: high')"
+  run bash "$DETECT" "$d"
+  [ "$status" -eq 0 ]
+  assert_has 'risk=high'
+  local spec_count
+  spec_count="$(find "$REPO_ROOT/agents" -maxdepth 1 -name 'spec-*.md' | wc -l | tr -d ' ')"
+  [ "$spec_count" -le 2 ]
 }

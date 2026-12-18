@@ -14,7 +14,7 @@ BRIDGE="$REPO_ROOT/templates/opencode.json.bridge"
 ADR="$REPO_ROOT/docs/adr/0033-opencode-agent-loadability.md"
 ADR_INDEX="$REPO_ROOT/docs/adr/README.md"
 CI="$REPO_ROOT/.github/workflows/self-ci.yml"
-AGENTS=(spec-specifier spec-builder spec-verifier spec-pr-opener)
+AGENTS=(spec-specifier spec-builder)
 
 setup() { setup_tmpdir; }
 teardown() { teardown_tmpdir; }
@@ -24,7 +24,7 @@ teardown() { teardown_tmpdir; }
   run bash -c "python3 - '$CONFIG' <<'PY'
 import json, sys
 cfg = json.load(open(sys.argv[1]))
-for name in ['spec-specifier','spec-builder','spec-verifier','spec-pr-opener']:
+for name in ['spec-specifier','spec-builder']:
     entry = cfg['agent'][name]
     assert 'tools' not in entry, name
     assert entry['prompt'] == '{file:agents/%s.md}' % name, name
@@ -124,18 +124,18 @@ PY"
   run bash -c "python3 - '$CONFIG' <<'PY'
 import json, sys
 a = json.load(open(sys.argv[1]))['agent']
-# verifier: T0 — only 25-verification.md may be edited, push denied
-v = a['spec-verifier']['permission']
-assert v['edit'] == {'specs/*/25-verification.md': 'allow', '*': 'deny'}, v['edit']
-assert v['bash']['git push*'] == 'deny'
-# pr-opener is the only ask-push agent
-asks = [n for n, e in a.items() if (e.get('permission', {}).get('bash', {}) or {}).get('git push*') == 'ask']
-assert asks == ['spec-pr-opener'], asks
-# builder: implementation allowed, acceptance/gates denied
+# no LLM agent holds git push authority (ADR 0035: scripts/open-spec-pr.sh owns it)
+for n, e in a.items():
+    push = (e.get('permission', {}).get('bash', {}) or {}).get('git push*')
+    assert push not in ('ask', 'allow'), (n, push)
+assert a['spec-specifier']['permission']['bash']['git push*'] == 'deny'
+assert a['spec-builder']['permission']['bash']['git push*'] == 'deny'
+# builder: implementation allowed, acceptance/gates/driver/PR scripts denied
 b = a['spec-builder']['permission']['edit']
 assert b['*'] == 'allow'
 for deny in ['specs/*/20-acceptance/**', 'scripts/check-*.sh', 'scripts/record-gate-run.sh',
              'scripts/run-mutation.sh', 'scripts/verify-production-deploy.sh', 'scripts/archive-spec.sh',
+             'scripts/open-spec-pr.sh', 'scripts/run-spec-build.sh',
              'runs.jsonl', 'specs/*/45-decisions.md']:
     assert b[deny] == 'deny', deny
 # specifier confined to specs/**

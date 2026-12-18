@@ -6,7 +6,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 CAP=120
-TRIMMED=(spec-builder spec-specifier spec-verifier spec-pr-opener spec-pipeline)
+TRIMMED=(spec-builder spec-specifier)
 DOCS="$REPO_ROOT/docs/spec-pipeline"
 
 @test "AC-038-03-01 — every formerly over-cap agent is at or under 120 lines" {
@@ -39,7 +39,7 @@ agent_mentions() {
 
 @test "unit — each trimmed agent points at the stage doc that now carries its procedure" {
   local agent
-  for agent in spec-builder spec-specifier spec-verifier spec-pr-opener; do
+  for agent in spec-builder spec-specifier; do
     agent_mentions "$agent" "docs/spec-pipeline/${agent#spec-}.md" || {
       echo "agents/$agent.md does not cite its stage doc" >&2
       return 1
@@ -50,8 +50,8 @@ agent_mentions() {
 # Stage doc + heading table for the procedures extracted out of the agent
 # prompts: "<doc under docs/spec-pipeline/>|<heading that must exist verbatim>".
 EXTRACTED_PROCEDURES=(
-  'verifier.md|## Checks in order'
-  'verifier.md|## Report format'
+  'builder.md|## Sequence, per task, in this order'
+  'builder.md|## Structure duties'
   'references/ux.md|## Applicability fast-path (typed judgment)'
   'references/ux.md|## 15-design.md template'
   'pr-opener.md|## Stage 5b — commit, push, open the draft PR'

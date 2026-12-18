@@ -20,7 +20,7 @@ fixture_tree() {
   local index_bytes="$1" refactorer_bytes="$2" stage
   mkdir -p "$TMPDIR_HELPER/docs/spec-pipeline"
   head -c "$index_bytes" /dev/zero | tr '\0' 'x' > "$TMPDIR_HELPER/docs/SPEC_PIPELINE.md"
-  for stage in specifier ux coder refactorer verifier mutation-runner pr-opener deployer; do
+  for stage in specifier ux coder refactorer builder mutation-runner pr-opener deployer; do
     printf 'x\n' > "$TMPDIR_HELPER/docs/spec-pipeline/$stage.md"
   done
   head -c "$refactorer_bytes" /dev/zero | tr '\0' 'x' \
@@ -34,7 +34,7 @@ fixture_tree() {
   [[ "$output" == *"Every stage reads at most 50% of the unsplit document."* ]]
   # one ratio line per stage agent, each <= 0.500
   local stage found=0
-  for stage in specifier ux coder refactorer verifier mutation-runner pr-opener deployer; do
+  for stage in specifier ux coder refactorer builder mutation-runner pr-opener deployer; do
     grep -qE "^$stage +[0-9]+ +0\.[0-4][0-9]{2}  ok$" <<< "$output" \
       || grep -qE "^$stage +[0-9]+ +0\.500  ok$" <<< "$output" \
       || { echo "stage $stage missing or over budget: $(grep -E "^$stage " <<< "$output")" >&2; return 1; }

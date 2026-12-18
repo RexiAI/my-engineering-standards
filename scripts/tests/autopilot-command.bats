@@ -15,14 +15,13 @@ teardown() { teardown_tmpdir; }
 
 @test "AC-035-06 — /autopilot runs one slug unattended with autopilot on and no human gate" {
   [ -f "$CMD" ]
-  grep -qxF 'agent: spec-pipeline' "$CMD"
   grep -qiF 'autopilot mode' "$CMD"
   grep -qF '$ARGUMENTS' "$CMD"
   grep -qiF 'autopilot is explicitly on' "$CMD"
   grep -qiF 'human review gate' "$CMD"
   grep -qiF 'never ask' "$CMD"
-  # delegates to the orchestrator rather than reimplementing the stages
-  grep -qF 'spec-pipeline' "$CMD"
+  # delegates to the deterministic build driver rather than reimplementing the stages
+  grep -qF 'scripts/run-spec-build.sh --autopilot $ARGUMENTS' "$CMD"
 }
 
 @test "AC-035-07 — /autopilot with several slugs is an ordered queue of independent runs" {
