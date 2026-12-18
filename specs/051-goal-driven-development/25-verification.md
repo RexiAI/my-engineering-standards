@@ -173,3 +173,103 @@ at: 2026-12-18T11:43:16Z
 Spot check passed: ADR/index, goal-contract doc, templates, builder loop/report/permissions, goal-contract gate no-op/validation/fences/fail-closed, build-driver wiring, worked example/pilot runbook/source row, and archive goal evidence assertions match the Given/When/Then scenarios.
 
 No unaccounted behavior found in the diff.
+
+# Post-PR CI check — round 1 (phase 2)
+
+- **Round**: 1 of max 3 (phase-2 counter independent of phase 1)
+- **PR**: https://github.com/RexiAI/my-engineering-standards/pull/140 (draft, OPEN, 1 commit)
+- **Head under test**: `6c3b78d5d4c4a64ba6b04a20d384392822fd08af`
+- **Round verdict**: not green — three checks terminal, all failing (no code fix applied)
+- **Observed**: 2026-12-18T12:16:31Z → 2026-12-18T12:17:04Z
+
+Status query (`bucket` is the PASS/FAIL parse rule):
+
+command: gh pr checks 140 --repo RexiAI/my-engineering-standards --json name,state,bucket,workflow,link
+exit: 0
+at: 2026-12-18T12:26:04Z
+
+```
+[{"bucket":"fail","link":"https://github.com/RexiAI/my-engineering-standards/actions/runs/50293407832/job/155128987606","name":"Validate","state":"FAILURE","workflow":"Self CI"},{"bucket":"fail","link":"https://github.com/RexiAI/my-engineering-standards/actions/runs/50293407982/job/155128989216","name":"Review PR / Review PR","state":"FAILURE","workflow":"PR Review Agent"},{"bucket":"fail","link":"https://github.com/RexiAI/my-engineering-standards/actions/runs/50293400297/job/155128963124","name":"Validate","state":"FAILURE","workflow":"Self CI"}]
+```
+
+Failing check IDs (`conclusion == "failure"` on head `6c3b78d`):
+
+command: gh api repos/RexiAI/my-engineering-standards/commits/6c3b78d5d4c4a64ba6b04a20d384392822fd08af/check-runs --jq '.check_runs[] | "\(.id)\t\(.name)\t\(.conclusion)"'
+exit: 0
+at: 2026-12-18T12:26:05Z
+
+```
+155128989216	Review PR / Review PR	failure
+155128987606	Validate	failure
+155128963124	Validate	failure
+```
+
+## Check 1 — `Review PR / Review PR` (run 50293407982) — environmental credential failure
+
+Failure excerpt (`gh run view 50293407982 --log-failed`, verbatim):
+
+```
+level=ERROR message="stream error" providerID=deepseek modelID=deepseek-v4-pro ... error.error="AI_APICallError: Authentication Fails (governor) (request_id: 7259794e-5eb3-4da2-a2df-478153239da1)"
+level=ERROR message="stream error" providerID=deepseek modelID=deepseek-v4-pro ... error.error="AI_APICallError: Authentication Fails (governor) (request_id: 37a7e9c3-e266-4472-a731-dced30654345)"
+Error: Authentication Fails (governor) (request_id: 37a7e9c3-e266-4472-a731-dced30654345)
+##[error]Process completed with exit code 1.
+```
+
+The review agent never reached the diff: the provider rejected the credential
+(`Authentication Fails (governor)`), the same signature spec 044/045 recorded. It is
+**not** a code or design failure and no builder fix applies; it is an environment/credential
+condition on the review provider and is not counted as green. No `Review-Verdict:` comment
+was produced for this head.
+
+## Checks 2 and 3 — `Validate` (Self CI runs 50293407832 / 50293400297) — archive-ordering gate
+
+Both runs fail only at the same step (`Check finished specs are archived`). Per-run step
+census: 19 green, 1 failed, 21 skipped. Failure excerpt (`gh run view 50293407832 --log-failed`,
+verbatim):
+
+```
+Check finished specs are archived
+  [FAIL] 051-goal-driven-development is finished (has 30-report.md) but not archived — missing docs/changes/051-goal-driven-development.md
+         Run: scripts/archive-spec.sh 051-goal-driven-development (stage 5d does this automatically)
+1 finished spec(s) not archived!
+##[error]Process completed with exit code 1.
+```
+
+This is the documented stage-ordering bootstrap (same as spec 044/045): `30-report.md`
+already exists at stage 5b, while the archive that satisfies `check-specs-archived.sh` is
+stage 5d's act, and 5d runs only after stage 5c writes `40-deploy.md`. The repo is a
+non-frontend lane, so 5c records `Verdict: SKIPPED` and 5d archives; it is not a defect in
+this spec's code and cannot be remediated before stage 5c/5d. The same ordering conflict
+means phase 2 cannot go green before stage 5d; flagged for the pipeline/human, not worked
+around by touching `check-specs-archived.sh` or archiving mid-loop (which would break the
+stage-5c/5d preconditions).
+
+## Fix routing (round 1)
+
+1. **Self CI archive gate** → orchestrator/stage-5d act: run stage 5c (records the
+   non-frontend skip) then stage 5d (`scripts/archive-spec.sh 051-goal-driven-development`).
+   If phase 2 must be green before stage 3, that ordering conflict is a pipeline-design
+   question for the human, not a code change in this PR.
+2. **Review PR agent** → environment: provider credential rejected
+   (`Authentication Fails (governor)`). Credential rotation/configuration, not code.
+
+Phase-2 round 1 of max 3 is consumed. No production code was changed in this round.
+
+## Local suite re-check (clean environment)
+
+The inherited `SPEC_FIX_*` env leaked into the driver tests' child stubs, so the suite was
+re-run with those variables cleared; the failing test `AC-049-14` passes in isolation and
+in the full suite.
+
+command: env -u SPEC_FIX_PHASE -u SPEC_FIX_ROUND -u SPEC_FAILING_GATES -u SPEC_FIX_EVIDENCE scripts/agent-test-summary.sh --run /tmp/opencode/full-test-phase2.log -- bats scripts/tests
+exit: 0
+at: 2026-12-18T12:32:52Z
+
+```
+SUMMARY: mode=run exit=0 signal=0 log_lines=1430 log=/tmp/opencode/full-test-phase2.log
+1429 ok, 0 not ok
+```
+
+Targeted driver suite (same env clearing): `bats scripts/tests/run-spec-build.bats` — 8/8 ok, exit 0.
+`scripts/check-audit-trail.sh 051-goal-driven-development` — exit 0.
+`scripts/check-goal-contract.sh 051-goal-driven-development` — exit 0.
