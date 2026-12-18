@@ -21,6 +21,9 @@ enforces it mechanically at pipeline end (see §The gate below).
 | PR Opener (`spec-pr-opener`) | `30-report.md` | PR URL and commit count, appended after the PR opens |
 | Deploy verification | `40-deploy.md` | Deploy URL, build status (pass/fail/skip), health check status, E2E verdict (pass/fail/skip), timestamp, phase-3 attempt count, verdict (PASS/FAIL/ESCALATED/SKIPPED) — written by `scripts/verify-production-deploy.sh` |
 
+When `12-goal.md` exists, `30-report.md` requires a `## Goal` section recording
+the baseline, final metric, attempt count, kept/discarded counts, and the final verifier output.
+
 The builder (`spec-builder`) owns the report and the verification artifact; the Verifier in split
 profile writes `25-verification.md` itself. The claims become auditable because
 the gates are executed and their exit codes recorded, not because a second agent
