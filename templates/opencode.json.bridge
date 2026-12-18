@@ -24,6 +24,8 @@
         "edit": {
           "specs/*/00-informal.md": "deny",
           "specs/*/20-acceptance/**": "deny",
+          "specs/*/12-goal.md": "deny",
+          "**/goal-verify*": "deny",
           "**/check-code-principles.sh": "deny",
           "**/pmd*.xml": "deny",
           "**/*golangci*.yml": "deny",

@@ -86,21 +86,65 @@ the existing demotion of `testify`/`gomock` to optional.
 
 ## Test-lane capture
 
-Run each per-task suite through
-`scripts/agent-test-summary.sh --run <log-path> -- <real command>` and read only
-its stdout — the signal lines plus the one `SUMMARY:` line, never the log file.
-The log is author feedback, not evidence.
+Test output is captured, never pasted. Run each per-task suite through
+`scripts/agent-test-summary.sh --run "${TMPDIR:-/tmp}/pipeline/<slug>-<stage>-<check>.log" -- <real command>`
+and read only its stdout (signal lines + `SUMMARY:`), never the log file. When
+recording the full test suite in `25-verification.md`, append the full log with
+this recipe:
+
+```
+{ printf '## Raw log: <check>\n\ncommand: %s\nexit: %s\nat: %s\n\n' "$CMD" "$XC" "$AT"; cat "$LOG"; } >> specs/NNN-slug/25-verification.md
+```
+
+The `## Evidence: <check>` body is the `SUMMARY:` line, the signal lines, and
+`full log: §Raw log: <check>`. `command:` carries the real command verbatim
+after `--`; `exit:` is the wrapped command's status, unchanged. For the suite the
+pointer is `full log: §Raw log: full test suite`. Only the test-suite lane is
+filtered: the design-principles gate and the complexity linters are invoked
+directly, so every `FAIL` and `WARN` line must be recorded verbatim.
+
+## Goal loop (when `12-goal.md` exists)
+
+Full contract: `docs/spec-pipeline/goal-contract.md`. When
+`specs/NNN-slug/12-goal.md` exists, run its verifier once before edits to
+capture the baseline metric. For each attempt: change code, run the verifier,
+keep the change only when the primary metric improves and guard metrics stay
+green; otherwise discard it and restore the pre-attempt state from the
+attempt's saved diff. Log every attempt.
+
+The builder never edits `12-goal.md`, the verifier command/script, fenced
+paths, or guard-metric tests.
+
+Stop on `GOAL MET`, after `30` attempts, or after `5` consecutive
+non-improving attempts, whichever comes first. Exhaustion stops the loop and
+reports; it never continues automatically. This goal-loop budget is independent
+of and does not consume the max-3 Phase 1/2/3 gate-failure remediation budgets.
+
+Attempt records are one markdown file per attempt at
+`specs/NNN-slug/50-attempts/NN-<slug>.md` (two-digit zero-padded attempt
+number, lowercase kebab slug). Each file carries the labels `Strategy:`,
+`Metric before:`, `Metric after:`, `Decision:` (`kept` or `discarded`),
+`Files touched:`, and a `Diff:` fenced block containing the attempted patch
+(empty block when the attempt changed no tracked file). Restore the pre-attempt
+state from that saved diff before the next attempt. A new attempt adds a new
+file; an existing attempt file is never overwritten.
+
+When `12-goal.md` exists, `30-report.md` carries a `## Goal` section with the
+baseline, final metric, attempt count, kept/discarded counts, and the final verifier output. The deterministic gate id `goal-contract` —
+`scripts/check-goal-contract.sh` — validates the contract, attempt records,
+report evidence, and fences.
 
 ## Report and audit
 
 - Write `32-final-audit.md` before the first fix: `## Incomplete`,
   `## Assumed without checking`, `## Not exercised`. Resolve or justify each entry
   in `30-report.md`.
-- Write `30-report.md`: complexity summary, gate results, final test status, and
-  the remediation record.
+- Write `30-report.md`: complexity summary, gate results, final test status, the
+  `## Goal` section when `12-goal.md` exists, and the remediation record.
 - `scripts/run-mutation.sh --evidence` is the only writer of the
   `## Mutation testing` block.
-- Record gate executions through `scripts/record-gate-run.sh`.
+- Record gate executions through `scripts/record-gate-run.sh`, including gate id
+  `goal-contract` (`scripts/check-goal-contract.sh`) when `12-goal.md` exists.
 
 ## Re-fixing a local gate failure (phase 1)
 

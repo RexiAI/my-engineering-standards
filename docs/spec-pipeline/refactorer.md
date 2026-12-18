@@ -14,4 +14,4 @@ Run the suite after each extraction through
 its stdout — the signal lines plus the one `SUMMARY:` line, never the log file.
 The log is author feedback, not evidence: this stage leaves no report artifact.
 The shape, and the canonical append recipe used by the stages that do write
-evidence, live in `docs/spec-pipeline/verifier.md §Test-log capture`.
+evidence, live in `docs/spec-pipeline/builder.md §Test-lane capture`.

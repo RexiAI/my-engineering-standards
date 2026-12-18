@@ -44,6 +44,11 @@ Prune as you go: if two scenarios test the same behavior, keep one. If a scenari
 impossible given the domain (e.g. testing a negative price when construction
 already rejects it), do not write it.
 
+3. `specs/NNN-slug/12-goal.md` — an optional goal contract, emitted only when a
+   yes/no verifier command can be written. If it cannot, omit `12-goal.md` and
+   use SDD; never invent a verifier or a goal. Follow
+   `docs/spec-pipeline/goal-contract.md` for the six sections.
+
 ## Design read (conditional)
 
 When the informal spec names a UI surface — a landing/marketing page, a
