@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.2...v1.60.0) (2026-12-18)
+
+
+### Features
+
+* **049-two-agent-spec-pipeline:** implement 049-two-agent-spec-pipeline ([#137](https://github.com/RexiAI/my-engineering-standards/issues/137)) ([4a2cb43](https://github.com/RexiAI/my-engineering-standards/commit/4a2cb4320826b3906df9dfe4e4658af33c1c2684))
+
 ## [1.59.2](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.1...v1.59.2) (2026-12-14)
 
 
