@@ -92,7 +92,7 @@ run_driver() {
   [ "${calls[10]}" = "verify-production-deploy.sh" ]
   [ "${calls[11]}" = "open-spec-pr.sh" ]
 
-  grep -q "run-mutation.sh --evidence specs/049-sample/30-report.md" "$CALL_LOG"
+  grep -q "run-mutation.sh --tier mvp --risk standard --evidence specs/049-sample/30-report.md" "$CALL_LOG"
   grep -q "open-spec-pr.sh --stage 5b 049-sample" "$CALL_LOG"
   grep -q "verify-production-deploy.sh specs/049-sample" "$CALL_LOG"
   grep -q "open-spec-pr.sh --stage 5d 049-sample" "$CALL_LOG"
@@ -285,5 +285,42 @@ EOF
   chmod +x "$STUBS/judgment-preflight.sh"
 
   run run_driver --require-judgment 049-sample
+  [ "$status" -ne 0 ]
+}
+
+@test "unit: run-spec-build passes --tier and --risk to run-mutation.sh (defaulting to mvp and standard)" {
+  # Default tier (mvp) and default risk (standard)
+  run run_driver 049-sample
+  [ "$status" -eq 0 ]
+  grep -q "run-mutation.sh --tier mvp --risk standard --evidence specs/049-sample/30-report.md" "$CALL_LOG"
+
+  # Explicit --tier production + high risk from detect-risk-profile.sh
+  cat > "$STUBS/detect-risk-profile.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "risk=high"
+echo "reason=diff:internal/payments/charge.go"
+EOF
+  chmod +x "$STUBS/detect-risk-profile.sh"
+
+  : > "$CALL_LOG"
+  run env SPEC_RISK_CMD="$STUBS/detect-risk-profile.sh" \
+    SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
+    SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
+    SPEC_BUILDER_CMD="$STUBS/spec-builder" \
+    SPEC_TEST_CMD="$STUBS/run-tests" \
+    SPEC_TRACEABILITY_CMD="$STUBS/check-scenario-traceability.sh" \
+    SPEC_PRINCIPLES_CMD="$STUBS/check-code-principles.sh" \
+    SPEC_SECRETS_CMD="$STUBS/check-no-hardcoded-secrets.sh" \
+    SPEC_AUDIT_CMD="$STUBS/check-audit-trail.sh" \
+    SPEC_MUTATION_CMD="$STUBS/run-mutation.sh" \
+    SPEC_PR_CMD="$STUBS/open-spec-pr.sh" \
+    SPEC_CI_CHECK_CMD="$STUBS/gh-ci-check" \
+    SPEC_DEPLOY_CMD="$STUBS/verify-production-deploy.sh" \
+    bash -c "cd '$WORK' && '$SCRIPT' --tier production 049-sample"
+  [ "$status" -eq 0 ]
+  grep -q "run-mutation.sh --tier production --risk high --evidence specs/049-sample/30-report.md" "$CALL_LOG"
+
+  # Invalid --tier rejected
+  run run_driver --tier bogus 049-sample
   [ "$status" -ne 0 ]
 }

@@ -15,12 +15,13 @@
 #   9. Stage 5d open-spec-pr.sh --stage 5d <slug>
 #
 # Usage:
-#   scripts/run-spec-build.sh [--autopilot] [--require-judgment] <NNN-slug> [<NNN-slug> ...]
+#   scripts/run-spec-build.sh [--autopilot] [--require-judgment] [--tier <mvp|production|multi-service|unknown>] <NNN-slug> [<NNN-slug> ...]
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUTOPILOT=0
 REQUIRE_JUDGMENT="${JUDGMENT_REQUIRED:-0}"
+TIER="${SPEC_TIER:-mvp}"
 SLUGS=()
 MANIFEST_FILE=""
 LAST_STOP_REASON=""
@@ -29,6 +30,13 @@ LAST_PR_URL=""
 die() {
   echo "ERROR: $*" >&2
   exit 1
+}
+
+validate_tier() {
+  case "$1" in
+    mvp|production|multi-service|unknown) ;;
+    *) die "invalid --tier '$1' (expected mvp, production, multi-service, or unknown)" ;;
+  esac
 }
 
 parse_args() {
@@ -40,12 +48,16 @@ parse_args() {
     case "$1" in
       --autopilot) AUTOPILOT=1; shift ;;
       --require-judgment) REQUIRE_JUDGMENT=1; shift ;;
+      --tier)
+        [ "$#" -ge 2 ] || die "--tier requires an argument (mvp|production|multi-service|unknown)"
+        TIER="$2"; shift 2 ;;
       autopilot|AUTOPILOT) AUTOPILOT=1; shift ;;
       -*) die "unknown option '$1'" ;;
       *) SLUGS+=("$1"); shift ;;
     esac
   done
-  [ "${#SLUGS[@]}" -gt 0 ] || die "usage: run-spec-build.sh [--autopilot] [--require-judgment] <NNN-slug> [<NNN-slug> ...]"
+  validate_tier "$TIER"
+  [ "${#SLUGS[@]}" -gt 0 ] || die "usage: run-spec-build.sh [--autopilot] [--require-judgment] [--tier <tier>] <NNN-slug> [<NNN-slug> ...]"
 }
 
 run_judgment_preflight() {
@@ -169,12 +181,28 @@ run_phase1_loop() {
   return 1
 }
 
+detect_risk() {
+  local risk_cmd="${SPEC_RISK_CMD:-$SCRIPT_DIR/detect-risk-profile.sh}"
+  local base_ref="${SPEC_BASE_REF:-main}"
+  local out="" parsed=""
+  if [ -x "$risk_cmd" ]; then
+    out="$("$risk_cmd" --diff "$base_ref" 2>/dev/null || true)"
+    parsed="$(printf '%s\n' "$out" | sed -n 's/^risk=//p' | head -1)"
+  fi
+  case "$parsed" in
+    high|standard) printf '%s' "$parsed" ;;
+    *) printf 'standard' ;;
+  esac
+}
+
 run_mutation_and_stage_5b() {
   local slug="$1"
   local mut_cmd="${SPEC_MUTATION_CMD:-$SCRIPT_DIR/run-mutation.sh}"
   local pr_cmd="${SPEC_PR_CMD:-$SCRIPT_DIR/open-spec-pr.sh}"
+  local risk
+  risk="$(detect_risk)"
 
-  "$mut_cmd" --evidence "specs/$slug/30-report.md" || {
+  "$mut_cmd" --tier "$TIER" --risk "$risk" --evidence "specs/$slug/30-report.md" || {
     LAST_STOP_REASON="mutation gate failed"
     return 1
   }
