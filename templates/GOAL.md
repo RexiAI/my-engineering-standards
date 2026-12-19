@@ -7,6 +7,7 @@ Target: <measurable target>
 
 ## Verification
 
+<!-- The verifier script must exist on the base branch before this spec branch. -->
 Exact command: `<exact verifier command>`
 Verifier path: scripts/goal-verify.sh
 Fixed fixture/dataset: `<fixed fixture or dataset path>`

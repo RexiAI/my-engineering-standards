@@ -23,6 +23,8 @@ enforces it mechanically at pipeline end (see §The gate below).
 
 When `12-goal.md` exists, `30-report.md` requires a `## Goal` section recording
 the baseline, final metric, attempt count, kept/discarded counts, and the final verifier output.
+`scripts/check-goal-contract.sh` enforces this content and is also a
+`scripts/open-spec-pr.sh` precondition for goal-driven specs.
 
 The builder (`spec-builder`) owns the report and the verification artifact; the Verifier in split
 profile writes `25-verification.md` itself. The claims become auditable because

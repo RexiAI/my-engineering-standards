@@ -49,7 +49,8 @@ path:` line, fixed fixture/dataset, `GOAL MET` and `NOT YET`), `## Guard
 metrics`, `## Fences` (fenced block with one path or glob per line, listing the
 verifier path), `## Budget` (max attempts default 30, stall rule default 5
 consecutive non-improving attempts, stop-and-report on exhaustion), and
-`## Delivery` (before/after metric, kept/discarded attempts). The full contract
+`## Delivery` (before/after metric, kept/discarded attempts). The verifier path
+must already exist on the base branch before the spec branch. The full contract
 is `docs/spec-pipeline/goal-contract.md`. This does not change the
 `10-tasks.md` or `20-acceptance/` format.
 

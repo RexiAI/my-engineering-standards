@@ -46,7 +46,7 @@ Read `docs/SPEC_PIPELINE.md` (`§Stages`, `§Artifact layout`, `§Stop-and-Ask d
    otherwise it records `Design: skipped (no UI surface)` in `10-tasks.md`. There
    is no separate UX stage or agent.
 6. **Human review gate (or autopilot continuation)**:
-   - **Normal mode**: Print the clickable paths to `specs/NNN-slug/10-tasks.md`, `specs/NNN-slug/20-acceptance/`, and `specs/NNN-slug/15-design.md` (if created), plus any open questions raised by `spec-specifier`. **Stop here** — never proceed to Stage 2 (`/build`) without human approval.
+   - **Normal mode**: Print the clickable paths to `specs/NNN-slug/10-tasks.md`, `specs/NNN-slug/20-acceptance/`, `specs/NNN-slug/12-goal.md` (if created), and `specs/NNN-slug/15-design.md` (if created), plus any open questions raised by `spec-specifier`. **Stop here** — never proceed to Stage 2 (`/build`) without human approval.
    - **Autopilot mode**: Do not pause for human review; immediately execute the `build` skill procedure for `NNN-slug` with autopilot enabled.
 
 ## What it is not

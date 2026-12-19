@@ -33,7 +33,7 @@ heading_order() { # heading_order <file> <heading...> — asserts each heading i
   done
 }
 
-# seed_valid_goal_spec <specs_dir> <slug> — writes a valid goal contract.
+# seed_valid_goal_spec <specs_dir> <slug> — writes a valid goal contract and report.
 seed_valid_goal_spec() {
   local specs_dir="$1" slug="$2" d="$1/$2"
   mkdir -p "$d"
@@ -71,6 +71,26 @@ Metric after: 150 ms
 Kept attempts: 1
 Discarded attempts: 0
 EOF
+  cat > "$d/30-report.md" <<'EOF'
+# Report
+
+## Goal
+Baseline: 420 ms p95
+Final metric: 150 ms p95
+Attempt count: 2
+Kept attempts: 1
+Discarded attempts: 1
+Final verifier output: GOAL MET
+EOF
+}
+
+# setup_main_repo <dir> — temp git repo on branch main (gate base-ref default).
+setup_main_repo() {
+  local dir="$1"
+  mkdir -p "$dir"
+  git -C "$dir" init -q -b main
+  git -C "$dir" config user.email "test@example.com"
+  git -C "$dir" config user.name "Test"
 }
 
 # seed_archive_repo <slug> <goal:yes|no> — a finished spec in a scratch repo.
@@ -242,7 +262,7 @@ seed_archive_repo() {
   git -C "$repo2" commit -qm base
   run bash -c "cd '$repo2' && FENCED_PATHS='never/match' GUARD_COMMANDS='exit 1' METRIC_CMD='touch $metric_marker; echo 1' bash '$VERIFY_TEMPLATE'"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"FAIL:"* ]]
+  [[ "$output" == *"FAIL: guard metric failed"* ]]
   [ ! -e "$metric_marker" ]
 }
 
@@ -403,8 +423,9 @@ PY
   [ "$status" -eq 1 ]
   [[ "$output" == *"Decision"* ]]
 
-  # 30-report.md without a ## Goal section
+  # 30-report.md without a ## Goal section (isolated from the bad attempt above)
   seed_valid_goal_spec "$specs" "$slug"
+  rm -rf "$specs/$slug/50-attempts"
   printf '# Report\n\nAll gates green.\n' > "$specs/$slug/30-report.md"
   run bash "$GATE" "$slug" "$specs"
   [ "$status" -eq 1 ]
@@ -418,6 +439,9 @@ PY
   git -C "$repo" config user.email "t@example.com"
   git -C "$repo" config user.name "T"
   printf 'base\n' > "$repo/tests/base.txt"
+  mkdir -p "$repo/scripts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
   seed_valid_goal_spec "$repo/specs" "900-goal"
   git -C "$repo" add -A
   git -C "$repo" commit -qm base
@@ -515,6 +539,8 @@ PY
   grep -qF 'Metric after: 380' "$archive"
   grep -qF 'Decision: kept' "$archive"
   grep -qF 'Decision: discarded' "$archive"
+  grep -qF 'Files touched: src/a.js' "$archive"
+  grep -qF 'Files touched: src/b.js' "$archive"
   local first_line second_line
   first_line="$(grep -n '^### 01-first-try$' "$archive" | cut -d: -f1)"
   second_line="$(grep -n '^### 02-second-try$' "$archive" | cut -d: -f1)"
@@ -541,4 +567,313 @@ PY
   run bash "$GATE" 903-unit "$specs"
   [ "$status" -eq 1 ]
   [[ "$output" == *"Strategy"* ]]
+}
+
+
+@test "unit: verifier template rejects empty, non-numeric, and unconfigured metrics" {
+  local repo="$TMPDIR_HELPER/gv-metric-validation"
+  setup_main_repo "$repo"
+  printf 'base\n' > "$repo/file.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='true' THRESHOLD='200' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"NOT YET"* ]]
+  [[ "$output" != *"GOAL MET"* ]]
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='echo garbage' THRESHOLD='200' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"NOT YET"* ]]
+  [[ "$output" != *"GOAL MET"* ]]
+
+  run bash -c "cd '$repo' && env -u METRIC_CMD -u THRESHOLD FENCED_PATHS='never/match' GUARD_COMMANDS='true' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"NOT YET"* ]]
+  [[ "$output" != *"GOAL MET"* ]]
+}
+
+@test "unit: verifier template supports LOWER_IS_BETTER=1 and LOWER_IS_BETTER=0" {
+  local repo="$TMPDIR_HELPER/gv-direction"
+  setup_main_repo "$repo"
+  printf 'base\n' > "$repo/file.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='echo 150' THRESHOLD='200' LOWER_IS_BETTER='1' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"GOAL MET"* ]]
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='echo 250' THRESHOLD='200' LOWER_IS_BETTER='0' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"GOAL MET"* ]]
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='echo 150' THRESHOLD='200' LOWER_IS_BETTER='0' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"NOT YET"* ]]
+
+  run bash -c "cd '$repo' && FENCED_PATHS='never/match' GUARD_COMMANDS='true' METRIC_CMD='echo 250' THRESHOLD='200' LOWER_IS_BETTER='1' bash '$VERIFY_TEMPLATE'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"NOT YET"* ]]
+}
+
+@test "unit: verifier template fails clearly when the verifier is new vs base" {
+  local repo="$TMPDIR_HELPER/gv-lifecycle"
+  setup_main_repo "$repo"
+  printf 'base\n' > "$repo/file.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+  mkdir -p "$repo/scripts"
+  cp "$VERIFY_TEMPLATE" "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  run bash -c "cd '$repo' && bash scripts/goal-verify.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"does not exist on base"* ]]
+
+  git -C "$repo" add scripts/goal-verify.sh
+  git -C "$repo" commit -qm "verifier on base"
+  printf '\n# changed\n' >> "$repo/scripts/goal-verify.sh"
+  run bash -c "cd '$repo' && bash scripts/goal-verify.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"fenced path changed: scripts/goal-verify.sh"* ]]
+}
+
+@test "unit: verifier template detects renamed, ignored, and deleted fence changes" {
+  local repo="$TMPDIR_HELPER/gv-fences"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/tests"
+  printf 'base\n' > "$repo/tests/a.txt"
+  printf 'ignored/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/scripts"
+  cp "$VERIFY_TEMPLATE" "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  git -C "$repo" mv tests/a.txt src/a.txt 2>/dev/null || { mkdir -p "$repo/src"; mv "$repo/tests/a.txt" "$repo/src/a.txt"; git -C "$repo" add -A; }
+  run bash -c "cd '$repo' && FENCED_PATHS='tests/' METRIC_CMD='echo 1' THRESHOLD='200' bash scripts/goal-verify.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"tests/a.txt"* ]]
+
+  git -C "$repo" reset -q --hard HEAD
+  mkdir -p "$repo/ignored" "$repo/tests"
+  printf 'secret\n' > "$repo/ignored/cache.txt"
+  run bash -c "cd '$repo' && FENCED_PATHS='ignored/' METRIC_CMD='echo 1' THRESHOLD='200' bash scripts/goal-verify.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"ignored/cache.txt"* ]]
+
+  rm -f "$repo/ignored/cache.txt"
+  git -C "$repo" rm -q tests/a.txt
+  run bash -c "cd '$repo' && FENCED_PATHS='tests/' METRIC_CMD='echo 1' THRESHOLD='200' bash scripts/goal-verify.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"tests/a.txt"* ]]
+}
+
+@test "unit: goal gate passes a valid contract with Diff block and base verifier" {
+  local repo="$TMPDIR_HELPER/gate-valid"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/scripts" "$repo/specs/904-valid/50-attempts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "904-valid"
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nDecision: kept\nFiles touched: src/a.js\n\nDiff:\n```\n+change\n```\n' \
+    > "$repo/specs/904-valid/50-attempts/01-first.md"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+  run bash -c "cd '$repo' && bash '$GATE' 904-valid"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS"* ]]
+}
+
+@test "unit: goal gate rejects missing/invalid Diff, bad filename, and labels only inside Diff" {
+  local repo="$TMPDIR_HELPER/gate-attempts"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/scripts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "905-att"
+  mkdir -p "$repo/specs/905-att/50-attempts"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+  local att="$repo/specs/905-att/50-attempts"
+
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nDecision: kept\nFiles touched: a\n' > "$att/01-nodiff.md"
+  run bash -c "cd '$repo' && bash '$GATE' 905-att"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"lacks a Diff: line"* ]]
+  rm -f "$att/01-nodiff.md"
+
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nDecision: kept\nFiles touched: a\n\nDiff:\n```\n+change\n' > "$att/01-unclosed.md"
+  run bash -c "cd '$repo' && bash '$GATE' 905-att"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not followed by a fenced block"* ]]
+  rm -f "$att/01-unclosed.md"
+
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nDecision: kept\nFiles touched: a\n\nDiff:\n```\n```\n' > "$att/01-Bad.md"
+  run bash -c "cd '$repo' && bash '$GATE' 905-att"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid filename"* ]]
+  rm -f "$att/01-Bad.md"
+
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nFiles touched: a\n\nDiff:\n```\n Decision: kept\n```\n' > "$att/01-context.md"
+  run bash -c "cd '$repo' && bash '$GATE' 905-att"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Decision"* ]]
+  [[ "$output" == *"missing"* ]]
+}
+
+@test "unit: goal gate requires every attempt label and allows empty Diff block" {
+  local repo="$TMPDIR_HELPER/gate-labels"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/scripts" "$repo/specs/906-labels/50-attempts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "906-labels"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+  local att="$repo/specs/906-labels/50-attempts" label content
+  for label in "Strategy" "Metric before" "Metric after" "Files touched" "Decision"; do
+    content="Strategy: s
+Metric before: 10
+Metric after: 5
+Decision: kept
+Files touched: a
+
+Diff:
+\`\`\`
+\`\`\`
+"
+    printf '%s' "$content" | grep -v "^${label}:" > "$att/01-missing.md"
+    run bash -c "cd '$repo' && bash '$GATE' 906-labels"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"$label"* ]]
+    rm -f "$att/01-missing.md"
+  done
+  printf 'Strategy: s\nMetric before: 10\nMetric after: 5\nDecision: kept\nFiles touched: a\n\nDiff:\n```\n```\n' \
+    > "$att/01-empty-diff.md"
+  run bash -c "cd '$repo' && bash '$GATE' 906-labels"
+  [ "$status" -eq 0 ]
+}
+
+@test "unit: goal gate validates report content and missing report" {
+  local repo="$TMPDIR_HELPER/gate-report"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/scripts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "907-rep"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  rm -f "$repo/specs/907-rep/30-report.md"
+  run bash -c "cd '$repo' && bash '$GATE' 907-rep"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"30-report.md"* ]]
+
+  printf '# Report\n\n## Goal\nplaceholder\n' > "$repo/specs/907-rep/30-report.md"
+  run bash -c "cd '$repo' && bash '$GATE' 907-rep"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"baseline"* ]]
+  [[ "$output" == *"final metric"* ]]
+  [[ "$output" == *"attempt count"* ]]
+  [[ "$output" == *"kept"* ]]
+  [[ "$output" == *"discarded"* ]]
+
+  printf '# Report\n\n## Goal\nBaseline: 10\nFinal metric: 5\nAttempts: 1\nKept attempts: 1\nDiscarded attempts: 0\n' \
+    > "$repo/specs/907-rep/30-report.md"
+  run bash -c "cd '$repo' && bash '$GATE' 907-rep"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"final verifier output"* ]]
+}
+
+@test "unit: goal gate rejects unsafe verifier paths and new/changed verifier vs base" {
+  local repo="$TMPDIR_HELPER/gate-verifier"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/scripts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "908-ver"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  sed -i 's#^Verifier path: .*#Verifier path: ../escape.sh#' "$repo/specs/908-ver/12-goal.md"
+  run bash -c "cd '$repo' && bash '$GATE' 908-ver"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"repo-relative"* ]]
+  sed -i 's#^Verifier path: .*#Verifier path: /tmp/escape.sh#' "$repo/specs/908-ver/12-goal.md"
+  run bash -c "cd '$repo' && bash '$GATE' 908-ver"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"repo-relative"* ]]
+  seed_valid_goal_spec "$repo/specs" "908-ver"
+
+  printf '# changed\n' > "$repo/scripts/goal-verify.sh"
+  run bash -c "cd '$repo' && bash '$GATE' 908-ver"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fenced path changed: scripts/goal-verify.sh"* ]]
+  git -C "$repo" checkout -q -- scripts/goal-verify.sh
+
+  rm -f "$repo/scripts/goal-verify.sh"
+  run bash -c "cd '$repo' && bash '$GATE' 908-ver"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fenced path changed: scripts/goal-verify.sh"* ]]
+
+  git -C "$repo" checkout -q -- scripts/goal-verify.sh
+  rm -rf "$repo/specs/908-ver"
+  mkdir -p "$repo/specs/908-ver"
+  seed_valid_goal_spec "$repo/specs" "909-new-ver"
+  python3 - "$repo/specs/909-new-ver/12-goal.md" <<'PY2'
+import sys
+p=sys.argv[1]
+s=open(p).read().replace('scripts/goal-verify.sh', 'scripts/new-verifier.sh')
+open(p,'w').write(s)
+PY2
+  mkdir -p "$repo/scripts"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/new-verifier.sh"
+  chmod +x "$repo/scripts/new-verifier.sh"
+  run bash -c "cd '$repo' && bash '$GATE' 909-new-ver"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not exist on base"* ]]
+  [[ "$output" != *"fenced path changed: scripts/new-verifier.sh"* ]]
+}
+
+@test "unit: goal gate catches renamed, deleted, ignored, and glob fenced paths" {
+  local repo="$TMPDIR_HELPER/gate-fences"
+  setup_main_repo "$repo"
+  mkdir -p "$repo/tests" "$repo/src" "$repo/scripts"
+  printf 'base\n' > "$repo/tests/a.txt"
+  printf 'ignored/\n' > "$repo/.gitignore"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/scripts/goal-verify.sh"
+  chmod +x "$repo/scripts/goal-verify.sh"
+  seed_valid_goal_spec "$repo/specs" "910-fences"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm base
+
+  git -C "$repo" mv tests/a.txt src/a.txt
+  run bash -c "cd '$repo' && bash '$GATE' 910-fences"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"tests/a.txt"* ]]
+  git -C "$repo" reset -q --hard HEAD
+
+  mkdir -p "$repo/ignored"
+  printf 'x\n' > "$repo/ignored/cache.txt"
+  run bash -c "cd '$repo' && bash '$GATE' 910-fences"
+  [ "$status" -eq 0 ]
+  sed -i '/^tests\/$/a ignored/' "$repo/specs/910-fences/12-goal.md"
+  sed -i '/^tests\/$/a tests/*.js' "$repo/specs/910-fences/12-goal.md"
+  run bash -c "cd '$repo' && bash '$GATE' 910-fences"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ignored/cache.txt"* ]]
+  rm -f "$repo/ignored/cache.txt"
+
+  mkdir -p "$repo/tests/sub"
+  printf 'x\n' > "$repo/tests/sub/deep.js"
+  run bash -c "cd '$repo' && bash '$GATE' 910-fences"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"tests/sub/deep.js"* ]]
+  rm -rf "$repo/tests/sub"
+
+  git -C "$repo" rm -q tests/a.txt
+  run bash -c "cd '$repo' && bash '$GATE' 910-fences"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"tests/a.txt"* ]]
 }

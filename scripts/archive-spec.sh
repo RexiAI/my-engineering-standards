@@ -196,8 +196,19 @@ EMBEDDED_DOCS=" 00-informal.md 10-tasks.md 25-verification.md 30-report.md "
       attempt_name="${attempt_name%.md}"
       echo ""
       echo "### $attempt_name"
-      for label in "Strategy" "Metric before" "Metric after" "Decision"; do
-        value="$(sed -nE "s/^[[:space:]]*(-[[:space:]]*)?${label}:[[:space:]]*(.*)$/\2/p" "$attempt" | head -1)"
+      for label in "Strategy" "Metric before" "Metric after" "Decision" "Files touched"; do
+        value="$(awk -v label="$label" '
+          {
+            line=$0
+            sub(/^[[:space:]]*(-[[:space:]]*)?/, "", line)
+            if (index(line, label ":") == 1) {
+              v=substr(line, length(label) + 2)
+              sub(/^[[:space:]]*/, "", v)
+              sub(/[[:space:]]+$/, "", v)
+              print v
+              exit
+            }
+          }' "$attempt")"
         echo "- ${label}: ${value}"
       done
     done

@@ -303,3 +303,57 @@ EOF
     bash -c "cd '$WORK' && '$SCRIPT' --stage repush --dry-run 049-sample"
   [ "$status" -ne 0 ]
 }
+
+@test "unit: open-spec-pr runs the goal-contract gate for 12-goal specs" {
+  setup_spec_fixture "049-sample"
+  printf '# 12-goal.md\n' > "$WORK/specs/049-sample/12-goal.md"
+  cat > "$STUB_BIN/goal-ok.sh" <<'EOS'
+#!/usr/bin/env bash
+echo "GOAL_CALL $*" >> "${CALL_LOG:-/dev/null}"
+exit 0
+EOS
+  cat > "$STUB_BIN/goal-fail.sh" <<'EOS'
+#!/usr/bin/env bash
+echo "GOAL_FAIL_CALL $*" >> "${CALL_LOG:-/dev/null}"
+echo "FAIL goal-contract violation" >&2
+exit 1
+EOS
+  chmod +x "$STUB_BIN/goal-ok.sh" "$STUB_BIN/goal-fail.sh"
+  local log="$BATS_TEST_TMPDIR/goal.log" head_before
+  head_before="$(git -C "$WORK" rev-parse HEAD)"
+
+  run env \
+    CALL_LOG="$log" \
+    OPEN_SPEC_PR_AUDIT_CMD="$STUB_BIN/audit-ok.sh" \
+    OPEN_SPEC_PR_GOAL_CONTRACT_CMD="$STUB_BIN/goal-fail.sh" \
+    OPEN_SPEC_PR_GH_CMD="$STUB_BIN/gh" \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage 5b --dry-run 049-sample"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"goal-contract gate failed"* ]]
+  grep -q "GOAL_FAIL_CALL 049-sample" "$log"
+  [ "$(git -C "$WORK" rev-parse HEAD)" = "$head_before" ]
+
+  : > "$log"
+  run env \
+    CALL_LOG="$log" \
+    OPEN_SPEC_PR_AUDIT_CMD="$STUB_BIN/audit-ok.sh" \
+    OPEN_SPEC_PR_GOAL_CONTRACT_CMD="$STUB_BIN/goal-ok.sh" \
+    OPEN_SPEC_PR_GH_CMD="$STUB_BIN/gh" \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage 5b --dry-run 049-sample"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"goal-ok.sh 049-sample"* ]]
+  grep -q "GOAL_CALL 049-sample" "$log"
+
+  rm -f "$WORK/specs/049-sample/12-goal.md"
+  : > "$log"
+  run env \
+    CALL_LOG="$log" \
+    OPEN_SPEC_PR_AUDIT_CMD="$STUB_BIN/audit-ok.sh" \
+    OPEN_SPEC_PR_GOAL_CONTRACT_CMD="$STUB_BIN/goal-fail.sh" \
+    GITHUB_TOKEN="stub-token" GH_TOKEN="stub-token" \
+    bash -c "cd '$WORK' && '$SCRIPT' --stage 5b --dry-run 049-sample"
+  [ "$status" -eq 0 ]
+  ! grep -q 'GOAL_FAIL_CALL' "$log"
+}

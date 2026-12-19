@@ -18,7 +18,11 @@ The verifier is the single source of truth for the goal. Record:
 - the success token `GOAL MET` and the failure token `NOT YET` that the
   verifier prints.
 
-The `Verifier path:` must also be listed in `## Fences`.
+The `Verifier path:` must also be listed in `## Fences`. The verifier script
+must already exist on the base branch (default `main`) before the spec branch
+starts; a verifier added on the spec branch or left untracked is a fence
+violation and the gate/template report that explicit precondition. Commit the
+verifier to the base branch in a prior change, not in the goal spec PR.
 
 ## Guard metrics
 
@@ -27,8 +31,9 @@ invalidates the attempt even when the primary metric improves.
 
 ## Fences
 
-List every path or glob the builder must not edit, including the verifier path.
-Use a fenced code block with one path or glob per line:
+List every path or glob the builder must not edit, including the verifier path
+(which must exist on the base branch before the spec branch). Use a fenced code
+block with one path or glob per line:
 
 ```
 scripts/goal-verify.sh
@@ -51,7 +56,7 @@ files touched, and diff.
 
 ## Worked example — cuadra-erp endpoint p95
 
-```markdown
+````markdown
 # 12-goal.md — cuadra-erp endpoint p95
 
 ## Goal
@@ -92,12 +97,14 @@ Metric before: 420 ms p95
 Metric after: <final p95>
 Kept attempts: <kept>
 Discarded attempts: <discarded>
-```
+````
 
 ## Pilot runbook — cuadra-erp
 
 1. Confirm `cuadra-erp` has a cheap repeatable verifier and a non-regression
-   guard before writing the spec.
+   guard, and that the verifier script already exists on the base branch before
+   writing the spec (commit a new verifier on the base branch first; a new or
+   untracked verifier on the spec branch fails the fence check).
 2. Write `specs/NNN-slug/00-informal.md` describing the endpoint-p95 goal.
 3. Run `/spec` and confirm it emitted `specs/NNN-slug/12-goal.md` with the six
    required sections.

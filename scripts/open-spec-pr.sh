@@ -7,6 +7,8 @@
 #   - Current branch must match spec/<NNN-slug> (refuses main, master, others).
 #   - specs/<NNN-slug>/30-report.md must exist, have zero FAIL/BLOCK verdicts,
 #     and include a green ## Mutation testing block.
+#   - when specs/<NNN-slug>/12-goal.md exists, check-goal-contract.sh must
+#     pass (contract, attempt records, report evidence, fences, base verifier).
 #   - GITHUB_TOKEN and GH_TOKEN must be non-empty for live (non-dry-run) runs;
 #     the script never sources env files — stop and report when missing.
 #   - T3 prohibitions: rejects --force, -f, --force-with-lease, --merge,
@@ -17,9 +19,10 @@
 #   scripts/open-spec-pr.sh --stage <5b|5d|repush> [--dry-run] <NNN-slug>
 #
 # Test hooks (optional env overrides for hermetic tests):
-#   OPEN_SPEC_PR_AUDIT_CMD    (default: <scripts>/check-audit-trail.sh)
-#   OPEN_SPEC_PR_ARCHIVE_CMD  (default: <scripts>/archive-spec.sh)
-#   OPEN_SPEC_PR_GH_CMD       (default: gh)
+#   OPEN_SPEC_PR_AUDIT_CMD         (default: <scripts>/check-audit-trail.sh)
+#   OPEN_SPEC_PR_GOAL_CONTRACT_CMD (default: <scripts>/check-goal-contract.sh)
+#   OPEN_SPEC_PR_ARCHIVE_CMD       (default: <scripts>/archive-spec.sh)
+#   OPEN_SPEC_PR_GH_CMD            (default: gh)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -112,6 +115,15 @@ run_audit_trail() {
   "$audit_cmd" "$SLUG" || die "audit-trail gate failed for $SLUG"
 }
 
+run_goal_contract() {
+  local goal_cmd="${OPEN_SPEC_PR_GOAL_CONTRACT_CMD:-$SCRIPT_DIR/check-goal-contract.sh}"
+  [ -f "specs/$SLUG/12-goal.md" ] || return 0
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] $goal_cmd $SLUG"
+  fi
+  "$goal_cmd" "$SLUG" || die "goal-contract gate failed for $SLUG"
+}
+
 extract_task_titles() {
   local tasks_file="specs/$SLUG/10-tasks.md"
   [ -f "$tasks_file" ] || die "missing $tasks_file"
@@ -192,6 +204,7 @@ main() {
   check_tokens
   check_branch_precondition
   check_report_precondition
+  run_goal_contract
   case "$STAGE" in
     5b)     run_stage_5b ;;
     5d)     run_stage_5d ;;

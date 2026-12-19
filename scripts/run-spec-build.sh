@@ -6,7 +6,7 @@
 #   1. judgment-preflight.sh (fail-open unless JUDGMENT_REQUIRED=1 / --require-judgment)
 #   2. autopilot-trigger.sh (or --autopilot / SPEC_AUTOPILOT=1)
 #   3. Confirm specs/<slug>/10-tasks.md + 20-acceptance/ (normal: halt; autopilot: Stage 1)
-#   4. spec-builder + local gates (tests, traceability, principles, secrets, audit-trail)
+#   4. spec-builder + local gates (tests, traceability, principles, secrets, audit-trail, goal-contract)
 #      with Phase 1 remediation capped at max 3 rounds
 #   5. run-mutation.sh --evidence specs/<slug>/30-report.md
 #   6. open-spec-pr.sh --stage 5b <slug>

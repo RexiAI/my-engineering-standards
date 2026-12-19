@@ -28,8 +28,9 @@ harness bridge, and pointer, so there is one owner for the build order.
 
 # Gates
 
-Gate ids `traceability`, `complexity-and-principles`, `secrets`, `mutation`, and
-`audit-trail` are owned by the scripts `scripts/run-spec-build.sh` invokes, and
+Gate ids `traceability`, `complexity-and-principles`, `secrets`, `mutation`,
+`audit-trail`, and `goal-contract` are owned by the scripts
+`scripts/run-spec-build.sh` invokes, and
 evidence goes through `scripts/record-gate-run.sh`. Remediation stays inside the
 independent max-3 budgets in `docs/SPEC_PIPELINE.md §Remediation budget`: a
 repeated failure escalates to the human, never an unbounded loop.

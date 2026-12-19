@@ -113,7 +113,9 @@ green; otherwise discard it and restore the pre-attempt state from the
 attempt's saved diff. Log every attempt.
 
 The builder never edits `12-goal.md`, the verifier command/script, fenced
-paths, or guard-metric tests.
+paths, or guard-metric tests. The verifier script must already exist on the
+base branch before the spec branch; the goal-contract gate rejects a new,
+untracked, or changed verifier path against the base ref.
 
 Stop on `GOAL MET`, after `30` attempts, or after `5` consecutive
 non-improving attempts, whichever comes first. Exhaustion stops the loop and

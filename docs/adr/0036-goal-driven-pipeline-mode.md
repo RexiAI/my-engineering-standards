@@ -35,8 +35,10 @@ remediation budgets and does not consume them.
 
 The new deterministic gate id is `goal-contract`, implemented by
 `scripts/check-goal-contract.sh`. The builder may not edit `12-goal.md`, the
-verifier, or fenced paths, nor guard-metric tests. The human gate, human PR
-review, and no-auto-merge rules are unchanged.
+verifier, or fenced paths, nor guard-metric tests. The verifier path listed in
+`## Fences` must exist on the base branch before the spec branch; the fence
+diff rejects a new, untracked, or changed verifier path against that base. The
+human gate, human PR review, and no-auto-merge rules are unchanged.
 
 ### Alternatives Considered
 
@@ -58,9 +60,13 @@ stay intact.
 ## Compliance
 
 `scripts/check-goal-contract.sh` validates the goal contract shape, attempt
-records, report `## Goal` evidence, and fence violations, and runs as the
-`goal-contract` gate in `scripts/run-spec-build.sh`. The builder's edit
-permissions deny `12-goal.md` and the verifier path.
+records (including the Diff block and filename pattern), report `## Goal`
+evidence, fence violations, and the base-branch verifier precondition. It runs
+as the `goal-contract` gate in `scripts/run-spec-build.sh` and as a
+`scripts/open-spec-pr.sh` precondition when `12-goal.md` exists. The builder's
+edit permissions deny `12-goal.md` and the `goal-verify*` verifier filename
+convention; the deterministic fence diff against the base ref enforces that the
+contract's actual verifier path is unchanged.
 
 ## Notes
 
