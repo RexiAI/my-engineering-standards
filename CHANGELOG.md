@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.62.0...v1.63.0) (2026-12-19)
+
+
+### Features
+
+* **052-e2e-review-commands:** implement 052-e2e-review-commands ([#144](https://github.com/RexiAI/my-engineering-standards/issues/144)) ([1ccf6d9](https://github.com/RexiAI/my-engineering-standards/commit/1ccf6d90320e5b002a939c06499734b85d5bbdbc))
+
 # [1.62.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.61.1...v1.62.0) (2026-12-19)
 
 
