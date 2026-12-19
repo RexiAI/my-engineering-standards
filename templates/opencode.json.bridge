@@ -64,5 +64,25 @@
     ".standards/language-specific/java/",
     ".standards/language-specific/go/",
     ".standards/language-specific/javascript/"
-  ]
+  ],
+  "provider": {
+    "deepseek": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DeepSeek",
+      "env": ["DEEPSEEK_API_KEY"],
+      "options": {
+        "baseURL": "https://api.deepseek.com/v1"
+      },
+      "models": {
+        "deepseek-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "limit": { "context": 1048576, "output": 393216 }
+        },
+        "deepseek-v4-pro": {
+          "name": "DeepSeek V4 Pro",
+          "limit": { "context": 1048576, "output": 393216 }
+        }
+      }
+    }
+  }
 }

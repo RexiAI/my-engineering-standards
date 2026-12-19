@@ -662,12 +662,12 @@ PR review is opt-in per child, mirroring `§Release Process`:
 
 The flag appends a `pr-review` job to the generated `.github/workflows/ci.yml`
 that calls `RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@<commit-sha>  # pinned — see docs/SECURITY.md §CI/CD Supply Chain`
-with `OPENCODE_API_KEY` mapped from the repo's secrets, and prompts for the
-secret during generation. The child-side `DEEPSEEK_API_KEY` mapping and pin
-bump land together in the follow-up described in ADR 0023 — until then the
-generated job still calls the previous shared-workflow revision. On
-`--platform gitlab` the flag prints a warning and emits nothing — the shared
-workflow is GitHub Actions-only.
+with both `DEEPSEEK_API_KEY` (default DeepSeek provider) and
+`OPENCODE_API_KEY` (optional non-DeepSeek override) mapped from the repo's
+secrets, and prompts for both secrets during generation. Bootstrapped child
+repos get the matching `deepseek` provider block from
+`templates/opencode.json.bridge`. On `--platform gitlab` the flag prints a
+warning and emits nothing — the shared workflow is GitHub Actions-only.
 
 **The no-op boundary.** A child that never opts in is unaffected: a default
 `init-ci.sh` run emits no `pr-review` job and requires no review secret, so
