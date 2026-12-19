@@ -32,6 +32,7 @@ Gate ids and owners, recorded through `scripts/record-gate-run.sh`:
 - `secrets` — `scripts/check-no-hardcoded-secrets.sh`
 - `mutation` — `scripts/run-mutation.sh`
 - `audit-trail` — `scripts/check-audit-trail.sh`
+- `goal-contract` — `scripts/check-goal-contract.sh`
 
 # Procedure
 

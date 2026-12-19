@@ -12,6 +12,11 @@ repushes (`--stage repush`), and the final archive commit (`--stage 5d`).
 
 ## Preconditions & T3 enforcement
 
+When `specs/NNN-slug/12-goal.md` exists, the precondition also runs
+`scripts/check-goal-contract.sh <NNN-slug>` (contract shape, attempt records,
+report `## Goal` evidence, fenced paths, and the base-branch verifier) before
+any commit or push. A failing goal-contract gate halts the stage.
+
 Before any git write or push, `scripts/open-spec-pr.sh` enforces:
 
 1. **T3 prohibitions (programmatic rejection)**: `--force`, `-f`,
@@ -32,7 +37,8 @@ Before any git write or push, `scripts/open-spec-pr.sh` enforces:
 
 `scripts/archive-spec.sh NNN-slug` writes a one-pager to
 `docs/changes/NNN-slug.md` (ask, tasks, scenario IDs, verdict,
-mutation/complexity) and removes `specs/NNN-slug/`.
+mutation/complexity, plus the goal contract and `## Goal attempts` summary
+when `12-goal.md` exists) and removes `specs/NNN-slug/`.
 **Stage 5d runs it as the pipeline's final act, inside the PR, after
 stage 5c's deploy verification**, so the merge commit carries the archive.
 

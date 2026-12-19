@@ -51,4 +51,4 @@ its stdout — the signal lines plus the one `SUMMARY:` line, never the log file
 The log is author feedback, not evidence: this stage leaves no report artifact, so
 nothing is appended to `25-verification.md`. The shape, and the canonical append
 recipe used by the stages that do write evidence, live in
-`docs/spec-pipeline/verifier.md §Test-log capture`.
+`docs/spec-pipeline/builder.md §Test-lane capture`.

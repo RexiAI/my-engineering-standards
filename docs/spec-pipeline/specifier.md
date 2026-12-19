@@ -41,6 +41,19 @@ traceability gate with `--spec <NNN-slug>`, which traces only this spec's
 scenarios (ADR 0029). Prefer the spec number as `NNN` (`AC-<spec>-<n>`) where it
 fits; it keeps check 2 references unambiguous across folders.
 
+## Goal contract (measurable-goal specs only)
+
+Apply the command test: emit `specs/NNN-slug/12-goal.md` only when a yes/no verifier command can be written. If the verifier command cannot be written, omit `12-goal.md` and use SDD; never invent a verifier or a goal. The six
+required sections are `## Goal`, `## Verification` (exact command, `Verifier
+path:` line, fixed fixture/dataset, `GOAL MET` and `NOT YET`), `## Guard
+metrics`, `## Fences` (fenced block with one path or glob per line, listing the
+verifier path), `## Budget` (max attempts default 30, stall rule default 5
+consecutive non-improving attempts, stop-and-report on exhaustion), and
+`## Delivery` (before/after metric, kept/discarded attempts). The verifier path
+must already exist on the base branch before the spec branch. The full contract
+is `docs/spec-pipeline/goal-contract.md`. This does not change the
+`10-tasks.md` or `20-acceptance/` format.
+
 ## Ambiguity — `BLOCKED`
 
 Acceptance criteria must be checkable by reading code. When the informal spec

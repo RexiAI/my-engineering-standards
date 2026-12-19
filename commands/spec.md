@@ -18,7 +18,7 @@ Run stage 1 of the spec pipeline (`docs/SPEC_PIPELINE.md`) for: $ARGUMENTS
    only when the informal spec names a UI surface and writes `15-design.md`; otherwise it
    records `Design: skipped (no UI surface)` in `10-tasks.md`.
 5. When `spec-specifier` finishes, print the paths to `10-tasks.md`, `20-acceptance/`,
-   `15-design.md` (if created), and any open questions it raised.
+   `12-goal.md` (if created), `15-design.md` (if created), and any open questions it raised.
    - In `normal` mode, **stop** — do not run `/build` automatically. The human reviews
      these files before continuing.
    - In `autopilot` mode, continue directly by running `scripts/run-spec-build.sh --autopilot <NNN-slug>`.

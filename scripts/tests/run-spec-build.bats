@@ -46,6 +46,7 @@ EOF
   make_ok_stub check-code-principles.sh
   make_ok_stub check-no-hardcoded-secrets.sh
   make_ok_stub check-audit-trail.sh
+  make_ok_stub check-goal-contract.sh
   make_ok_stub run-mutation.sh
   make_ok_stub open-spec-pr.sh
   make_ok_stub gh-ci-check
@@ -66,6 +67,7 @@ run_driver() {
     SPEC_PRINCIPLES_CMD="$STUBS/check-code-principles.sh" \
     SPEC_SECRETS_CMD="$STUBS/check-no-hardcoded-secrets.sh" \
     SPEC_AUDIT_CMD="$STUBS/check-audit-trail.sh" \
+    SPEC_GOAL_CONTRACT_CMD="$STUBS/check-goal-contract.sh" \
     SPEC_MUTATION_CMD="$STUBS/run-mutation.sh" \
     SPEC_PR_CMD="$STUBS/open-spec-pr.sh" \
     SPEC_CI_CHECK_CMD="$STUBS/gh-ci-check" \
@@ -86,12 +88,14 @@ run_driver() {
   [ "${calls[4]}" = "check-code-principles.sh" ]
   [ "${calls[5]}" = "check-no-hardcoded-secrets.sh" ]
   [ "${calls[6]}" = "check-audit-trail.sh" ]
-  [ "${calls[7]}" = "run-mutation.sh" ]
-  [ "${calls[8]}" = "open-spec-pr.sh" ]
-  [ "${calls[9]}" = "gh-ci-check" ]
-  [ "${calls[10]}" = "verify-production-deploy.sh" ]
-  [ "${calls[11]}" = "open-spec-pr.sh" ]
+  [ "${calls[7]}" = "check-goal-contract.sh" ]
+  [ "${calls[8]}" = "run-mutation.sh" ]
+  [ "${calls[9]}" = "open-spec-pr.sh" ]
+  [ "${calls[10]}" = "gh-ci-check" ]
+  [ "${calls[11]}" = "verify-production-deploy.sh" ]
+  [ "${calls[12]}" = "open-spec-pr.sh" ]
 
+  grep -q "check-goal-contract.sh 049-sample" "$CALL_LOG"
   grep -q "run-mutation.sh --tier mvp --risk standard --evidence specs/049-sample/30-report.md" "$CALL_LOG"
   grep -q "open-spec-pr.sh --stage 5b 049-sample" "$CALL_LOG"
   grep -q "verify-production-deploy.sh specs/049-sample" "$CALL_LOG"
@@ -312,6 +316,7 @@ EOF
     SPEC_PRINCIPLES_CMD="$STUBS/check-code-principles.sh" \
     SPEC_SECRETS_CMD="$STUBS/check-no-hardcoded-secrets.sh" \
     SPEC_AUDIT_CMD="$STUBS/check-audit-trail.sh" \
+    SPEC_GOAL_CONTRACT_CMD="$STUBS/check-goal-contract.sh" \
     SPEC_MUTATION_CMD="$STUBS/run-mutation.sh" \
     SPEC_PR_CMD="$STUBS/open-spec-pr.sh" \
     SPEC_CI_CHECK_CMD="$STUBS/gh-ci-check" \

@@ -5,11 +5,10 @@ file that names it; the index is `docs/SPEC_PIPELINE.md`.
 
 ## Audit contract
 
-Every pipeline stage leaves a specific, machine-checkable trace behind, in the
-artifact the index's §Artifact layout already defines — no new spec-folder artifacts. An
-artifact may assert anything, but the assertion is only as good as the evidence
-recorded with it. This section is that contract; `scripts/check-audit-trail.sh`
-enforces it mechanically at pipeline end (see §The gate below).
+Every pipeline stage leaves a machine-checkable trace in the artifacts defined
+by `docs/SPEC_PIPELINE.md` §Artifact layout. Assertions are only as good as
+their recorded evidence; `scripts/check-audit-trail.sh` enforces this contract
+at pipeline end (see §The gate below).
 
 ### What each stage leaves behind
 
@@ -21,11 +20,14 @@ enforces it mechanically at pipeline end (see §The gate below).
 | PR Opener (`spec-pr-opener`) | `30-report.md` | PR URL and commit count, appended after the PR opens |
 | Deploy verification | `40-deploy.md` | Deploy URL, build status (pass/fail/skip), health check status, E2E verdict (pass/fail/skip), timestamp, phase-3 attempt count, verdict (PASS/FAIL/ESCALATED/SKIPPED) — written by `scripts/verify-production-deploy.sh` |
 
-The builder (`spec-builder`) owns the report and the verification artifact; the Verifier in split
-profile writes `25-verification.md` itself. The claims become auditable because
-the gates are executed and their exit codes recorded, not because a second agent
-restates them in prose — a claim that was never re-run is a gap in the audit
-trail, and the gate fails the folder for it.
+When `12-goal.md` exists, `30-report.md` requires a `## Goal` section recording
+the baseline, final metric, attempt count, kept/discarded counts, and the final verifier output.
+`scripts/check-goal-contract.sh` enforces this content and is also a
+`scripts/open-spec-pr.sh` precondition for goal-driven specs.
+
+`spec-builder` owns the report and verification artifact (the Verifier writes
+`25-verification.md` in split profile). Claims are auditable only when gates
+actually run and their exit codes are recorded — never restated in prose.
 
 ### The five Verifier checks
 
@@ -91,16 +93,11 @@ without `30-report.md` are skipped: their pipeline finishing is outside the
 job's control and must not fail CI. A finished-but-incomplete spec still
 fails the gate — the step never hands the script an unfinished folder.
 
-`--require-deploy` splits the deploy-artifact rule by stage (ADR 0010;
-implements the upgrade path spec 031's gate comment documented). Stage 5b (the
-PR Opener) runs the gate **without** the flag, pre-push: a *missing*
-`40-deploy.md` in a frontend repo is tolerated there, because the deploy script
-(stage 5c) can only write it after the PR opens — while a present-but-
-empty or malformed artifact still fails, preserving AC-031-19's guarantee.
-Stage 5d (the same PR Opener, after `scripts/archive-spec.sh`) runs the gate
-**with** `--require-deploy` as the pipeline's final gate, where a missing
-frontend `40-deploy.md` exits non-zero (AC-031-21) at the stage where it can
-actually be satisfied.
+`--require-deploy` splits the deploy-artifact rule by stage (ADR 0010). Stage
+5b runs without the flag pre-push, tolerating a missing `40-deploy.md` in
+frontend repos because stage 5c writes it after the PR opens (empty/malformed
+files still fail). Stage 5d runs with `--require-deploy` after
+`scripts/archive-spec.sh`, failing if a frontend `40-deploy.md` is missing.
 Non-frontend behavior is flag-independent.
 
 
