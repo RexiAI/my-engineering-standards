@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.60.0...v1.61.0) (2026-12-19)
+
+
+### Features
+
+* **051-harden-code-principles-gate:** implement 051-harden-code-principles-gate ([#141](https://github.com/RexiAI/my-engineering-standards/issues/141)) ([3fa77e0](https://github.com/RexiAI/my-engineering-standards/commit/3fa77e0b87650f90f753ff1ac5cf6d0b905ffaa6))
+
 # [1.60.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.59.2...v1.60.0) (2026-12-18)
 
 
