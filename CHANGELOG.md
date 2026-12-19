@@ -1,3 +1,11 @@
+## [1.61.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.61.0...v1.61.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** bump PR review pin and wire DeepSeek auth skip ([#143](https://github.com/RexiAI/my-engineering-standards/issues/143)) ([89b1694](https://github.com/RexiAI/my-engineering-standards/commit/89b16941cb24b3786c700e97e2f7ab2ed45a267f))
+* **ci:** scope archive gate to merge readiness ([#142](https://github.com/RexiAI/my-engineering-standards/issues/142)) ([c53f147](https://github.com/RexiAI/my-engineering-standards/commit/c53f147e6af524614bad1aab2662c0a78e391c56))
+
 # [1.61.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.60.0...v1.61.0) (2026-12-19)
 
 
