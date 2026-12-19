@@ -535,8 +535,13 @@ JAVA
   [ "$status" -eq 0 ]
   [[ "$output" == *"PASS"*"check-bats-assertions"* ]]
 
-  run --separate-stderr bash "$REPO_ROOT/scripts/check-scenario-traceability.sh" --spec 051-harden-code-principles-gate
+  if [ -d "$REPO_ROOT/specs/051-harden-code-principles-gate" ]; then
+    run --separate-stderr bash "$REPO_ROOT/scripts/check-scenario-traceability.sh" --spec 051-harden-code-principles-gate
+  else
+    run --separate-stderr bash "$REPO_ROOT/scripts/check-scenario-traceability.sh"
+  fi
   [ "$status" -eq 0 ]
+  [[ "$output" == *"Scenario traceability check:"* ]]
 }
 
 @test "AC-051-24: Shell syntax check and repository validation pass" {
