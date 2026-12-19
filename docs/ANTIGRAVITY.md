@@ -13,7 +13,7 @@ or sync scripts.
 |---|---|---|
 | **Rules** | `AGENTS.md` | Loaded automatically via hierarchical `AGENTS.md` discovery (`<24 KB` cap) |
 | **Shared & Language Skills** | `skills/*/SKILL.md`<br>`language-specific/*/SKILL.md` | `.agents/skills.json` mounts `skills` and `language-specific` in place |
-| **Pipeline Slash Commands** | `.agents/skills/{spec,build,autopilot}/SKILL.md` | Discovered directly as `/spec`, `/build`, and `/autopilot` |
+| **Slash Commands** | `.agents/skills/{spec,build,autopilot,e2e,review}/SKILL.md` | Discovered directly as `/spec`, `/build`, `/autopilot`, `/e2e` (`e2e-runner`), and `/review` (`pr-review`) |
 | **Subagents** | `agents/*.md` (+ opt-in `agents-optional/*.md`) | `.agents/agents -> ../agents` directory symlink (`invoke_subagent` / `run_workflow`) |
 | **Safety Guardrails** | `scripts/antigravity-pretool-guard.sh` | `.agents/hooks.json` (`PreToolUse`) + explicit subagent `tools: [...]` |
 
@@ -53,11 +53,11 @@ to `../agents` (matching `.opencode/agents -> ../agents`):
 
 ---
 
-## Running the Spec Pipeline in Antigravity
+## Running the Spec Pipeline and Slash Commands in Antigravity
 
-Open the repository in `agy`, Antigravity IDE, or Antigravity 2.0. The three
-pipeline entry points live in `.agents/skills/` and are available directly as
-slash commands:
+Open the repository in `agy`, Antigravity IDE, or Antigravity 2.0. The five
+slash-command entry points live in `.agents/skills/` and are available directly
+as slash commands:
 
 1. **`/spec <slug, path, or informal spec text>`**
    Runs `scripts/judgment-preflight.sh` and `scripts/autopilot-trigger.sh`,
@@ -78,6 +78,18 @@ slash commands:
    `docs/SPEC_PIPELINE.md`, recording every decision via
    `scripts/autopilot-decisions.sh`, stopping at the first hard stop, and
    writing the morning report via `scripts/autopilot-report.sh`.
+4. **`/e2e <request>`** (`.agents/skills/e2e/SKILL.md`)
+   Delegates E2E journey authoring/maintenance and bounded bug-bash runs to the
+   `e2e-runner` subagent via `invoke_subagent` (edits scoped to `tests/**` and
+   `e2e.config.ts`, ground truth from run artifacts, no commit/push).
+5. **`/review [PR number | branch/commit range]`** (`.agents/skills/review/SKILL.md`)
+   Gathers the requested diff read-only (PR, branch/commit range, or current
+   local diff when omitted) without mutating the working tree and delegates to
+   the `pr-review` subagent via `invoke_subagent` (read-only findings and
+   concrete suggested fixes only).
+
+Both `e2e-runner` and `pr-review` remain `subagent: true`, `mainAgent: false`
+with their existing tool and permission boundaries intact.
 
 > **Note on `invoke_subagent` vs `run_workflow`:** Interactive runs default to
 > `invoke_subagent` so `ask` checkpoints (such as `git push` confirmation) can

@@ -10,8 +10,8 @@
 #      valid Antigravity frontmatter (name, description, subagent: true,
 #      `mainAgent: true` for spec-pipeline and `mainAgent: false` for all other agents), NO model: pin (ADR 0011), read-only tools for read-only
 #      agents, and explicit tools: [...] for write/command-capable agents.
-#   3. .agents/skills/{spec,build,autopilot}/SKILL.md exist and pass Agent Skills
-#      frontmatter and line-count rules.
+#   3. .agents/skills/{spec,build,autopilot,e2e,review}/SKILL.md exist and pass
+#      Agent Skills frontmatter and line-count rules.
 #   4. Live PreToolUse hook contract: antigravity-pretool-guard.sh emits strict
 #      protojson and enforces T3 deny, T2 ask, and allow dispositions.
 #
@@ -231,8 +231,8 @@ else:
     if not any("agents" in v for v in violations):
         ok(f"all {checked} symlinked/registered agent definitions pass Antigravity schema, tool-scoping, and ADR-0011 checks")
 
-# 4. Check .agents/skills/{spec,build,autopilot}/SKILL.md
-required_skills = ("spec", "build", "autopilot")
+# 4. Check .agents/skills/{spec,build,autopilot,e2e,review}/SKILL.md
+required_skills = ("spec", "build", "autopilot", "e2e", "review")
 for sk in required_skills:
     sk_path = os.path.join(agents_dot, "skills", sk, "SKILL.md")
     if not os.path.isfile(sk_path):
@@ -252,7 +252,7 @@ for sk in required_skills:
         fail(f".agents/skills/{sk}/SKILL.md: exceeds 500 lines ({len(lines)})")
 
 if not any(".agents/skills/" in v for v in violations):
-    ok("all 3 pipeline skills (.agents/skills/{spec,build,autopilot}/SKILL.md) pass Agent Skills checks")
+    ok("all 5 slash-command skills (.agents/skills/{spec,build,autopilot,e2e,review}/SKILL.md) pass Agent Skills checks")
 
 # 5. PreToolUse hook behavioral smoke check (invoked via hooks.json shell command from .agents/ cwd)
 if hook_bin:
