@@ -216,7 +216,11 @@ exhaustion of one does not consume another's budget. The mechanics live in
 `docs/spec-pipeline/deployer.md`, §Deploy verification loop (phase 3).
 
 Phase ordering is explicit: phase 3 runs only after the phase-2 post-PR
-CI loop is green — the two loops never race and phase 3 never starts early.
+CI loop is green — the two loops never race and phase 3 never starts early. The
+finished-spec archive gate (`scripts/check-specs-archived.sh`) is scoped to
+merge readiness (non-draft PRs and pushes to `main`), so the draft spec PR's
+expected pre-archive state does not deadlock Phase 2 before stage 5d; a ready
+PR still cannot merge unarchived.
 
 Exhausting any budget stops the pipeline: the stop emits the failing gate
 IDs and the last evidence, and escalates to the human. This is the halt the

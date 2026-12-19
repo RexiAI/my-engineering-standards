@@ -37,10 +37,14 @@ mutation/complexity) and removes `specs/NNN-slug/`.
 stage 5c's deploy verification**, so the merge commit carries the archive.
 
 Enforcement: `scripts/check-specs-archived.sh` (`validate` job of
-`.github/workflows/self-ci.yml`) fails a PR merging a *finished* spec (one with a
-`30-report.md`) without its archive; `git ls-files`-based, so untracked scratch is
-ignored. `archive-spec.sh` refuses a spec with no `30-report.md`; a human may run
-it post-merge for legacy specs.
+`.github/workflows/self-ci.yml`) fails a *mergeable* PR or a push to `main` that
+would land a *finished* spec (one with a `30-report.md`) without its archive;
+`git ls-files`-based, so untracked scratch is ignored. Self CI scopes this gate
+to merge readiness: draft PRs and non-main branch pushes skip it, because stage
+5b opens the spec PR as a draft and stage 5d archives after deploy verification.
+Marking the PR ready (`ready_for_review`) re-runs Validate, so an unarchived
+finished spec cannot merge. `archive-spec.sh` refuses a spec with no
+`30-report.md`; a human may run it post-merge for legacy specs.
 
 ## Stage 5b — commit, push, open the draft PR
 

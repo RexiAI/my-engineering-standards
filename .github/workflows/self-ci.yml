@@ -5,6 +5,9 @@ on:
     branches: ['**']
   pull_request:
     branches: ['**']
+    # ready_for_review re-runs Validate when a draft spec PR becomes mergeable,
+    # so the finished-spec archive gate below is evaluated at merge readiness.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -157,8 +160,13 @@ jobs:
       # Finished-spec gate (docs/spec-pipeline/pr-opener.md §Archive in the PR): a spec
       # with a 30-report.md must be archived (docs/changes/NNN-slug.md) inside
       # its PR. No continue-on-error: a finished spec that would land scratch
-      # on main fails the job.
+      # on main fails the job. Scope is merge-readiness: stage 5b opens the
+      # spec PR as a draft and stage 5d archives as the final act after deploy
+      # verification, so draft PRs and non-main branch pushes skip this step
+      # (their pre-archive state is expected, not a defect). A ready PR
+      # (ready_for_review re-triggers Validate) and pushes to main enforce it.
       - name: Check finished specs are archived
+        if: (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: ./scripts/check-specs-archived.sh
 
       # Audit-trail gate (docs/spec-pipeline/audit-contract.md §Audit contract): only *finished*
