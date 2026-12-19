@@ -16,6 +16,12 @@
 # Uses git ls-files (index-aware) so untracked local scratch under specs/ is
 # not policed; only what would actually reach the merge is checked.
 #
+# Self CI runs this gate at merge readiness — non-draft pull requests and pushes
+# to main — not on draft PRs or non-main branch pushes: stage 5b opens the spec
+# PR as a draft and stage 5d archives as the final act after deploy verification,
+# so the pre-archive state during Phase 2 is expected. The script itself stays
+# strict: a finished spec without its archive always exits 1 when run.
+#
 # Usage:
 #   scripts/check-specs-archived.sh
 #

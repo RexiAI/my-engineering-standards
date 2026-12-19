@@ -122,8 +122,10 @@ aspirationally:
    deploy script's artifact (stage 5c); frontend lanes carry a verdict,
    non-frontend lanes carry the skip reason.
 5. **Gate green.** `scripts/check-specs-archived.sh` (self-ci `validate` job, no
-   `continue-on-error`) passes — a finished spec can never merge without its
-   archive.
+   `continue-on-error`) passes on the mergeable (non-draft) PR and on `main` — a
+   finished spec can never merge without its archive. Draft PRs and non-main
+   branch pushes skip the gate while stage 5d is pending, so Phase 2 CI is not
+   blocked by the expected pre-archive state.
 6. **Stage 5d ran `scripts/archive-spec.sh` as the pipeline's final act.** The PR
    carries `docs/changes/NNN-slug.md` and no longer contains `specs/NNN-slug/`.
 

@@ -33,6 +33,13 @@ at most 3 fix-and-repush rounds (counter independent of Phase 1). On exhaustion
 the pipeline stops and escalates to the human with the failing check IDs and the
 last log evidence — never a silent green.
 
+The finished-spec archive gate (`scripts/check-specs-archived.sh`) is scoped to
+merge readiness: Self CI skips it on draft PRs and non-main branch pushes, and
+runs it on `ready_for_review` and pushes to `main`. Stage 5b opens the spec PR as
+a draft and stage 5d archives only after deploy verification, so Phase 2 sees a
+green Validate job before archival while the ready PR still cannot merge
+unarchived.
+
 ## Production deploy verification (post-merge)
 
 The pipeline's merge-to-`main` event gets one follow-up check (spec 031),
