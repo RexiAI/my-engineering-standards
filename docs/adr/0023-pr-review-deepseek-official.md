@@ -109,3 +109,9 @@ values, appear in tracked files.
 - Endpoint and model ids verified against `GET https://api.deepseek.com/models`
   on 2026-11-06: `deepseek-flash` (DeepSeek-V4.1-Flash) and `deepseek-v4-pro`
   (DeepSeek-V4-Pro), both 1,048,576-token context / 393,216-token output.
+- 2026-12-19: follow-up wiring landed — the self-hosted trigger and
+  `scripts/init-ci.sh` pin the shared workflow at
+  `5cb08938be47b79ac03e4bb055a06929247494a6` and map both
+  `DEEPSEEK_API_KEY` and `OPENCODE_API_KEY`; the child bridge template carries
+  the `deepseek` provider block. Setting the secret value and choosing any
+  `PR_REVIEW_MODEL` override remain repository/environment configuration.

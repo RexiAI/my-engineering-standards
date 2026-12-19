@@ -593,7 +593,7 @@ if [ -f "$TRIGGER_WF" ]; then
   # with the job's secrets. A local `uses:` here would hand an author the
   # review tokens.
   verify_grep AC-024-03-03 "$TRIGGER_WF" "job calls the shared pr-review workflow, pinned to a commit SHA (not @main)" \
-    "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@21046d96796467f8238d6d613ce3a552bf3fced0 # pinned; bump deliberately, never track a branch"
+    "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@5cb08938be47b79ac03e4bb055a06929247494a6 # pinned; bump deliberately, never track a branch"
   verify_grep AC-024-03-03 "$TRIGGER_WF" "pr-number and head-sha passed from the PR event" \
     "pr-number: \${{ github.event.pull_request.number }}" \
     "head-sha: \${{ github.event.pull_request.head.sha }}"
@@ -603,8 +603,11 @@ echo ""
 
 # AC-024-03-04 — Key supplied via GitHub secret
 if [ -f "$TRIGGER_WF" ]; then
-  # The pinned revision declares only OPENCODE_API_KEY; DEEPSEEK_API_KEY is
-  # added to the trigger in the pin-bump follow-up together with the new pin.
+  # The shared workflow's default provider is DeepSeek official
+  # (DEEPSEEK_API_KEY); OPENCODE_API_KEY stays mapped for an explicit
+  # non-DeepSeek PR_REVIEW_MODEL override (ADR 0023).
+  verify_grep AC-024-03-04 "$TRIGGER_WF" "DEEPSEEK_API_KEY mapped from secrets" \
+    "DEEPSEEK_API_KEY: \${{ secrets.DEEPSEEK_API_KEY }}"
   verify_grep AC-024-03-04 "$TRIGGER_WF" "OPENCODE_API_KEY mapped from secrets" \
     "OPENCODE_API_KEY: \${{ secrets.OPENCODE_API_KEY }}"
 fi
@@ -614,7 +617,7 @@ echo ""
 # AC-024-03-05 — No key: job skipped, never a required-check failure.
 # The trigger job has no if:-level secrets guard (illegal in GitHub Actions);
 # the no-key skip is guaranteed by the shared reusable workflow it calls,
-# which gates its review step on env.OPENCODE_API_KEY.
+# which gates its review step on env.DEEPSEEK_API_KEY / env.OPENCODE_API_KEY.
 if [ -f "$TRIGGER_WF" ]; then
   verify_grep AC-024-03-05 "$TRIGGER_WF" "trigger delegates to the self-guarding shared workflow" \
     "ci-pr-review.yml"
@@ -632,7 +635,7 @@ echo ""
 
 # AC-024-03-07 — Self-hosting wiring is identical to child wiring (SHA-pinned).
 if [ -f "$TRIGGER_WF" ] && [ -f "$INIT_CI" ]; then
-  SHARED_URL='RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@21046d96796467f8238d6d613ce3a552bf3fced0 # pinned; bump deliberately, never track a branch'
+  SHARED_URL='RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@5cb08938be47b79ac03e4bb055a06929247494a6 # pinned; bump deliberately, never track a branch'
   if grep -qF -- "$SHARED_URL" "$TRIGGER_WF" && grep -qF -- "$SHARED_URL" "$INIT_CI"; then
     pass "AC-024-03-07: trigger workflow and init-ci.sh emit the same SHA-pinned shared pr-review workflow reference"
   else
@@ -667,7 +670,8 @@ if [ -f "$INIT_CI" ]; then
        --with-pr-review --platform github --backend go < /dev/null > /dev/null 2>&1 ); then
     if [ -f "$FIX/.github/workflows/ci.yml" ]; then
       verify_grep AC-024-04-02 "$FIX/.github/workflows/ci.yml" "generated ci.yml carries the pr-review job" \
-        "pr-review:" "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@21046d96796467f8238d6d613ce3a552bf3fced0 # pinned; bump deliberately, never track a branch" \
+        "pr-review:" "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@5cb08938be47b79ac03e4bb055a06929247494a6 # pinned; bump deliberately, never track a branch" \
+        "DEEPSEEK_API_KEY: \${{ secrets.DEEPSEEK_API_KEY }}" \
         "OPENCODE_API_KEY: \${{ secrets.OPENCODE_API_KEY }}"
     else
       fail "AC-024-04-02: init-ci.sh did not generate .github/workflows/ci.yml"
@@ -682,10 +686,11 @@ if [ -f "$INIT_CI" ]; then
        --platform github --backend go < /dev/null > /dev/null 2>&1 ); then
     if [ -f "$FIX/.github/workflows/ci.yml" ]; then
       if grep -q 'pr-review' "$FIX/.github/workflows/ci.yml" \
-         || grep -q 'OPENCODE_API_KEY' "$FIX/.github/workflows/ci.yml"; then
-        fail "AC-024-04-03: default ci.yml (no --with-pr-review) contains a pr-review job or OPENCODE_API_KEY"
+         || grep -q 'OPENCODE_API_KEY' "$FIX/.github/workflows/ci.yml" \
+         || grep -q 'DEEPSEEK_API_KEY' "$FIX/.github/workflows/ci.yml"; then
+        fail "AC-024-04-03: default ci.yml (no --with-pr-review) contains a pr-review job or review-key line"
       else
-        pass "AC-024-04-03: default ci.yml has no pr-review job and no OPENCODE_API_KEY line"
+        pass "AC-024-04-03: default ci.yml has no pr-review job and no review-key line"
       fi
     else
       fail "AC-024-04-03: init-ci.sh did not generate .github/workflows/ci.yml"
@@ -720,6 +725,7 @@ if [ -f "$INIT_CI" ]; then
     --with-pr-review --platform both --backend go < /dev/null 2>&1)" && BOTH_RC=0 || BOTH_RC=$?
   if [ "$BOTH_RC" -eq 0 ] \
      && grep -q 'pr-review:' "$FIX/.github/workflows/ci.yml" \
+     && grep -q 'DEEPSEEK_API_KEY: \${{ secrets.DEEPSEEK_API_KEY }}' "$FIX/.github/workflows/ci.yml" \
      && grep -q 'OPENCODE_API_KEY: \${{ secrets.OPENCODE_API_KEY }}' "$FIX/.github/workflows/ci.yml" \
      && grep -q 'GitHub Actions feature' <<< "$BOTH_OUT" \
      && ! grep -q 'pr-review' "$FIX/.gitlab-ci.yml"; then
@@ -734,32 +740,35 @@ echo ""
 # AC-024-04-04/05 — Secret prompt gating (structural: the read is inside the
 # flag guard; the interactive proof lives in check-pr-review.selftest.sh)
 if [ -f "$INIT_CI" ]; then
-  # The OPENCODE_API_KEY prompt must sit textually inside the
+  # Both review-key prompts must sit textually inside the
   # `if [ "$WITH_PR_REVIEW_FLAG" = "true" ]; then` guard. Find the line of the
-  # guard and the line of the prompt and confirm the guard opens before the
+  # guard and the line of each prompt and confirm the guard opens before the
   # prompt and its `fi` closes after it.
   GUARD_LINE="$(grep -nF 'if [ "$WITH_PR_REVIEW_FLAG" = "true" ]; then' "$INIT_CI" | head -1 | cut -d: -f1)"
-  PROMPT_LINE="$(grep -nF 'OPENCODE_API_KEY (PR review agent, opt-in)' "$INIT_CI" | head -1 | cut -d: -f1)"
   FI_LINE="$(awk -v start="$GUARD_LINE" 'NR>start && $0 ~ /^[[:space:]]*fi[[:space:]]*$/{print NR; exit}' "$INIT_CI" || true)"
-  if [ -n "$GUARD_LINE" ] && [ -n "$PROMPT_LINE" ] && [ -n "$FI_LINE" ] \
-     && [ "$GUARD_LINE" -lt "$PROMPT_LINE" ] && [ "$PROMPT_LINE" -lt "$FI_LINE" ]; then
-    pass "AC-024-04-04: OPENCODE_API_KEY prompt is gated on WITH_PR_REVIEW_FLAG"
-  else
-    fail "AC-024-04-04: OPENCODE_API_KEY must be prompted only inside the --with-pr-review guard"
-  fi
-  READS="$(grep -c 'read -rp.*OPENCODE_API_KEY' "$INIT_CI" || true)"
-  if [ "$READS" -eq 1 ]; then
-    pass "AC-024-04-05: exactly one OPENCODE_API_KEY prompt exists, and it is flag-gated (never prompted without the flag)"
-  else
-    fail "AC-024-04-05: expected exactly one OPENCODE_API_KEY prompt (found $READS)"
-  fi
+  for key in DEEPSEEK_API_KEY OPENCODE_API_KEY; do
+    PROMPT_LINE="$(grep -nF "$key (PR review agent, opt-in)" "$INIT_CI" | head -1 | cut -d: -f1)"
+    if [ -n "$GUARD_LINE" ] && [ -n "$PROMPT_LINE" ] && [ -n "$FI_LINE" ] \
+       && [ "$GUARD_LINE" -lt "$PROMPT_LINE" ] && [ "$PROMPT_LINE" -lt "$FI_LINE" ]; then
+      pass "AC-024-04-04: $key prompt is gated on WITH_PR_REVIEW_FLAG"
+    else
+      fail "AC-024-04-04: $key must be prompted only inside the --with-pr-review guard"
+    fi
+    READS="$(grep -c "read -rp.*$key" "$INIT_CI" || true)"
+    if [ "$READS" -eq 1 ]; then
+      pass "AC-024-04-05: exactly one $key prompt exists, and it is flag-gated (never prompted without the flag)"
+    else
+      fail "AC-024-04-05: expected exactly one $key prompt (found $READS)"
+    fi
+  done
 fi
 
 echo ""
 
 # AC-024-04-06 — Summary lists the required secret for GitHub
 if [ -f "$INIT_CI" ]; then
-  verify_grep AC-024-04-06 "$INIT_CI" "summary's GitHub next steps list OPENCODE_API_KEY" \
+  verify_grep AC-024-04-06 "$INIT_CI" "summary's GitHub next steps list DEEPSEEK_API_KEY and OPENCODE_API_KEY" \
+    "DEEPSEEK_API_KEY DEEPSEEK_API_KEY (PR review agent, opt-in only)" \
     "OPENCODE_API_KEY OPENCODE_API_KEY (PR review agent, opt-in only)" \
     "docs/CI_CD.md §PR Review Agent"
 fi
