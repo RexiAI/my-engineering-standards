@@ -35,6 +35,7 @@ check_dry() {
         gsub(/^[ \t]+|[ \t]+$/,"",line)
         if (line=="") next
         if (line ~ /^[\{\}]+$/) next
+        if (line ~ /^import[ \t]+/) next
         buf[n%4]=line
         n++
         if (n>=4) {
@@ -90,7 +91,7 @@ check_yagni() {
         while IFS=: read -r ln _; do
           emit "$(classify "yagni" "warn" "$f" "$ln" "$ln")" "Empty method body ($lang): $f:$ln" "$f" "$ln"
           found=true
-        done < <(grep -nE '\{\s*\}' "$f" 2>/dev/null | grep -vE '//|test' || true)
+        done < <(grep -nE '\{\s*\}' "$f" 2>/dev/null | grep -vE '//|test|^[0-9]+:[[:space:]]*((public|protected|private|static|final|sealed|non-sealed)[[:space:]]+)*record[[:space:]]+' || true)
       done
       ;;
     go)
@@ -204,30 +205,35 @@ check_solid_srp() {
       rust) methods=$(grep -cE '^[ \t]*(pub([ \t]*\([^)]*\))?[ \t]+)?((async|unsafe|const)[ \t]+)*fn[ \t]+' "$f" 2>/dev/null | tr -d ' ') || methods=0 ;;
       *) methods=0 ;;
     esac
-    # Tightened SRP for TSX/JSX: >300 lines OR >8 components (god-file via component count).
-    # BookingWidget 14-in-1 was 390 lines / 14 components and passed the old 400/15 gate.
+    # Stylesheet max file size (spec 049): >200 lines emits FAIL directly.
+    if [ "$lang" = "css" ]; then
+      if [ "$lines" -gt 200 ]; then
+        emit_promoted_fail "$f" "" "" "$lang" "SRP: stylesheet exceeds max file size ($lang) — $f: ${lines} lines (threshold: 200 lines — split stylesheet)"
+        found=true
+      fi
+      continue
+    fi
+    # Tightened SRP for TSX/JSX (spec 049): >150 lines OR >8 components OR >15 methods -> FAIL.
     if [ "$lang" = "node" ]; then
       case "$f" in
         *.tsx|*.jsx)
           comp_count=$( (grep -E '^\s*(export\s+)?(default\s+)?(function\s+[A-Z]|const\s+[A-Z][A-Za-z0-9_]*\s*[:=][^;]*=>|const\s+[A-Z][A-Za-z0-9_]*\s*=\s*React\.(memo|forwardRef)|class\s+[A-Z])' "$f" 2>/dev/null || true) | wc -l | tr -d ' ') || comp_count=0
-          if [ "$lines" -gt 300 ] || [ "$comp_count" -gt 8 ] || [ "$lines" -gt 400 ] || [ "$methods" -gt 15 ]; then
-            emit "$(classify "solid" "warn" "$f" "" "" "$lang")" "SRP: possible god file ($lang) — $f: ${lines} lines, ${methods} methods, ${comp_count} components (TSX threshold: 300 lines / 8 components; general: 400 lines / 15 methods) — split by responsibility" "$f"
+          if [ "$lines" -gt 150 ] || [ "$comp_count" -gt 8 ] || [ "$methods" -gt 15 ]; then
+            emit_promoted_fail "$f" "" "" "$lang" "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods, ${comp_count} components (TSX threshold: 150 lines / 8 components; general: 150 lines / 15 methods) — split by responsibility"
             found=true
           fi
           continue
           ;;
       esac
     fi
-    if [ "$lines" -gt 400 ] || [ "$methods" -gt 15 ]; then
-      # ADR 0012: god-file is WARN by default because promoting it would turn
-      # existing consumer code red overnight. Consumers that have cleaned up
-      # opt into blocking enforcement with STRICT_GOD_FILE=1 (CI env or make).
-      # classify() would force "solid" back to warn (gate not in the blocking
-      # list), so the opt-in emits fail directly.
-      if [ "${STRICT_GOD_FILE:-0}" = "1" ]; then
-        emit "fail" "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods (split by responsibility — STRICT_GOD_FILE=1: blocking)" "$f"
-      else
+    if [ "$lines" -gt 150 ] || [ "$methods" -gt 15 ]; then
+      # Spec 049: god-file (>150 lines or >15 methods) emits FAIL by default
+      # across Java, Go, JS/TS, and Python (no STRICT_GOD_FILE=1 required).
+      # Rust remains in WARN_ONLY_LANGS during the ADR 0006 D6 warn phase.
+      if [ "$lang" = "rust" ]; then
         emit "$(classify "solid" "warn" "$f" "" "" "$lang")" "SRP: possible god file ($lang) — $f: ${lines} lines, ${methods} methods (split by responsibility)" "$f"
+      else
+        emit_promoted_fail "$f" "" "" "$lang" "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods (threshold: 150 lines / 15 methods — split by responsibility)"
       fi
       found=true
     fi
@@ -309,7 +315,11 @@ check_solid_lsp() {
     [ -f "$f" ] || continue
     c=$(grep -cE "$pat" "$f" 2>/dev/null || true)
     if [ "$c" -ge 3 ]; then
-      emit "$(classify "solid" "warn" "$f" "" "" "$lang")" "LSP: ${c} ${label} checks in one file ($lang) — $f (suggests broken substitutability or type dispatch)" "$f"
+      if [ "$lang" = "python" ]; then
+        emit "$(classify "solid" "warn" "$f" "" "" "$lang")" "LSP: ${c} ${label} checks in one file ($lang) — $f (suggests broken substitutability or type dispatch)" "$f"
+      else
+        emit_promoted_fail "$f" "" "" "$lang" "LSP: ${c} ${label} checks in one file ($lang) — $f (suggests broken substitutability or type dispatch)"
+      fi
       found=true
     fi
   done

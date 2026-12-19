@@ -386,10 +386,13 @@ function callname(t,   p, pre) {
   return pre
 }
 
-function declshape(t,   p, i, n, depth, ch, q, rest) {
+function declshape(t,   p, i, n, depth, ch, q, rest, pre) {
   p = index(t, "(")
   if (p == 0) return 0
   if (t ~ /^[ \t]*(if|for|while|switch|catch|return|new|do|else|throw)([^A-Za-z0-9_]|$)/) return 0
+  pre = substr(t, 1, p - 1)
+  sub(/^.*[ \t]/, "", pre)
+  if (pre ~ /\./) return 0
   n = length(t); depth = 0; q = 0
   for (i = p; i <= n; i++) {
     ch = substr(t, i, 1)
@@ -437,14 +440,25 @@ AWK
 }
 
 # run_naming_gate <file>... — a run with no files is silent.
+# Spec 049: `more than three parameters` emits FAIL for non-warn-only languages;
+# the other four naming heuristics remain advisory WARN in every mode.
 run_naming_gate() {
   [ "$#" -eq 0 ] && return 0
   cc_analyze naming "$(cc_naming_prog)" "$@"
   [ -z "$CC_FINDINGS" ] && { pass "Naming gate: no violations found"; return 0; }
-  local f ln rule name
+  local f ln rule name lang
   while IFS=$'\t' read -r f ln rule name; do
     [ -z "${f:-}" ] && continue
-    cc_emit naming warn "$f" "$ln" "$ln" "Naming: $rule ($name) ($f:$ln)"
+    if [ "$rule" = "more than three parameters" ]; then
+      lang="$(lang_of_file "$f")"
+      if is_warn_only_lang "$lang"; then
+        cc_emit naming warn "$f" "$ln" "$ln" "Naming: $rule ($name) ($f:$ln)"
+      else
+        emit_promoted_fail "$f" "$ln" "$ln" "$lang" "Naming: $rule ($name) ($f:$ln)"
+      fi
+    else
+      cc_emit naming warn "$f" "$ln" "$ln" "Naming: $rule ($name) ($f:$ln)"
+    fi
   done <<< "$CC_FINDINGS"
 }
 
