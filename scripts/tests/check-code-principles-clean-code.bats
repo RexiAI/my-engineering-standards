@@ -953,7 +953,7 @@ PY
   ! sho 'boolean flag parameter \(access\)'
 }
 
-@test "AC-032-09-05: more than three parameters fires at four, not at three" {
+@test "AC-032-09-05: more than three parameters fires FAIL at four, not at three (spec 049)" {
   mkdir -p "$TMPDIR_HELPER/naming-params/src"
   {
     pad_slash
@@ -967,9 +967,9 @@ PY
     printf '%s\n' '}'
   } > "$TMPDIR_HELPER/naming-params/src/Params.java"
   cc --gates naming "$TMPDIR_HELPER/naming-params"
-  [ "$RC" -eq 0 ]
+  [ "$RC" -eq 1 ]
   [ "$(count_sho 'Naming: more than three parameters')" -eq 1 ]
-  sho 'Naming: more than three parameters \(four\)'
+  sho 'FAIL.*Naming: more than three parameters \(four\)'
 }
 
 @test "AC-032-09-06: naming never emits FAIL and never scans shell" {

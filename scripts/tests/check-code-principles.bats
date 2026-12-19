@@ -35,7 +35,7 @@ JAVA
   [[ "$output$stderr" == *"Bad.java"* ]]
 }
 
-@test "AC-003-02: Method >20 lines triggers WARN not FAIL" {
+@test "AC-003-02: Method >20 lines triggers FAIL (promoted in spec 049)" {
   mkdir -p "$TMPDIR_HELPER/src2"
   cat > "$TMPDIR_HELPER/src2/Long.java" <<'JAVA'
 public class Long {
@@ -69,8 +69,8 @@ public class Long {
 }
 JAVA
   run --separate-stderr bash "$REPO_ROOT/scripts/check-code-principles.sh" "$TMPDIR_HELPER/src2"
-  [ "$status" -eq 0 ]
-  [[ "$output$stderr" == *"WARN"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output$stderr" == *"FAIL"* ]]
   [[ "$output$stderr" == *"Method body >20 lines"* ]]
 }
 

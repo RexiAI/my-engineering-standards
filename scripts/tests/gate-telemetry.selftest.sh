@@ -103,33 +103,10 @@ public class CcBad {
   }
 }
 EOF
-mkdir -p "$TMP/kiss-lines"
-cat > "$TMP/kiss-lines/KissLines.java" <<'EOF'
-public class KissLines {
-  public void longBody() {
-    int a = 1;
-    int b = 2;
-    int c = a + b;
-    int d = c * 2;
-    int e = d + 1;
-    int f = e - 1;
-    int g = f * 3;
-    int h = g / 2;
-    int i = h + 4;
-    int j = i - 4;
-    int k = j * 5;
-    int l = k / 5;
-    int m = l + 6;
-    int n = m - 6;
-    int o = n * 7;
-    int p = o / 7;
-    int q = p + 8;
-    int r = q - 8;
-    int s = r * 9;
-    int t = s / 9;
-    int u = t + 10;
-    System.out.println(u);
-  }
+mkdir -p "$TMP/yagni-empty-body"
+cat > "$TMP/yagni-empty-body/EmptyBody.java" <<'EOF'
+public class EmptyBody {
+  public void nothing() { }
 }
 EOF
 mkdir -p "$TMP/dry-bad"
@@ -227,8 +204,8 @@ ls "$TMP" | grep -q '\.tmp\.' && bad "AC-012-04-05: temp report siblings left be
   || ok "AC-012-04-05: report written atomically (no temp siblings remain)"
 
 # AC-012-04-06: default behavior unchanged — WARN fixture exits 0 without -ReportPath
-run_capture "$TMP/o6.txt" "$TMP/e6.txt" bash "$PRINCIPLES" "$TMP/kiss-lines"
-[ "$RUN_RC" -eq 0 ] && grep -q 'Method body >20 lines' "$TMP/o6.txt" \
+run_capture "$TMP/o6.txt" "$TMP/e6.txt" bash "$PRINCIPLES" "$TMP/yagni-empty-body"
+[ "$RUN_RC" -eq 0 ] && grep -q 'Empty method body' "$TMP/o6.txt" \
   && ok "AC-012-04-06: default run (no -ReportPath) unchanged — WARN fixture exits 0" \
   || bad "AC-012-04-06: default behavior changed (rc=$RUN_RC)"
 
