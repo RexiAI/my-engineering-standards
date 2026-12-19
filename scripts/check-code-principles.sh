@@ -20,20 +20,25 @@
 #   Complexity   — methods/functions with >6 decision points (if/for/while/
 #                  switch/case/catch/&&/||/ternary). Mirrors the ≤6 rule in
 #                  docs/CODING_CONVENTIONS.md §Design Principles.
-#   KISS         — method bodies >20 lines, >6 parameters, or nesting deeper
-#                  than 6 brace levels (docs/CODING_CONVENTIONS.md: methods
-#                  under 20 lines, classes under 200 lines).
+#   KISS         — method bodies >20 lines (FAIL), >6 parameters (FAIL), or
+#                  nesting deeper than 6 brace levels (docs/CODING_CONVENTIONS.md:
+#                  methods under 20 lines, classes under 200 lines). Python/Rust
+#                  stay WARN during ADR 0006 D6 warn phase.
 #   DRY          — identical 4-line blocks appearing in 2+ places (structural
-#                  duplication). Verify the duplicate shares a reason to change
-#                  before consolidating — docs/CODING_CONVENTIONS.md.
-#   YAGNI        — interfaces with exactly one implementation (premature
-#                  abstraction) and empty method bodies in non-test code.
-#   SOLID        — SRP: god classes (>15 methods, >400 lines; TSX: >300 lines
-#                  or >8 components). OCP: switch statements with ≥4 cases /
-#                  if-else chains ≥4 (type dispatch that should be
-#                  polymorphic). LSP: heavy instanceof/type-test dispatch in
-#                  Java/TS. ISP: interfaces with >5 methods. DIP: domain/engine
-#                  code importing store/repository/infra.
+#                  duplication; pure import blocks ignored). Verify the duplicate
+#                  shares a reason to change before consolidating —
+#                  docs/CODING_CONVENTIONS.md.
+#   YAGNI        — interfaces with exactly one implementation (WARN; premature
+#                  abstraction) and empty method bodies in non-test code (WARN;
+#                  Java record declarations excluded).
+#   SOLID        — SRP: god classes / max file size (>15 methods or >150 lines
+#                  in Java/Go/JS-TS/Python, >200 lines in CSS; TSX/JSX: >150
+#                  lines or >8 components) emit FAIL by default. OCP: switch
+#                  statements with ≥4 cases / if-else chains ≥4 (WARN). LSP:
+#                  ≥3 instanceof checks in Java/JS-TS emit FAIL (Python
+#                  isinstance stays WARN). ISP: interfaces with >5 methods
+#                  (WARN). DIP: domain/engine code importing store/repository/
+#                  infra (WARN under default blocking set).
 #   Component-per-file — TSX/JSX: >2 exported PascalCase components per file
 #                  (FAIL), >1 is WARN; or >4 total exported functions in .tsx
 #                  (FAIL). Also enforces tightened SRP for TSX (>300 lines).
@@ -69,24 +74,27 @@
 #                  immediately followed by a public-API declaration (`pub`,
 #                  `func <Upper>`, `type <Upper>`). Suppression is per line or
 #                  per doc block, never per file.
-#   Naming       — Clean Code Ch.2, five advisory heuristics (never FAIL): a
-#                  single-character identifier other than i/j/k/_, a noise word
-#                  (Manager/Processor/Helper/Util/Data/Info) in a type name, an
-#                  encoded (Hungarian) identifier prefix, a boolean flag
-#                  parameter whose name does not read as a predicate, and a
-#                  function with more than three parameters. Java/Go/JS/TS/
-#                  Python/Rust non-test code; not shell.
+#   Naming       — Clean Code Ch.2, five heuristics: a function/method with
+#                  more than three parameters emits FAIL for blocking languages
+#                  (Java/Go/JS-TS); the other four (single-character identifier
+#                  other than i/j/k/_, noise word Manager/Processor/Helper/Util/
+#                  Data/Info in a type name, encoded Hungarian identifier prefix,
+#                  boolean flag parameter) remain advisory (WARN in every mode,
+#                  never FAIL). Java/Go/JS/TS/Python/Rust non-test code; not
+#                  shell.
 #   Null discipline — Clean Code Ch.7 "Don't Return Null" / "Don't Pass Null":
 #                  `return null` and a `null` literal passed as a call argument
 #                  are reported. Comparisons, local assignments and ternary
 #                  branches are not. Always WARN. Java/JS/TS only — Python and
 #                  Rust nullability semantics differ.
 #
-# Rollout (spec 032, ADR 0011): the `comments` gate is WARN by default and joins
-# the blocking set only under STRICT_CLEAN_CODE=1 (only the literal value `1`
-# counts) or an explicit `--blocking comments`. `naming` and `null-discipline`
-# are advisory-only and never emit FAIL. Findings in .py/.rs files stay WARN
-# even under STRICT_CLEAN_CODE=1 (ADR 0006 D6 warn phase).
+# Rollout (spec 032, ADR 0011; hardened by spec 049): the `comments` gate is
+# WARN by default and joins the blocking set only under STRICT_CLEAN_CODE=1
+# (only the literal value `1` counts) or an explicit `--blocking comments`.
+# `null-discipline` and the four advisory `naming` heuristics never emit FAIL;
+# `naming`'s `>3` parameters check emits FAIL for non-warn-only languages.
+# Findings in .py/.rs files stay WARN even under STRICT_CLEAN_CODE=1 (ADR 0006
+# D6 warn phase), except Python max file size (>150 lines) which emits FAIL.
 #
 # Comment scanning covers the eight source extensions above plus `*.sh`; block-
 # comment syntax is only parsed for the C-family/Rust extensions, shell and
@@ -442,6 +450,7 @@ GO_FILES=$(find "$SOURCE_DIR" $FIND_PRUNE -prune -o -name '*.go' -print 2>/dev/n
 NODE_FILES=$(find "$SOURCE_DIR" $FIND_PRUNE -prune -o \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' \) -print 2>/dev/null || true)
 PY_FILES=$(find "$SOURCE_DIR" $FIND_PRUNE -prune -o -name '*.py' -print 2>/dev/null || true)
 RS_FILES=$(find "$SOURCE_DIR" $FIND_PRUNE -prune -o -name '*.rs' -print 2>/dev/null || true)
+CSS_FILES=$(find "$SOURCE_DIR" $FIND_PRUNE -prune -o -name '*.css' -print 2>/dev/null || true)
 
 # Comment scanning (spec 032, Task 03) has its own discovery set: the eight
 # extensions above plus *.sh, and a path-segment exclusion for prose/prompt
@@ -479,8 +488,8 @@ fi
 # files — breaks docs-only repos and uncovered languages). Spec 032 adds `sh`
 # to the enumeration: a shell-only tree is scanned by the `comments` gate, so it
 # must not report "nothing was analysed".
-[ -z "$JAVA_FILES" ] && [ -z "$GO_FILES" ] && [ -z "$NODE_FILES" ] && [ -z "$PY_FILES" ] && [ -z "$RS_FILES" ] && [ -z "$SH_FILES" ] && {
-  finish_clean "No source files found under $SOURCE_DIR — scanned for extensions: java, go, ts, tsx, js, jsx, py, rs, sh; none matched, so nothing was analysed. If this repo uses another language it is NOT covered by this gate; pass --require-language <lang> to fail instead of silently passing."
+[ -z "$JAVA_FILES" ] && [ -z "$GO_FILES" ] && [ -z "$NODE_FILES" ] && [ -z "$PY_FILES" ] && [ -z "$RS_FILES" ] && [ -z "$SH_FILES" ] && [ -z "$CSS_FILES" ] && {
+  finish_clean "No source files found under $SOURCE_DIR — scanned for extensions: java, go, ts, tsx, js, jsx, py, rs, sh, css; none matched, so nothing was analysed. If this repo uses another language it is NOT covered by this gate; pass --require-language <lang> to fail instead of silently passing."
 }
 
 say "Checking design principles in: $SOURCE_DIR (tier: $TIER)"
@@ -495,6 +504,7 @@ NONTEST_PY=$(echo "$PY_FILES" | grep -vE '/tests?/|(^|/)test_[^/]*\.py$|_test\.p
 # Rust: the tests/ integration dir. #[cfg(test)] modules inside src/ cannot be
 # filtered by filename — same approximation the other languages already make.
 NONTEST_RS=$(echo "$RS_FILES" | grep -vE '/tests?/|(^|/)tests?\.rs$' || true)
+NONTEST_CSS=$(echo "$CSS_FILES" | grep -vE '/test/|/tests/|__tests__/' || true)
 
 ALL_NONTEST="$NONTEST_JAVA $NONTEST_GO $NONTEST_NODE $NONTEST_PY $NONTEST_RS"
 ALL_NONTEST=$(echo "$ALL_NONTEST" | tr ' ' '\n' | sed '/^$/d' | sort -u)
@@ -718,8 +728,8 @@ AWK
 
 # report_complexity_finding <lang> <approx-note> <analyzer-line> — route one
 # `file:start:end:name:RULE=n` record through classify(), so -BaseRef blame
-# scoping applies. `CC=` is a defect (legacy FAIL); body length and parameter
-# count are review hints (legacy WARN).
+# scoping applies. `CC=`, `KISS_LINES=`, and `KISS_PARAMS=` are defects
+# (legacy FAIL); Python/Rust remain WARN via WARN_ONLY_LANGS.
 report_complexity_finding() {
   local lang="$1" approx="$2" line="$3" f s e
   [ -z "$line" ] && return 0
@@ -728,8 +738,8 @@ report_complexity_finding() {
   e=$(printf '%s' "$line" | cut -d: -f3)
   case "$line" in
     *CC=*) emit "$(classify "complexity" "fail" "$f" "$s" "$e" "$lang")" "Cyclomatic complexity >6 ($lang): $line$approx" "$f" "$s" ;;
-    *KISS_LINES=*) emit "$(classify "complexity" "warn" "$f" "$s" "$e" "$lang")" "Method body >20 lines ($lang): $line$approx" "$f" "$s" ;;
-    *KISS_PARAMS=*) emit "$(classify "complexity" "warn" "$f" "$s" "$e" "$lang")" "Method with >6 parameters ($lang): $line$approx" "$f" "$s" ;;
+    *KISS_LINES=*) emit "$(classify "complexity" "fail" "$f" "$s" "$e" "$lang")" "Method body >20 lines ($lang): $line$approx" "$f" "$s" ;;
+    *KISS_PARAMS=*) emit "$(classify "complexity" "fail" "$f" "$s" "$e" "$lang")" "Method with >6 parameters ($lang): $line$approx" "$f" "$s" ;;
   esac
 }
 
@@ -890,6 +900,24 @@ emit() { # emit <severity> <message> [file] [line] — route a finding to fail/w
   esac
 }
 
+# emit_promoted_fail <file> <start> <end> <lang> <message> — emit FAIL for
+# promoted checks (spec 049) while still honoring -BaseRef blame scoping.
+emit_promoted_fail() {
+  local f="$1" s="$2" e="$3" lang="$4" msg="$5"
+  if [ -n "${BASE_REF:-}" ]; then
+    local af
+    af=$(abs_of "$f")
+    if ! file_touched "$af"; then return 0; fi
+    if blame_overlaps_diff "$af" "$s" "$e"; then
+      emit "fail" "$msg" "$f" "$s"
+    else
+      emit "warn" "$msg" "$f" "$s"
+    fi
+    return 0
+  fi
+  emit "fail" "$msg" "$f" "$s"
+}
+
 collect_rel_paths() { # collect_rel_paths <repo_root> — audited files on stdin → repo-relative paths on stdout
   local repo_root="$1" p a
   while IFS= read -r p; do
@@ -969,7 +997,7 @@ compute_diff() { # compute_diff <newline-separated audited files>
 
 # ── Run ──────────────────────────────────────────────────────────────────────
 if [ -n "$BASE_REF" ]; then
-  compute_diff "$ALL_NONTEST"
+  compute_diff "$(printf '%s\n%s\n' "$ALL_NONTEST" "$NONTEST_CSS" | sed '/^$/d' | sort -u)"
 fi
 # --gates restricts execution to the listed categories (AC-007-03-01,
 # AC-007-03-02); the default runs all six, byte-identical to prior behavior.
@@ -1005,6 +1033,7 @@ if contains_gate solid; then
   check_solid_srp "$NONTEST_NODE" node
   check_solid_srp "$NONTEST_PY" python
   check_solid_srp "$NONTEST_RS" rust
+  check_solid_srp "$NONTEST_CSS" css
   check_solid_ocp "$NONTEST_JAVA" java
   check_solid_ocp "$NONTEST_GO" go
   check_solid_ocp "$NONTEST_NODE" node

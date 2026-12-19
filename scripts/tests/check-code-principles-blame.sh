@@ -424,16 +424,26 @@ fi
 echo "== AC-011-03-07 naming is a gate again (spec 032 supersedes the assertion) =="
 
 # Spec 032 added `naming` (and `comments` / `null-discipline`) to the catalog,
-# superseding spec 011's "no naming gate" assertion. `naming` is advisory-only:
-# --blocking naming must be ACCEPTED and must still report its findings as WARN,
-# never FAIL. `test-delta` remains the unknown-gate negative case.
-run_check "$r1" --blocking naming,complexity
-if [ "$RUN_RC" -ne 2 ] && ! grep -q "unknown gate name" "$ERR" \
-   && grep -q "Naming:" "$OUT" && grep -qE "WARN.*Naming:" "$OUT" \
+# superseding spec 011's "no naming gate" assertion. Under spec 049, `more than
+# three parameters` emits FAIL while the four advisory naming heuristics (e.g.
+# single-character identifier) stay WARN even under --blocking naming.
+# `test-delta` remains the unknown-gate negative case.
+r_naming="$TMP/r_naming"; mkdir -p "$r_naming/src"
+cat > "$r_naming/src/Adv.java" <<'EOF'
+class Adv {
+  int run() {
+    int x = 1;
+    return x;
+  }
+}
+EOF
+run_check "$r_naming" --blocking naming,complexity
+if [ "$RUN_RC" -eq 0 ] && ! grep -q "unknown gate name" "$ERR" \
+   && grep -q "Naming:" "$OUT" && grep -qE "WARN.*Naming: single-character identifier" "$OUT" \
    && ! grep -qE "FAIL.*Naming:" "$OUT"; then
-  ok "AC-011-03-07 'naming' is a gate (spec 032): --blocking naming,complexity runs, naming findings stay WARN"
+  ok "AC-011-03-07 'naming' is a gate (spec 032/049): --blocking naming,complexity runs, advisory naming findings stay WARN"
 else
-  bad "AC-011-03-07 --blocking naming,complexity runs with naming WARN (rc=$RUN_RC, err=$(tr '\n' ' ' < "$ERR"), out=$(tr '\n' ' ' < "$OUT"))"
+  bad "AC-011-03-07 --blocking naming,complexity runs with advisory naming WARN (rc=$RUN_RC, err=$(tr '\n' ' ' < "$ERR"), out=$(tr '\n' ' ' < "$OUT"))"
 fi
 
 run_check "$r1" --blocking bogus

@@ -9,10 +9,10 @@
 # the 20-acceptance scenarios in specs/012-gate-selftests-telemetry/):
 #   AC-012-01-01  cyclomatic complexity >6 fires as a FAIL
 #   AC-012-01-02  complexity of exactly 6 does not fire (negative control)
-#   AC-012-01-03  KISS method-body-length and parameter-count fire as WARNs
+#   AC-012-01-03  KISS method-body-length and parameter-count fire as FAILs (spec 049)
 #   AC-012-01-04  DRY duplicate block fires as a WARN; similar-but-different does not
-#   AC-012-01-05  YAGNI single-implementation interface FAILs; empty body WARNs
-#   AC-012-01-06  SOLID sub-checks fire with their severities (SRP/OCP/LSP/ISP WARN, DIP FAIL)
+#   AC-012-01-05  YAGNI single-implementation interface WARNs; empty body WARNs
+#   AC-012-01-06  SOLID sub-checks fire with their severities (SRP/LSP FAIL, OCP/ISP/DIP WARN — spec 049)
 #   AC-012-01-07  property-test gate FAILs at production tier when missing, passes when present
 #   AC-012-01-08  a clean tree passes the full run (no false positives)
 #   AC-012-01-09  a missing --gates flag is reported loudly, not mis-run
@@ -330,8 +330,8 @@ EOF
 echo "== AC-012-01 complexity + KISS =="
 assert_finding "cc-bad" "complexity" "Cyclomatic complexity >6" fail
 assert_clean "cc-clean" "complexity" "Cyclomatic complexity"
-assert_finding "kiss-lines" "complexity" "Method body >20 lines" warn
-assert_finding "kiss-params" "complexity" "Method with >6 parameters" warn
+assert_finding "kiss-lines" "complexity" "Method body >20 lines" fail
+assert_finding "kiss-params" "complexity" "Method with >6 parameters" fail
 
 echo "== AC-012-01 DRY =="
 assert_finding "dry-bad" "dry" "Possible duplication" warn
@@ -342,9 +342,9 @@ assert_finding "yagni-single-impl" "yagni" "has exactly one implementation" warn
 assert_finding "yagni-empty-body" "yagni" "Empty method body" warn
 
 echo "== AC-012-01 SOLID =="
-assert_finding "srp" "solid" "SRP: possible god file" warn
+assert_finding "srp" "solid" "SRP: god file" fail
 assert_finding "ocp" "solid" "OCP: type-dispatch switch" warn
-assert_finding "lsp" "solid" "LSP:" warn
+assert_finding "lsp" "solid" "LSP:" fail
 assert_finding "isp" "solid" "ISP: fat interface" warn
 assert_finding "dip" "solid" "DIP: domain/engine code imports" warn
 # srp/ocp fixtures must not additionally produce an empty-body WARN
@@ -844,7 +844,7 @@ assert_cc_warn naming-heuristics AC-032-09-03 cc-name-encoded naming 'Naming: en
 assert_cc_clean naming-heuristics AC-032-09-03 cc-name-encoded naming 'encoded identifier \(index\)'
 assert_cc_warn naming-heuristics AC-032-09-04 cc-name-bool naming 'Naming: boolean flag parameter'
 assert_cc_clean naming-heuristics AC-032-09-04 cc-name-bool naming 'boolean flag parameter \(access\)'
-assert_cc_warn naming-heuristics AC-032-09-05 cc-name-params-bad naming 'Naming: more than three parameters'
+assert_cc_fail naming-heuristics AC-032-09-05 cc-name-params-bad naming 'Naming: more than three parameters'
 assert_cc_clean naming-heuristics AC-032-09-05 cc-name-params naming 'Naming: more than three parameters'
 assert_cc_clean naming-heuristics AC-032-09-06 cc-name-shell naming 'Naming:'
 assert_cc_warn naming-heuristics AC-032-09-06 cc-name-single naming 'Naming: single-character identifier' strict
@@ -892,6 +892,44 @@ assert_cc_warn null-discipline AC-032-10-02 cc-null-arg null-discipline 'Null-di
 assert_cc_clean null-discipline AC-032-10-02 cc-null-arg null-discipline 'Null-discipline: return null'
 assert_cc_clean null-discipline AC-032-10-03 cc-null-langs null-discipline 'Null-discipline:'
 assert_cc_warn null-discipline AC-032-10-04 cc-null-return null-discipline 'Null-discipline: return null' strict
+
+# ── Spec 049: promoted FAILs & false-positive exemptions ─────────────────────
+mkdir -p "$TMP/s049-yagni-record"
+cat > "$TMP/s049-yagni-record/InvoiceDto.java" <<'EOF'
+public record InvoiceDto(String id, int amount) {}
+record Tag(String name) { }
+EOF
+mkdir -p "$TMP/s049-dry-imports"
+cat > "$TMP/s049-dry-imports/Alpha.java" <<'EOF'
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.Optional;
+import java.time.Instant;
+public class Alpha { public int one() { return 1; } }
+EOF
+cat > "$TMP/s049-dry-imports/Beta.java" <<'EOF'
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.Optional;
+import java.time.Instant;
+public class Beta { public String two() { return "two"; } }
+EOF
+mkdir -p "$TMP/s049-css-big"
+for i in $(seq 1 201); do echo ".c$i { color: #000; }"; done > "$TMP/s049-css-big/styles.css"
+mkdir -p "$TMP/s049-py-big"
+{
+  echo "def run():"
+  for i in $(seq 2 150); do echo "    v_$i = $i"; done
+  echo "    return 1"
+} > "$TMP/s049-py-big/big.py"
+
+echo "== AC-049 promoted rules & exemptions =="
+assert_clean "s049-yagni-record" "yagni" "Empty method body"
+assert_clean "s049-dry-imports" "dry" "Possible duplication"
+assert_finding "s049-css-big" "solid" "SRP: stylesheet exceeds max file size" fail
+assert_finding "s049-py-big" "solid" "SRP: god file (python)" fail
 
 echo ""
 if [ "$FAIL_COUNT" -gt 0 ]; then
