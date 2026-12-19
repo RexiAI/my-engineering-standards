@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.61.1...v1.62.0) (2026-12-19)
+
+
+### Features
+
+* **051-goal-driven-development:** implement 051-goal-driven-development ([#140](https://github.com/RexiAI/my-engineering-standards/issues/140)) ([490f93e](https://github.com/RexiAI/my-engineering-standards/commit/490f93e87d7972db8d8d62889691fe6f3e03bb2e))
+
 ## [1.61.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.61.0...v1.61.1) (2026-12-19)
 
 
