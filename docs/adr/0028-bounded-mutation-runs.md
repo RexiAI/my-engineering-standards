@@ -100,3 +100,9 @@ is the surface it measures and the time it is allowed to take.
 - 2026-11-09: Decision recorded after the spec 007 run, where two whole-surface
   Stryker passes dominated the stage and the first invocation was interrupted by
   the operator.
+
+## Amendment
+
+- 2026-12-21 (spec 053): Stryker 10.x has no `--since` option, so the `--since`
+  scoping above is superseded by a `--mutate` list of changed files ∩ the stryker
+  `mutate` globs minus test files. The rest of the decision is unchanged.

@@ -34,8 +34,9 @@ The existing flags are unchanged: `--base`, `--budget`, `--threshold`,
 
 ## Bounded runs (ADR 0028)
 
-- **Scope**: the change surface, only. `--base <ref>` passes `--since <ref>` to
-  Stryker, so the project's `mutate` globs and the diff intersect.
+- **Scope**: the change surface, only. `--base <ref>` passes Stryker a `--mutate`
+  list of the changed files that match the project's `mutate` globs, minus test
+  files; with none left the run skips (exit 2).
 - **Cache**: `--incremental` with a stable incremental file, so a re-run tests
   only mutants whose source or killing tests changed.
 - **Budget**: a wall-clock cap (default 900 s, `MUTATION_BUDGET_SECONDS`). On
