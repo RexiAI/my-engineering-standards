@@ -319,8 +319,8 @@ A mutation run must finish, and it must describe the change under review — not
 the whole tree, and not an unbounded loop.
 
 - **Scope by the diff.** A spec-stage run mutates only the files changed since its
-  base ref (`scripts/run-mutation.sh --base <ref>`, which passes `--since` to
-  Stryker). The project's `mutate` globs still decide what is instrumentable.
+  base ref (`scripts/run-mutation.sh --base <ref>`, which passes a `--mutate` list
+  of changed files ∩ the `mutate` globs, minus tests, to Stryker). The project's `mutate` globs still decide what is instrumentable.
 - **Keep the incremental cache.** `incremental: true` with a stable
   `incrementalFile` means a re-run only tests mutants whose source or killing
   tests changed.

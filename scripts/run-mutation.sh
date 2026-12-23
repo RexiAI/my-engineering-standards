@@ -6,8 +6,10 @@
 # run is minutes of CPU that a spec stage does not need, and a retry loop with no
 # stopping rule is unbounded. This wrapper makes the cost explicit:
 #
-#   * scope  — by default it mutates only the files changed since a base ref
-#              (`stryker run --since <ref>`), so a spec run tests its own surface.
+#   * scope  — by default it mutates only the files changed since a base ref:
+#              changed files ∩ the stryker `mutate` globs, minus test files,
+#              passed as one `--mutate <list>` argument, so a spec run tests its
+#              own surface.
 #   * cache  — `--incremental` keeps a cache file, so a re-run only tests mutants
 #              whose source or tests changed.
 #   * budget — a wall-clock timeout (default 900 s). On expiry the partial report
@@ -184,6 +186,54 @@ for candidate in stryker.config.mjs stryker.config.cjs stryker.config.js stryker
 done
 [ -n "$CONFIG" ] || die "no stryker config in $(pwd) — not a Stryker project"
 
+# filter_changed <newline-separated files> — prints the comma-joined files that
+# match a stryker `mutate` glob (`!` globs exclude) and are not test files.
+# Exits non-zero when the config cannot be evaluated.
+filter_changed() {
+  CHANGED_FILES="$1" node - "$CONFIG" <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const DEFAULT_EXT = '+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)';
+const DEFAULT_MUTATE = [
+  `{src,lib}/**/!(*.+(s|S)pec|*.+(t|T)est).${DEFAULT_EXT}`,
+  `!{src,lib}/**/__tests__/**/*.${DEFAULT_EXT}`,
+];
+const TEST_FILE = /(^|\/)(__tests__|tests?|e2e)\/|\.(spec|test|e2e)\./;
+
+async function loadConfig(file) {
+  const ext = path.extname(file);
+  if (ext === '.json') return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (ext === '.cjs') return require(path.resolve(file));
+  const mod = await import(pathToFileURL(path.resolve(file)).href);
+  return mod.default ?? mod;
+}
+
+function matchesAny(globs, file) {
+  return globs.some((glob) => path.matchesGlob(file, glob));
+}
+
+function isMutable(globs, file) {
+  const positive = globs.filter((g) => !g.startsWith('!'));
+  const negative = globs.filter((g) => g.startsWith('!')).map((g) => g.slice(1));
+  return matchesAny(positive, file) && !matchesAny(negative, file) && !TEST_FILE.test(file);
+}
+
+async function main() {
+  const config = await loadConfig(process.argv[2]);
+  const mutate = Array.isArray(config.mutate) ? config.mutate : DEFAULT_MUTATE;
+  const changed = (process.env.CHANGED_FILES ?? '').split('\n').filter(Boolean);
+  const kept = [...new Set(changed.filter((file) => isMutable(mutate, file)))];
+  console.log(kept.join(','));
+}
+
+main().catch((err) => {
+  console.error(String(err && err.message ? err.message : err));
+  process.exit(1);
+});
+NODE
+}
+
 STRYKER_ARGS=()
 if [ "$MODE" = "all" ]; then
   # Whole tree: let the project's own mutate globs decide the surface. Passing an
@@ -213,7 +263,13 @@ else
     write_evidence 2 "n/a" "n/a" "SKIP"
     exit 2
   fi
-  STRYKER_ARGS=(--since "$BASE")
+  MUTATE_LIST="$(filter_changed "$CHANGED")" || die "cannot read mutate globs from $CONFIG"
+  if [ -z "$MUTATE_LIST" ]; then
+    echo "run-mutation: no instrumentable changed files against '$BASE' — nothing to mutate (skip)"
+    write_evidence 2 "n/a" "n/a" "SKIP"
+    exit 2
+  fi
+  STRYKER_ARGS=(--mutate "$MUTATE_LIST")
 fi
 
 mkdir -p "$(dirname "$REPORT")" "$(dirname "$INCREMENTAL")"
