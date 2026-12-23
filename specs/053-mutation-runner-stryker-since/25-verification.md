@@ -10,20 +10,20 @@ at: 2026-12-21T21:22:59Z
 ```
 Scenario IDs found: 11 live, 791 archived
 
-[0;32mPASS[0m AC-053-01 — traced to a test
-[0;32mPASS[0m AC-053-02 — traced to a test
-[0;32mPASS[0m AC-053-03 — traced to a test
-[0;32mPASS[0m AC-053-04 — traced to a test
-[0;32mPASS[0m AC-053-05 — traced to a test
-[0;32mPASS[0m AC-053-06 — traced to a test
-[0;32mPASS[0m AC-053-07 — traced to a test
-[0;32mPASS[0m AC-053-08 — traced to a test
-[0;32mPASS[0m AC-053-09 — traced to a test
-[0;32mPASS[0m AC-053-10 — traced to a test
-[0;32mPASS[0m AC-053-11 — traced to a test
+PASS AC-053-01 — traced to a test
+PASS AC-053-02 — traced to a test
+PASS AC-053-03 — traced to a test
+PASS AC-053-04 — traced to a test
+PASS AC-053-05 — traced to a test
+PASS AC-053-06 — traced to a test
+PASS AC-053-07 — traced to a test
+PASS AC-053-08 — traced to a test
+PASS AC-053-09 — traced to a test
+PASS AC-053-10 — traced to a test
+PASS AC-053-11 — traced to a test
 
 
-[0;32m✔ Scenario traceability check: every scenario traced, every reference resolves.[0m
+✔ Scenario traceability check: every scenario traced, every reference resolves.
 ```
 
 ## Evidence: full test suite
@@ -48,19 +48,19 @@ exit: 0
 at: 2026-12-21T21:30:50Z
 
 ```
-[0;32mPASS[0m SOLID-LSP (node): no heavy instanceof dispatch
-[0;32mPASS[0m SOLID-LSP (python): no heavy isinstance dispatch
-[0;32mPASS[0m SOLID-ISP (java): no fat interfaces
-[0;32mPASS[0m SOLID-ISP (node): no fat interfaces
-[0;32mPASS[0m SOLID-ISP (python): no fat interfaces
-[0;32mPASS[0m SOLID-DIP (java): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (go): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (node): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (python): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (rust): no domain→infrastructure imports
+PASS SOLID-LSP (node): no heavy instanceof dispatch
+PASS SOLID-LSP (python): no heavy isinstance dispatch
+PASS SOLID-ISP (java): no fat interfaces
+PASS SOLID-ISP (node): no fat interfaces
+PASS SOLID-ISP (python): no fat interfaces
+PASS SOLID-DIP (java): no domain→infrastructure imports
+PASS SOLID-DIP (go): no domain→infrastructure imports
+PASS SOLID-DIP (node): no domain→infrastructure imports
+PASS SOLID-DIP (python): no domain→infrastructure imports
+PASS SOLID-DIP (rust): no domain→infrastructure imports
 
 --- Component-per-file ---
-[0;32mPASS[0m Component-per-file: no violations
+PASS Component-per-file: no violations
 
 --- Property tests ---
 Property tests: skipped (project tier is mvp — production+ required)
@@ -72,7 +72,7 @@ Property tests: skipped (project tier is mvp — production+ required)
 --- Null discipline ---
 
 ---------------------------------------------
-[0;32m✔ Design-principles check: 0 FAIL(s), 0 WARN(s).[0m
+✔ Design-principles check: 0 FAIL(s), 0 WARN(s).
 ```
 
 ## Evidence: design-principles gate
