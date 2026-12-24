@@ -74,12 +74,34 @@ run_judgment_preflight() {
   return 0
 }
 
+# Run a pipeline agent headlessly. Plain `opencode run` attaches to the shared
+# background service (`opencode serve --service`), which resolves
+# opencode.json `{env:SPEC_*_MODEL}` from the SERVICE's environment, not this
+# shell's — a service started from another repo silently runs the wrong model.
+# `--standalone` resolves from the caller's env. SPEC_OPENCODE_SERVER=<url>
+# opts into a specific server via `--server` instead.
+run_opencode_agent() {
+  local agent="$1" model_var="$2" prompt="$3"
+  local model="${!model_var:-}"
+  if [ -z "$model" ]; then
+    LAST_STOP_REASON="$model_var is unset"
+    echo "ERROR: $model_var is unset — $agent would resolve to an empty model. Load config/model.local.env (direnv allow) first." >&2
+    return 1
+  fi
+  local mode=(--standalone)
+  if [ -n "${SPEC_OPENCODE_SERVER:-}" ]; then
+    mode=(--server "$SPEC_OPENCODE_SERVER")
+  fi
+  echo "INFO: $agent model: $model_var=$model (opencode ${mode[*]})" >&2
+  opencode "${mode[@]}" run --agent "$agent" "$prompt"
+}
+
 invoke_specifier() {
   local slug="$1"
   if [ -n "${SPEC_SPECIFIER_CMD:-}" ]; then
     "$SPEC_SPECIFIER_CMD" "$slug"
   else
-    opencode run --agent spec-specifier "Formalize specs/$slug/00-informal.md"
+    run_opencode_agent spec-specifier SPEC_SPECIFIER_MODEL "Formalize specs/$slug/00-informal.md"
   fi
 }
 
@@ -88,7 +110,7 @@ invoke_builder() {
   if [ -n "${SPEC_BUILDER_CMD:-}" ]; then
     "$SPEC_BUILDER_CMD" "$slug"
   else
-    opencode run --agent spec-builder "Build spec $slug"
+    run_opencode_agent spec-builder SPEC_BUILDER_MODEL "Build spec $slug"
   fi
 }
 

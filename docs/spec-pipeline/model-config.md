@@ -105,6 +105,19 @@ daemon-launched opencode that spawns no direnv-loaded shell will resolve the
 `{env:SPEC_*_MODEL}` references to empty — surfaced as empty model resolution,
 not a loud failure.
 
+**Headless agent runs use `opencode --standalone run`.** A plain
+`opencode run` attaches to the shared background service
+(`opencode serve --service`) when one is running, and that service resolves
+`{env:SPEC_*_MODEL}` from **its own** environment — whatever shell started it,
+possibly another repo's. Observed 2026-12-24 (opencode v2.6.7): a service started
+from a repo with `SPEC_BUILDER_MODEL=deepseek/deepseek-flash` made a child repo
+configured for a different model silently run every builder round on deepseek
+until the provider rejected it. `scripts/run-spec-build.sh` therefore invokes
+`opencode --standalone run --agent <agent>` so resolution uses the caller's
+direnv-loaded env, logs `SPEC_*_MODEL=<value>` before each invocation, and fails
+fast when the variable is unset. Set `SPEC_OPENCODE_SERVER=<url>` to target a
+specific server with `--server` instead (you then own that server's env).
+
 **Structural enforcement**: `scripts/check-model-env.sh` is the gate — every
 `agent.*.model` in the `agent` block must be an `{env:SPEC_*_MODEL}` reference
 (no literal model id anywhere outside provider blocks; every agent — the
