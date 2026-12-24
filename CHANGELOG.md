@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.64.0...v1.65.0) (2026-12-24)
+
+
+### Features
+
+* **spec-build:** child-repo gate defaults, god-file ratchet, principles budget, bridge preflight ([#146](https://github.com/RexiAI/my-engineering-standards/issues/146)) ([3954125](https://github.com/RexiAI/my-engineering-standards/commit/3954125f3f79b8ed5fc789bd1f681e83b9331a0e))
+
 # [1.64.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.63.0...v1.64.0) (2026-12-23)
 
 
