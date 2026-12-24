@@ -1,0 +1,6 @@
+{
+  "name": "fixture-scripts-tests-fallback",
+  "scripts": {
+    "test": "vitest run"
+  }
+}

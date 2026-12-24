@@ -910,7 +910,7 @@ Implemented all 7 tasks of `051-goal-driven-development`:
 
 ## Gate Results
 
-### `tests` — `SPEC_TEST_CMD` (`bats scripts/tests`)
+### `tests` — resolved test command (`SPEC_TEST_CMD` override)
 - command: `scripts/agent-test-summary.sh --run /tmp/opencode/full-test-2.log -- bats scripts/tests`
 - exit: `0`
 - at: `2026-12-18T12:09:17Z`

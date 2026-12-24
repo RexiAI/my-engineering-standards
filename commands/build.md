@@ -27,6 +27,7 @@ tests, implementation, and structure.
 
 Gate ids and owners, recorded through `scripts/record-gate-run.sh`:
 
+- `tests` — resolved by `resolve_test_cmd` in `scripts/run-spec-build.sh` (`SPEC_TEST_CMD` override)
 - `traceability` — `scripts/check-scenario-traceability.sh`
 - `complexity-and-principles` — `scripts/check-code-principles.sh`
 - `secrets` — `scripts/check-no-hardcoded-secrets.sh`

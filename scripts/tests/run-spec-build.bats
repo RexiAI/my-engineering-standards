@@ -59,6 +59,10 @@ teardown() {
 
 run_driver() {
   env \
+    -u SPEC_FIX_PHASE \
+    -u SPEC_FIX_ROUND \
+    -u SPEC_FAILING_GATES \
+    -u SPEC_FIX_EVIDENCE \
     SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
     SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
     SPEC_BUILDER_CMD="$STUBS/spec-builder" \
@@ -281,6 +285,12 @@ EOF
   ! grep -q '049-second' "$CALL_LOG"
 }
 
+@test "unit: complexity-and-principles gate runs change-scoped with -BaseRef" {
+  run run_driver 049-sample
+  [ "$status" -eq 0 ]
+  grep -q '^check-code-principles.sh -BaseRef main$' "$CALL_LOG"
+}
+
 @test "unit: run-spec-build fails when --require-judgment is set and preflight fails" {
   cat > "$STUBS/judgment-preflight.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -307,7 +317,8 @@ EOF
   chmod +x "$STUBS/detect-risk-profile.sh"
 
   : > "$CALL_LOG"
-  run env SPEC_RISK_CMD="$STUBS/detect-risk-profile.sh" \
+  run env -u SPEC_FIX_PHASE -u SPEC_FIX_ROUND -u SPEC_FAILING_GATES -u SPEC_FIX_EVIDENCE \
+    SPEC_RISK_CMD="$STUBS/detect-risk-profile.sh" \
     SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
     SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
     SPEC_BUILDER_CMD="$STUBS/spec-builder" \

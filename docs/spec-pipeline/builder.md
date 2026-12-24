@@ -49,6 +49,25 @@ of being all-or-nothing:
 A high-risk run adds the risk gates and mandatory human review; it never adds an
 extra agent (ADR 0035).
 
+## Tests gate
+
+The `tests` gate resolves its command through `resolve_test_cmd` in
+`scripts/run-spec-build.sh` on every invocation. A non-empty `SPEC_TEST_CMD`
+wins verbatim. Otherwise the first matching rule in this order wins:
+
+1. `scripts/tests/` directory exists and `bats` is executable on PATH -> `bats scripts/tests`
+2. `package.json` has top-level `scripts.test` -> `npm test` (with `scripts["test:e2e"]` -> `npm test && npm run test:e2e`)
+3. `pom.xml` -> `mvn -q test`; else `build.gradle` or `build.gradle.kts` -> `./gradlew test`
+4. `go.mod` -> `go test ./...`
+5. `pyproject.toml` or `pytest.ini` -> `pytest`
+6. `Cargo.toml` -> `cargo test`
+
+No match fails the gate with `tests: no test command detected; set SPEC_TEST_CMD`
+on stderr and never runs a test command. The gate output file records
+`tests: command: <resolved command>` followed by the command output. Every
+`SPEC_*_CMD` override is a shell command string executed with `bash -c`, with
+driver-supplied arguments appended shell-quoted.
+
 ## Language tooling
 
 | Concern | Java | Go | JS/TS |

@@ -1,0 +1,6 @@
+{
+  "name": "fixture-package-test",
+  "scripts": {
+    "test": "vitest run"
+  }
+}

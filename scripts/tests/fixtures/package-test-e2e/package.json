@@ -1,0 +1,7 @@
+{
+  "name": "fixture-package-test-e2e",
+  "scripts": {
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  }
+}

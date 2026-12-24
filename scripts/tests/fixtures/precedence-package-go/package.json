@@ -1,0 +1,6 @@
+{
+  "name": "fixture-precedence-package-go",
+  "scripts": {
+    "test": "vitest run"
+  }
+}
