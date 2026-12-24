@@ -6,6 +6,7 @@ load test_helper
 bats_require_minimum_version 1.5.0
 
 SCRIPT="$REPO_ROOT/scripts/run-spec-build.sh"
+SCRIPT_TESTS_SELF="$BATS_TEST_FILENAME"
 
 setup() {
   setup_tmpdir
@@ -58,7 +59,7 @@ teardown() {
 }
 
 run_driver() {
-  env \
+  env -u SPEC_AUTOPILOT -u SPEC_FIX_EVIDENCE -u SPEC_FIX_PHASE -u SPEC_FIX_ROUND -u SPEC_FAILING_GATES \
     SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
     SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
     SPEC_BUILDER_CMD="$STUBS/spec-builder" \
@@ -378,4 +379,124 @@ run_driver_real_builder() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"SPEC_BUILDER_MODEL is unset"* ]]
   ! grep -q "^opencode" "$CALL_LOG"
+}
+
+# ── spec 055: shell-evaluated overrides and tests-gate evidence ──────────────
+# run_with VAR=value ... <slug> — stubbed driver; extra vars win over defaults.
+run_with() {
+  local extra=()
+  while [[ "${1:-}" == *=* ]]; do extra+=("$1"); shift; done
+  env -u SPEC_AUTOPILOT -u SPEC_FIX_EVIDENCE -u SPEC_FIX_PHASE -u SPEC_FIX_ROUND -u SPEC_FAILING_GATES \
+    SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
+    SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
+    SPEC_BUILDER_CMD="$STUBS/spec-builder" \
+    SPEC_TEST_CMD="$STUBS/run-tests" \
+    SPEC_TRACEABILITY_CMD="$STUBS/check-scenario-traceability.sh" \
+    SPEC_PRINCIPLES_CMD="$STUBS/check-code-principles.sh" \
+    SPEC_SECRETS_CMD="$STUBS/check-no-hardcoded-secrets.sh" \
+    SPEC_AUDIT_CMD="$STUBS/check-audit-trail.sh" \
+    SPEC_GOAL_CONTRACT_CMD="$STUBS/check-goal-contract.sh" \
+    SPEC_MUTATION_CMD="$STUBS/run-mutation.sh" \
+    SPEC_PR_CMD="$STUBS/open-spec-pr.sh" \
+    SPEC_CI_CHECK_CMD="$STUBS/gh-ci-check" \
+    SPEC_DEPLOY_CMD="$STUBS/verify-production-deploy.sh" \
+    "${extra[@]}" \
+    bash -c "cd '$WORK' && '$SCRIPT' $*"
+}
+
+make_evidence_builder() {
+  cat > "$STUBS/evidence-builder" <<EOF
+#!/usr/bin/env bash
+printf '%s' "\${SPEC_FIX_EVIDENCE:-}" >> "$BATS_TEST_TMPDIR/evidence"
+EOF
+  chmod +x "$STUBS/evidence-builder"
+}
+
+@test "AC-055-01: principles override with && runs both commands in order" {
+  local f="$BATS_TEST_TMPDIR/ab"
+  run run_with "SPEC_PRINCIPLES_CMD=echo a >> $f && echo b >> $f" 049-sample
+  [ "$status" -eq 0 ]
+  [ "$(cat "$f")" = "$(printf 'a\nb')" ]
+}
+
+@test "AC-055-02: test override with a pipe passes and fails as the shell would" {
+  run run_with "SPEC_TEST_CMD=printf 'x\n' | grep -q x" 049-sample
+  [ "$status" -eq 0 ]
+  run run_with "SPEC_TEST_CMD=printf 'x\n' | grep -q y" 049-sample
+  [ "$status" -ne 0 ]
+}
+
+@test "AC-055-03: builder override with quoted arg keeps words intact" {
+  cat > "$STUBS/args-stub" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do printf '%s\n' "\$a"; done >> "$BATS_TEST_TMPDIR/args"
+EOF
+  chmod +x "$STUBS/args-stub"
+  run run_with "SPEC_BUILDER_CMD=$STUBS/args-stub 'two words'" 049-sample
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/args")" = "$(printf 'two words\n049-sample')" ]
+}
+
+@test "AC-055-04: bare path overrides receive exactly the slug" {
+  run run_driver 049-sample
+  [ "$status" -eq 0 ]
+  grep -qx "spec-builder 049-sample" "$CALL_LOG"
+}
+
+@test "AC-055-05: override exit status propagates" {
+  run run_with "SPEC_PRINCIPLES_CMD=true && false" 049-sample
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"complexity-and-principles"* ]]
+}
+
+@test "AC-055-06: no unquoted override command words remain" {
+  ! grep -nE '(^|[;&|(]|then|if !?)[[:space:]]*\$\{?(SPEC_[A-Z_]*_CMD|cmd)\b' "$SCRIPT"
+  [ "$(grep -c 'bash -c' "$SCRIPT")" -eq 1 ]
+}
+
+@test "AC-055-13: failing tests gate names the override before its output" {
+  make_evidence_builder
+  run run_with "SPEC_BUILDER_CMD=$STUBS/evidence-builder" "SPEC_TEST_CMD=echo boom && false" 049-sample
+  [ "$status" -ne 0 ]
+  local ev; ev="$(cat "$BATS_TEST_TMPDIR/evidence")"
+  [[ "$ev" == *"tests gate: echo boom && false"*boom* ]]
+  [[ "${ev%%boom*}" == *"tests gate: echo boom && false"* || "${ev%%$'\n'boom*}" == *"tests gate: echo boom && false"* ]]
+}
+
+@test "AC-055-14: detected test command is named when no override" {
+  make_evidence_builder
+  touch "$WORK/pyproject.toml" "$WORK/uv.lock"
+  printf '#!/usr/bin/env bash\necho detected-run\nexit 1\n' > "$STUBS/uv"
+  chmod +x "$STUBS/uv"
+  run env PATH="$STUBS:$PATH" bash -c "
+    cd '$WORK' && env -u SPEC_AUTOPILOT -u SPEC_FIX_EVIDENCE -u SPEC_FIX_PHASE -u SPEC_FIX_ROUND -u SPEC_FAILING_GATES \
+      SPEC_JUDGMENT_CMD='$STUBS/judgment-preflight.sh' SPEC_SPECIFIER_CMD='$STUBS/spec-specifier' \
+      SPEC_BUILDER_CMD='$STUBS/evidence-builder' SPEC_TRACEABILITY_CMD='$STUBS/check-scenario-traceability.sh' \
+      SPEC_PRINCIPLES_CMD='$STUBS/check-code-principles.sh' SPEC_SECRETS_CMD='$STUBS/check-no-hardcoded-secrets.sh' \
+      SPEC_AUDIT_CMD='$STUBS/check-audit-trail.sh' SPEC_GOAL_CONTRACT_CMD='$STUBS/check-goal-contract.sh' \
+      '$SCRIPT' 049-sample"
+  [ "$status" -ne 0 ]
+  grep -qx "\[tests\] tests gate: uv run pytest" "$BATS_TEST_TMPDIR/evidence"
+}
+
+@test "AC-055-15: tests gate writes the command line on pass too" {
+  local out="$BATS_TEST_TMPDIR/g.out"
+  run bash -c "
+    SCRIPT_DIR='$REPO_ROOT/scripts'; SPEC_TEST_CMD=true
+    eval \"\$(sed -n '/^run_override()/,/^}/p;/^run_one_local_gate()/,/^}/p' '$SCRIPT')\"
+    run_one_local_gate 049-sample tests '$out'"
+  [ "$status" -eq 0 ]
+  [ "$(head -1 "$out")" = "tests gate: true" ]
+}
+
+@test "AC-055-16: existing suites stay green (originals retained; whole-suite exit 0 is the full-suite gate)" {
+  grep -q 'ADR0037-02' "$REPO_ROOT/scripts/tests/child-repo-gate-defaults.bats"
+  grep -q 'AC-049-11' "$SCRIPT_TESTS_SELF"
+}
+
+@test "AC-055-17: change stays under 400 changed lines against the base" {
+  cd "$REPO_ROOT"
+  local base; base="$(scripts/spec-gate-defaults.sh base-ref 2>/dev/null)" || skip "no base ref"
+  local n; n="$(git diff --numstat "$base" -- scripts | awk '{s+=$1+$2} END{print s+0}')"
+  [ "$n" -lt 400 ]
 }

@@ -50,7 +50,7 @@ teardown() {
 
 @test "ADR0037-02: test-cmd detects node, go, maven, and the standards bats layout" {
   rm pyproject.toml
-  echo '{}' > package.json
+  echo '{"scripts": {"test": "x"}}' > package.json
   run "$DEFAULTS" test-cmd; [ "$output" = "npm test" ]
   rm package.json; echo 'module x' > go.mod
   run "$DEFAULTS" test-cmd; [ "$output" = "go test ./..." ]
@@ -188,4 +188,40 @@ driver_fixture() {
   run cat "$CALLS"
   [[ "$output" == *"budget-env=principles-budget"* ]]
   [[ "$output" == *"uv run pytest"* ]]
+}
+
+# ── spec 055: Node test-command detection ────────────────────────────────────
+@test "AC-055-07: test and test:e2e scripts both run" {
+  rm pyproject.toml
+  echo '{"scripts": {"test": "x", "test:e2e": "y"}}' > package.json
+  run "$DEFAULTS" test-cmd
+  [ "$status" -eq 0 ]; [ "$output" = "npm test && npm run test:e2e" ]
+}
+
+@test "AC-055-08: test-only package.json is unchanged" {
+  rm pyproject.toml
+  echo '{"scripts": {"test": "x"}}' > package.json
+  run "$DEFAULTS" test-cmd; [ "$output" = "npm test" ]
+}
+
+@test "AC-055-09: no test script falls through to go.mod" {
+  rm pyproject.toml; echo '{}' > package.json; echo 'module x' > go.mod
+  run "$DEFAULTS" test-cmd; [ "$output" = "go test ./..." ]
+}
+
+@test "AC-055-10: no test script and no other stack fails loudly" {
+  rm pyproject.toml; echo '{"scripts": {"build": "x"}}' > package.json
+  run "$DEFAULTS" test-cmd
+  [ "$status" -eq 1 ]; [[ "$output" == *"no test stack detected"* ]]
+}
+
+@test "AC-055-11: test outside scripts does not count" {
+  rm pyproject.toml; echo 'module x' > go.mod
+  echo '{"name": "test", "scripts": {"lint": "x"}}' > package.json
+  run "$DEFAULTS" test-cmd; [ "$output" = "go test ./..." ]
+}
+
+@test "AC-055-12: python keeps precedence over node" {
+  echo '{"scripts": {"test": "x"}}' > package.json
+  run "$DEFAULTS" test-cmd; [[ "$output" == *"pytest"* ]]
 }

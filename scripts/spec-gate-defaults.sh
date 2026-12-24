@@ -11,7 +11,10 @@
 #   pyproject.toml / setup.py / setup.cfg / pytest.ini
 #                  → uv run pytest (uv.lock present or uv on PATH),
 #                    else .venv/bin/python -m pytest, else python3 -m pytest
-#   package.json   → npm test          go.mod      → go test ./...
+#   package.json   → npm test (needs a top-level scripts.test; adds
+#                    && npm run test:e2e when scripts."test:e2e" exists;
+#                    without scripts.test it falls through to the next rule)
+#   go.mod         → go test ./...
 #   pom.xml        → mvn -q test       build.gradle(.kts) → ./gradlew test
 #   Cargo.toml     → cargo test        scripts/tests/*.bats → bats scripts/tests
 # Exit: 0 printed a value; 1 nothing detected; 2 usage.
@@ -26,9 +29,21 @@ python_test_cmd() {
   fi
 }
 
+# True when top-level package.json "scripts" has key $1.
+pkg_has_script() {
+  python3 -c 'import json,sys
+try: d=json.load(open("package.json")); s=d.get("scripts")
+except Exception: sys.exit(1)
+sys.exit(0 if isinstance(s,dict) and sys.argv[1] in s else 1)' "$1"
+}
+
+node_test_cmd() {
+  if pkg_has_script test:e2e; then echo "npm test && npm run test:e2e"; else echo "npm test"; fi
+}
+
 test_cmd() {
   if has_any pyproject.toml setup.py setup.cfg pytest.ini; then python_test_cmd
-  elif [ -f package.json ]; then echo "npm test"
+  elif [ -f package.json ] && pkg_has_script test; then node_test_cmd
   elif [ -f go.mod ]; then echo "go test ./..."
   elif [ -f pom.xml ]; then echo "mvn -q test"
   elif has_any build.gradle build.gradle.kts; then echo "./gradlew test"

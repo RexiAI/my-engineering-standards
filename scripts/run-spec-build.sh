@@ -62,9 +62,24 @@ parse_args() {
   [ "${#SLUGS[@]}" -gt 0 ] || die "usage: run-spec-build.sh [--autopilot] [--require-judgment] [--tier <tier>] <NNN-slug> [<NNN-slug> ...]"
 }
 
+# The single override evaluator: SPEC_*_CMD values are shell command lines
+# (&&, pipes, quoted args). Driver arguments are forwarded as separate words.
+# With no override the default executable runs directly.
+run_override() {
+  local override="$1" default="$2"
+  shift 2
+  if [ -n "$override" ]; then
+    bash -c "$override \"\$@\"" _ "$@"
+  else
+    "$default" "$@"
+  fi
+}
+
+pr_cmd() { run_override "${SPEC_PR_CMD:-}" "$SCRIPT_DIR/open-spec-pr.sh" "$@"; }
+deploy_cmd() { run_override "${SPEC_DEPLOY_CMD:-}" "$SCRIPT_DIR/verify-production-deploy.sh" "$@"; }
+
 run_judgment_preflight() {
-  local cmd="${SPEC_JUDGMENT_CMD:-$SCRIPT_DIR/judgment-preflight.sh}"
-  if ! "$cmd"; then
+  if ! run_override "${SPEC_JUDGMENT_CMD:-}" "$SCRIPT_DIR/judgment-preflight.sh"; then
     if [ "$REQUIRE_JUDGMENT" = "1" ]; then
       LAST_STOP_REASON="judgment preflight failed (JUDGMENT_REQUIRED=1)"
       return 1
@@ -99,7 +114,7 @@ run_opencode_agent() {
 invoke_specifier() {
   local slug="$1"
   if [ -n "${SPEC_SPECIFIER_CMD:-}" ]; then
-    "$SPEC_SPECIFIER_CMD" "$slug"
+    run_override "$SPEC_SPECIFIER_CMD" "" "$slug"
   else
     run_opencode_agent spec-specifier SPEC_SPECIFIER_MODEL "Formalize specs/$slug/00-informal.md"
   fi
@@ -108,7 +123,7 @@ invoke_specifier() {
 invoke_builder() {
   local slug="$1"
   if [ -n "${SPEC_BUILDER_CMD:-}" ]; then
-    "$SPEC_BUILDER_CMD" "$slug"
+    run_override "$SPEC_BUILDER_CMD" "" "$slug"
   else
     run_opencode_agent spec-builder SPEC_BUILDER_MODEL "Build spec $slug"
   fi
@@ -157,7 +172,7 @@ default_test_cmd() {
 
 run_principles_gate() {
   local base
-  if [ -n "${SPEC_PRINCIPLES_CMD:-}" ]; then $SPEC_PRINCIPLES_CMD; return; fi
+  if [ -n "${SPEC_PRINCIPLES_CMD:-}" ]; then run_override "$SPEC_PRINCIPLES_CMD" ""; return; fi
   if base="$(resolve_base_ref)" && [ -n "$base" ]; then
     "$SCRIPT_DIR/check-code-principles.sh" -BaseRef "$base"
   else
@@ -166,16 +181,16 @@ run_principles_gate() {
 }
 
 principles_budget() {
-  local cmd="${SPEC_BUDGET_CMD:-$SCRIPT_DIR/principles-budget.sh}" base
+  local base
   base="$(resolve_base_ref || true)"
-  $cmd ${base:+"$base"} 2>&1 || true
+  run_override "${SPEC_BUDGET_CMD:-}" "$SCRIPT_DIR/principles-budget.sh" ${base:+"$base"} 2>&1 || true
 }
 
 run_bridge_preflight() {
   if [ -z "${SPEC_BRIDGE_CMD:-}" ] && [ -n "${SPEC_BUILDER_CMD:-}" ] && [ -n "${SPEC_SPECIFIER_CMD:-}" ]; then
     return 0
   fi
-  if ! ${SPEC_BRIDGE_CMD:-$SCRIPT_DIR/check-opencode-bridge.sh}; then
+  if ! run_override "${SPEC_BRIDGE_CMD:-}" "$SCRIPT_DIR/check-opencode-bridge.sh"; then
     LAST_STOP_REASON="opencode.json bridge preflight failed (copy templates/opencode.json.bridge)"
     echo "ERROR: $LAST_STOP_REASON" >&2
     return 1
@@ -185,18 +200,14 @@ run_bridge_preflight() {
 run_one_local_gate() {
   local slug="$1" gate="$2" out_file="$3"
   local test_cmd="${SPEC_TEST_CMD:-$(default_test_cmd)}"
-  local trace_cmd="${SPEC_TRACEABILITY_CMD:-$SCRIPT_DIR/check-scenario-traceability.sh}"
-  local sec_cmd="${SPEC_SECRETS_CMD:-$SCRIPT_DIR/check-no-hardcoded-secrets.sh}"
-  local audit_cmd="${SPEC_AUDIT_CMD:-$SCRIPT_DIR/check-audit-trail.sh}"
-  local goal_cmd="${SPEC_GOAL_CONTRACT_CMD:-$SCRIPT_DIR/check-goal-contract.sh}"
 
   case "$gate" in
-    tests)                     bash -c "$test_cmd" >"$out_file" 2>&1 ;;
-    traceability)              "$trace_cmd" --spec "$slug" >"$out_file" 2>&1 ;;
+    tests)                     { echo "tests gate: $test_cmd"; run_override "$test_cmd" ""; } >"$out_file" 2>&1 ;;
+    traceability)              run_override "${SPEC_TRACEABILITY_CMD:-}" "$SCRIPT_DIR/check-scenario-traceability.sh" --spec "$slug" >"$out_file" 2>&1 ;;
     complexity-and-principles) run_principles_gate >"$out_file" 2>&1 ;;
-    secrets)                   "$sec_cmd" >"$out_file" 2>&1 ;;
-    audit-trail)               "$audit_cmd" "$slug" >"$out_file" 2>&1 ;;
-    goal-contract)             "$goal_cmd" "$slug" >"$out_file" 2>&1 ;;
+    secrets)                   run_override "${SPEC_SECRETS_CMD:-}" "$SCRIPT_DIR/check-no-hardcoded-secrets.sh" >"$out_file" 2>&1 ;;
+    audit-trail)               run_override "${SPEC_AUDIT_CMD:-}" "$SCRIPT_DIR/check-audit-trail.sh" "$slug" >"$out_file" 2>&1 ;;
+    goal-contract)             run_override "${SPEC_GOAL_CONTRACT_CMD:-}" "$SCRIPT_DIR/check-goal-contract.sh" "$slug" >"$out_file" 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -250,11 +261,10 @@ run_phase1_loop() {
 }
 
 detect_risk() {
-  local risk_cmd="${SPEC_RISK_CMD:-$SCRIPT_DIR/detect-risk-profile.sh}"
   local base_ref="${SPEC_BASE_REF:-main}"
   local out="" parsed=""
-  if [ -x "$risk_cmd" ]; then
-    out="$("$risk_cmd" --diff "$base_ref" 2>/dev/null || true)"
+  if [ -n "${SPEC_RISK_CMD:-}" ] || [ -x "$SCRIPT_DIR/detect-risk-profile.sh" ]; then
+    out="$(run_override "${SPEC_RISK_CMD:-}" "$SCRIPT_DIR/detect-risk-profile.sh" --diff "$base_ref" 2>/dev/null || true)"
     parsed="$(printf '%s\n' "$out" | sed -n 's/^risk=//p' | head -1)"
   fi
   case "$parsed" in
@@ -265,12 +275,10 @@ detect_risk() {
 
 run_mutation_and_stage_5b() {
   local slug="$1"
-  local mut_cmd="${SPEC_MUTATION_CMD:-$SCRIPT_DIR/run-mutation.sh}"
-  local pr_cmd="${SPEC_PR_CMD:-$SCRIPT_DIR/open-spec-pr.sh}"
   local risk
   risk="$(detect_risk)"
 
-  "$mut_cmd" --tier "$TIER" --risk "$risk" --evidence "specs/$slug/30-report.md" || {
+  run_override "${SPEC_MUTATION_CMD:-}" "$SCRIPT_DIR/run-mutation.sh" --tier "$TIER" --risk "$risk" --evidence "specs/$slug/30-report.md" || {
     LAST_STOP_REASON="mutation gate failed"
     return 1
   }
@@ -279,7 +287,7 @@ run_mutation_and_stage_5b() {
     [ -f "$dec" ] || "$SCRIPT_DIR/autopilot-decisions.sh" none "$dec"
     [ -f "specs/$slug/30-report.md" ] && "$SCRIPT_DIR/autopilot-decisions.sh" mark-report "$dec" "specs/$slug/30-report.md"
   fi
-  LAST_PR_URL="$("$pr_cmd" --stage 5b "$slug" | tail -1)" || {
+  LAST_PR_URL="$(pr_cmd --stage 5b "$slug" | tail -1)" || {
     LAST_STOP_REASON="stage 5b open-spec-pr.sh failed"
     return 1
   }
@@ -289,7 +297,7 @@ run_mutation_and_stage_5b() {
 check_ci_status() {
   local slug="$1" out_file="$2"
   if [ -n "${SPEC_CI_CHECK_CMD:-}" ]; then
-    "$SPEC_CI_CHECK_CMD" "$slug" >"$out_file" 2>&1
+    run_override "$SPEC_CI_CHECK_CMD" "" "$slug" >"$out_file" 2>&1
   else
     gh pr checks --watch >"$out_file" 2>&1
   fi
@@ -297,7 +305,6 @@ check_ci_status() {
 
 run_phase2_loop() {
   local slug="$1"
-  local pr_cmd="${SPEC_PR_CMD:-$SCRIPT_DIR/open-spec-pr.sh}"
   local tmp_out
   tmp_out="$(mktemp)"
 
@@ -315,7 +322,7 @@ run_phase2_loop() {
     SPEC_FAILING_GATES="ci" \
     SPEC_FIX_EVIDENCE="$ci_log" \
       invoke_builder "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 2 builder fix failed"; return 1; }
-    "$pr_cmd" --stage repush "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 2 repush failed"; return 1; }
+    pr_cmd --stage repush "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 2 repush failed"; return 1; }
     if check_ci_status "$slug" "$tmp_out"; then
       rm -f "$tmp_out"
       return 0
@@ -331,12 +338,10 @@ run_phase2_loop() {
 
 run_phase3_loop() {
   local slug="$1"
-  local deploy_cmd="${SPEC_DEPLOY_CMD:-$SCRIPT_DIR/verify-production-deploy.sh}"
-  local pr_cmd="${SPEC_PR_CMD:-$SCRIPT_DIR/open-spec-pr.sh}"
   local tmp_out
   tmp_out="$(mktemp)"
 
-  if "$deploy_cmd" "specs/$slug" >"$tmp_out" 2>&1; then
+  if deploy_cmd "specs/$slug" >"$tmp_out" 2>&1; then
     rm -f "$tmp_out"
     return 0
   fi
@@ -350,8 +355,8 @@ run_phase3_loop() {
     SPEC_FAILING_GATES="deploy" \
     SPEC_FIX_EVIDENCE="$deploy_log" \
       invoke_builder "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 3 builder fix failed"; return 1; }
-    "$pr_cmd" --stage repush "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 3 repush failed"; return 1; }
-    if "$deploy_cmd" "specs/$slug" >"$tmp_out" 2>&1; then
+    pr_cmd --stage repush "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 3 repush failed"; return 1; }
+    if deploy_cmd "specs/$slug" >"$tmp_out" 2>&1; then
       rm -f "$tmp_out"
       return 0
     fi
@@ -366,8 +371,7 @@ run_phase3_loop() {
 
 run_stage_5d() {
   local slug="$1"
-  local pr_cmd="${SPEC_PR_CMD:-$SCRIPT_DIR/open-spec-pr.sh}"
-  "$pr_cmd" --stage 5d "$slug" || {
+  pr_cmd --stage 5d "$slug" || {
     LAST_STOP_REASON="stage 5d archive/push failed"
     return 1
   }
