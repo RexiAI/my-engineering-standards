@@ -189,6 +189,57 @@ check_yagni() {
 }
 
 # ── SOLID ────────────────────────────────────────────────────────────────────
+# srp_method_count <file> <lang> — the SRP method/def count for one file.
+# Shared with scripts/principles-budget.sh so the budget and the gate agree.
+srp_method_count() {
+  local f="$1" lang="$2" n=0
+  case "$lang" in
+    java) n=$(grep -cE '^\s*(public|protected|private)\s+.*\(' "$f" 2>/dev/null | tr -d ' ') || n=0 ;;
+    node) n=$(grep -cE '^\s*(public|private|protected|async\s+)?[A-Za-z0-9_$]+\s*\([^)]*\)\s*\{' "$f" 2>/dev/null | tr -d ' ') || n=0 ;;
+    python) n=$(grep -cE '^[ \t]*(async[ \t]+)?def[ \t]+' "$f" 2>/dev/null | tr -d ' ') || n=0 ;;
+    rust) n=$(grep -cE '^[ \t]*(pub([ \t]*\([^)]*\))?[ \t]+)?((async|unsafe|const)[ \t]+)*fn[ \t]+' "$f" 2>/dev/null | tr -d ' ') || n=0 ;;
+  esac
+  printf '%s' "${n:-0}"
+}
+
+# srp_base_metrics <file> <lang> — "lines methods" of <file> at $BASE_REF, or
+# return 1 when the file did not exist there (ADR 0037 ratchet).
+srp_base_metrics() {
+  local f="$1" lang="$2" root af rel tmp lines methods
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
+  af=$(abs_of "$f")
+  rel="${af#"$root"/}"
+  tmp=$(mktemp)
+  if ! git -C "$root" show "$BASE_REF:$rel" > "$tmp" 2>/dev/null; then
+    rm -f "$tmp"; return 1
+  fi
+  lines=$(wc -l < "$tmp" | tr -d ' ')
+  methods=$(srp_method_count "$tmp" "$lang")
+  rm -f "$tmp"
+  printf '%s %s' "$lines" "$methods"
+}
+
+# srp_emit_god <file> <lang> <lines> <methods> <line_thr> <msg> — emit an SRP
+# god-file FAIL, ratcheted under -BaseRef (ADR 0037): a file already over the
+# threshold at the base FAILs only when it grew (lines or methods); a
+# pre-existing god file that did not grow is a WARN. Never a threshold change.
+srp_emit_god() {
+  local f="$1" lang="$2" lines="$3" methods="$4" thr="$5" msg="$6" base bl bm
+  if [ -z "${BASE_REF:-}" ] || ! file_touched "$(abs_of "$f")" \
+     || ! base=$(srp_base_metrics "$f" "$lang"); then
+    emit_promoted_fail "$f" "" "" "$lang" "$msg"; return 0
+  fi
+  bl="${base% *}"; bm="${base#* }"
+  if [ "$bl" -le "$thr" ] && [ "$bm" -le 15 ]; then
+    emit_promoted_fail "$f" "" "" "$lang" "$msg"; return 0
+  fi
+  if [ "$lines" -gt "$bl" ] || [ "$methods" -gt "$bm" ]; then
+    emit fail "SRP: pre-existing god file grew by $((lines - bl)) lines, $((methods - bm)) methods ($lang) — $f: ${bl}→${lines} lines, ${bm}→${methods} methods: split it or move new code to a new module" "$f"
+  else
+    emit warn "SRP: pre-existing god file did not grow ($lang) — $f: ${lines} lines, ${methods} methods (split when next touched)" "$f"
+  fi
+}
+
 check_solid_srp() {
   local files="$1"; local lang="$2"
   [ -z "$files" ] && return 0
@@ -197,18 +248,11 @@ check_solid_srp() {
   for f in $files; do
     [ -f "$f" ] || continue
     lines=$(wc -l < "$f" | tr -d ' ')
-    methods=0
-    case "$lang" in
-      java) methods=$(grep -cE '^\s*(public|protected|private)\s+.*\(' "$f" 2>/dev/null | tr -d ' ') || methods=0 ;;
-      node) methods=$(grep -cE '^\s*(public|private|protected|async\s+)?[A-Za-z0-9_$]+\s*\([^)]*\)\s*\{' "$f" 2>/dev/null | tr -d ' ') || methods=0 ;;
-      python) methods=$(grep -cE '^[ \t]*(async[ \t]+)?def[ \t]+' "$f" 2>/dev/null | tr -d ' ') || methods=0 ;;
-      rust) methods=$(grep -cE '^[ \t]*(pub([ \t]*\([^)]*\))?[ \t]+)?((async|unsafe|const)[ \t]+)*fn[ \t]+' "$f" 2>/dev/null | tr -d ' ') || methods=0 ;;
-      *) methods=0 ;;
-    esac
+    methods=$(srp_method_count "$f" "$lang")
     # Stylesheet max file size (spec 049): >200 lines emits FAIL directly.
     if [ "$lang" = "css" ]; then
       if [ "$lines" -gt 200 ]; then
-        emit_promoted_fail "$f" "" "" "$lang" "SRP: stylesheet exceeds max file size ($lang) — $f: ${lines} lines (threshold: 200 lines — split stylesheet)"
+        srp_emit_god "$f" "$lang" "$lines" 0 200 "SRP: stylesheet exceeds max file size ($lang) — $f: ${lines} lines (threshold: 200 lines — split stylesheet)"
         found=true
       fi
       continue
@@ -219,7 +263,7 @@ check_solid_srp() {
         *.tsx|*.jsx)
           comp_count=$( (grep -E '^\s*(export\s+)?(default\s+)?(function\s+[A-Z]|const\s+[A-Z][A-Za-z0-9_]*\s*[:=][^;]*=>|const\s+[A-Z][A-Za-z0-9_]*\s*=\s*React\.(memo|forwardRef)|class\s+[A-Z])' "$f" 2>/dev/null || true) | wc -l | tr -d ' ') || comp_count=0
           if [ "$lines" -gt 150 ] || [ "$comp_count" -gt 8 ] || [ "$methods" -gt 15 ]; then
-            emit_promoted_fail "$f" "" "" "$lang" "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods, ${comp_count} components (TSX threshold: 150 lines / 8 components; general: 150 lines / 15 methods) — split by responsibility"
+            srp_emit_god "$f" "$lang" "$lines" "$methods" 150 "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods, ${comp_count} components (TSX threshold: 150 lines / 8 components; general: 150 lines / 15 methods) — split by responsibility"
             found=true
           fi
           continue
@@ -233,7 +277,7 @@ check_solid_srp() {
       if [ "$lang" = "rust" ]; then
         emit "$(classify "solid" "warn" "$f" "" "" "$lang")" "SRP: possible god file ($lang) — $f: ${lines} lines, ${methods} methods (split by responsibility)" "$f"
       else
-        emit_promoted_fail "$f" "" "" "$lang" "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods (threshold: 150 lines / 15 methods — split by responsibility)"
+        srp_emit_god "$f" "$lang" "$lines" "$methods" 150 "SRP: god file ($lang) — $f: ${lines} lines, ${methods} methods (threshold: 150 lines / 15 methods — split by responsibility)"
       fi
       found=true
     fi

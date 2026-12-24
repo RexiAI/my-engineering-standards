@@ -6,7 +6,9 @@
 #   1. judgment-preflight.sh (fail-open unless JUDGMENT_REQUIRED=1 / --require-judgment)
 #   2. autopilot-trigger.sh (or --autopilot / SPEC_AUTOPILOT=1)
 #   3. Confirm specs/<slug>/10-tasks.md + 20-acceptance/ (normal: halt; autopilot: Stage 1)
-#   4. spec-builder + local gates (tests, traceability, principles, secrets, audit-trail, goal-contract)
+#   3b. check-opencode-bridge.sh preflight when opencode agents are invoked (ADR 0037)
+#   4. principles-budget.sh (handed to spec-builder as SPEC_PRINCIPLES_BUDGET), then
+#      spec-builder + local gates (tests, traceability, principles, secrets, audit-trail, goal-contract)
 #      with Phase 1 remediation capped at max 3 rounds
 #   5. run-mutation.sh --evidence specs/<slug>/30-report.md
 #   6. open-spec-pr.sh --stage 5b <slug>
@@ -118,19 +120,58 @@ ensure_spec_artifacts() {
   }
 }
 
+# Gate defaults (ADR 0037): base ref = merge-base with origin's default branch
+# (SPEC_BASE_REF overrides); test command detected from the child repo stack
+# (SPEC_TEST_CMD overrides); principles gate change-scoped via -BaseRef
+# (SPEC_PRINCIPLES_CMD overrides).
+resolve_base_ref() {
+  if [ -n "${SPEC_BASE_REF:-}" ]; then printf '%s' "$SPEC_BASE_REF"; return 0; fi
+  "$SCRIPT_DIR/spec-gate-defaults.sh" base-ref 2>/dev/null
+}
+
+default_test_cmd() {
+  "$SCRIPT_DIR/spec-gate-defaults.sh" test-cmd || echo "false # no test stack detected; set SPEC_TEST_CMD"
+}
+
+run_principles_gate() {
+  local base
+  if [ -n "${SPEC_PRINCIPLES_CMD:-}" ]; then $SPEC_PRINCIPLES_CMD; return; fi
+  if base="$(resolve_base_ref)" && [ -n "$base" ]; then
+    "$SCRIPT_DIR/check-code-principles.sh" -BaseRef "$base"
+  else
+    "$SCRIPT_DIR/check-code-principles.sh"
+  fi
+}
+
+principles_budget() {
+  local cmd="${SPEC_BUDGET_CMD:-$SCRIPT_DIR/principles-budget.sh}" base
+  base="$(resolve_base_ref || true)"
+  $cmd ${base:+"$base"} 2>&1 || true
+}
+
+run_bridge_preflight() {
+  if [ -z "${SPEC_BRIDGE_CMD:-}" ] && [ -n "${SPEC_BUILDER_CMD:-}" ] && [ -n "${SPEC_SPECIFIER_CMD:-}" ]; then
+    return 0
+  fi
+  if ! ${SPEC_BRIDGE_CMD:-$SCRIPT_DIR/check-opencode-bridge.sh}; then
+    LAST_STOP_REASON="opencode.json bridge preflight failed (copy templates/opencode.json.bridge)"
+    echo "ERROR: $LAST_STOP_REASON" >&2
+    return 1
+  fi
+}
+
 run_one_local_gate() {
   local slug="$1" gate="$2" out_file="$3"
-  local test_cmd="${SPEC_TEST_CMD:-bats scripts/tests}"
+  local test_cmd="${SPEC_TEST_CMD:-$(default_test_cmd)}"
   local trace_cmd="${SPEC_TRACEABILITY_CMD:-$SCRIPT_DIR/check-scenario-traceability.sh}"
-  local princ_cmd="${SPEC_PRINCIPLES_CMD:-$SCRIPT_DIR/check-code-principles.sh}"
   local sec_cmd="${SPEC_SECRETS_CMD:-$SCRIPT_DIR/check-no-hardcoded-secrets.sh}"
   local audit_cmd="${SPEC_AUDIT_CMD:-$SCRIPT_DIR/check-audit-trail.sh}"
   local goal_cmd="${SPEC_GOAL_CONTRACT_CMD:-$SCRIPT_DIR/check-goal-contract.sh}"
 
   case "$gate" in
-    tests)                     $test_cmd >"$out_file" 2>&1 ;;
+    tests)                     bash -c "$test_cmd" >"$out_file" 2>&1 ;;
     traceability)              "$trace_cmd" --spec "$slug" >"$out_file" 2>&1 ;;
-    complexity-and-principles) "$princ_cmd" >"$out_file" 2>&1 ;;
+    complexity-and-principles) run_principles_gate >"$out_file" 2>&1 ;;
     secrets)                   "$sec_cmd" >"$out_file" 2>&1 ;;
     audit-trail)               "$audit_cmd" "$slug" >"$out_file" 2>&1 ;;
     goal-contract)             "$goal_cmd" "$slug" >"$out_file" 2>&1 ;;
@@ -148,6 +189,7 @@ run_local_gates_subset() {
     if ! run_one_local_gate "$slug" "$g" "$tmp_out"; then
       failed+=("$g")
       evidence="${evidence}[$g] $(cat "$tmp_out")\n"
+      [ "$g" != complexity-and-principles ] || evidence="${evidence}[principles-budget] $(principles_budget)\n"
     fi
   done
   rm -f "$tmp_out"
@@ -158,6 +200,8 @@ run_local_gates_subset() {
 
 run_phase1_loop() {
   local slug="$1"
+  SPEC_PRINCIPLES_BUDGET="$(principles_budget)"
+  export SPEC_PRINCIPLES_BUDGET
   invoke_builder "$slug" || { LAST_STOP_REASON="spec-builder failed"; return 1; }
 
   local gates=(tests traceability complexity-and-principles secrets audit-trail goal-contract)
@@ -313,6 +357,7 @@ run_single_spec() {
   LAST_PR_URL=""
 
   run_judgment_preflight || return 1
+  run_bridge_preflight || return 1
   ensure_spec_artifacts "$slug" || return 1
   run_phase1_loop "$slug" || return 1
   run_mutation_and_stage_5b "$slug" || return 1
