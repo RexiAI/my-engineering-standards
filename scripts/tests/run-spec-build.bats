@@ -329,3 +329,53 @@ EOF
   run run_driver --tier bogus 049-sample
   [ "$status" -ne 0 ]
 }
+
+make_opencode_stub() {
+  cat > "$STUBS/opencode" <<EOF2
+#!/usr/bin/env bash
+echo "opencode \$*" >> "$CALL_LOG"
+exit 0
+EOF2
+  chmod +x "$STUBS/opencode"
+}
+
+run_driver_real_builder() {
+  env -u SPEC_BUILDER_CMD -u SPEC_OPENCODE_SERVER PATH="$STUBS:$PATH" \
+    SPEC_JUDGMENT_CMD="$STUBS/judgment-preflight.sh" \
+    SPEC_SPECIFIER_CMD="$STUBS/spec-specifier" \
+    SPEC_BRIDGE_CMD=true \
+    SPEC_TEST_CMD="$STUBS/run-tests" \
+    SPEC_TRACEABILITY_CMD="$STUBS/check-scenario-traceability.sh" \
+    SPEC_PRINCIPLES_CMD="$STUBS/check-code-principles.sh" \
+    SPEC_SECRETS_CMD="$STUBS/check-no-hardcoded-secrets.sh" \
+    SPEC_AUDIT_CMD="$STUBS/check-audit-trail.sh" \
+    SPEC_GOAL_CONTRACT_CMD="$STUBS/check-goal-contract.sh" \
+    SPEC_MUTATION_CMD="$STUBS/run-mutation.sh" \
+    SPEC_PR_CMD="$STUBS/open-spec-pr.sh" \
+    SPEC_CI_CHECK_CMD="$STUBS/gh-ci-check" \
+    SPEC_DEPLOY_CMD="$STUBS/verify-production-deploy.sh" \
+    "$@" bash -c "cd '$WORK' && '$SCRIPT' 049-sample"
+}
+
+@test "builder runs opencode --standalone and logs the resolved model" {
+  make_opencode_stub
+  run run_driver_real_builder SPEC_BUILDER_MODEL=prov/model-x
+  [ "$status" -eq 0 ]
+  grep -q "^opencode --standalone run --agent spec-builder Build spec 049-sample" "$CALL_LOG"
+  [[ "$output" == *"SPEC_BUILDER_MODEL=prov/model-x"* ]]
+}
+
+@test "SPEC_OPENCODE_SERVER switches to --server" {
+  make_opencode_stub
+  run run_driver_real_builder SPEC_BUILDER_MODEL=prov/model-x SPEC_OPENCODE_SERVER=http://127.0.0.1:4096
+  [ "$status" -eq 0 ]
+  grep -q "^opencode --server http://127.0.0.1:4096 run --agent spec-builder" "$CALL_LOG"
+}
+
+@test "unset SPEC_BUILDER_MODEL fails fast without invoking opencode" {
+  make_opencode_stub
+  run run_driver_real_builder SPEC_BUILDER_MODEL=
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"SPEC_BUILDER_MODEL is unset"* ]]
+  ! grep -q "^opencode" "$CALL_LOG"
+}
