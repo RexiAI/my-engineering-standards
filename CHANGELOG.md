@@ -1,3 +1,10 @@
+# [1.66.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.65.1...v1.66.0) (2026-12-24)
+
+
+### Features
+
+* **055-override-eval-and-evidence:** implement 055-override-eval-and-evidence ([#149](https://github.com/RexiAI/my-engineering-standards/issues/149)) ([3324879](https://github.com/RexiAI/my-engineering-standards/commit/33248792f72c19d46a27d856d5974ad48a29feb1))
+
 ## [1.65.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.65.0...v1.65.1) (2026-12-24)
 
 
