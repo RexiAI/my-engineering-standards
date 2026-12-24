@@ -1,3 +1,10 @@
+## [1.65.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.65.0...v1.65.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **spec-pipeline:** run agents with opencode --standalone so models resolve from caller env ([#147](https://github.com/RexiAI/my-engineering-standards/issues/147)) ([e19e378](https://github.com/RexiAI/my-engineering-standards/commit/e19e378e0e8680a923136325c593b6a8c9774e28))
+
 # [1.65.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.64.0...v1.65.0) (2026-12-24)
 
 
