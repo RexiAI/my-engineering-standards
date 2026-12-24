@@ -79,3 +79,7 @@ Commits any Phase 2 fix changes (excluding `runs.jsonl`) and pushes
 2. Stages `docs/changes/NNN-slug.md`, the removed `specs/NNN-slug/` paths, and
    `runs.jsonl` together in the docs/archive commit.
 3. Commits and pushes `spec/NNN-slug` to `origin`.
+
+## Reporting a PR ready
+
+Operator rule: a spec PR is reported ready only when `docs/changes/<slug>.md` exists on the branch and `gh pr checks <n> --watch` has finished with every check passing; reporting from a partial check list is forbidden. If the driver stops after 5b, run `scripts/run-spec-build.sh --resume <slug>`.

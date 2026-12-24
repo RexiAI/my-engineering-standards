@@ -18,6 +18,7 @@
 #
 # Usage:
 #   scripts/run-spec-build.sh [--autopilot] [--require-judgment] [--tier <mvp|production|multi-service|unknown>] <NNN-slug> [<NNN-slug> ...]
+#   scripts/run-spec-build.sh --resume <NNN-slug>   # finish missing stages 5c/5d only (spec 056)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,6 +29,8 @@ SLUGS=()
 MANIFEST_FILE=""
 LAST_STOP_REASON=""
 LAST_PR_URL=""
+RESUME=0
+PR_OPENED=0
 
 die() {
   echo "ERROR: $*" >&2
@@ -50,6 +53,7 @@ parse_args() {
     case "$1" in
       --autopilot) AUTOPILOT=1; shift ;;
       --require-judgment) REQUIRE_JUDGMENT=1; shift ;;
+      --resume) RESUME=1; shift ;;
       --tier)
         [ "$#" -ge 2 ] || die "--tier requires an argument (mvp|production|multi-service|unknown)"
         TIER="$2"; shift 2 ;;
@@ -59,7 +63,7 @@ parse_args() {
     esac
   done
   validate_tier "$TIER"
-  [ "${#SLUGS[@]}" -gt 0 ] || die "usage: run-spec-build.sh [--autopilot] [--require-judgment] [--tier <tier>] <NNN-slug> [<NNN-slug> ...]"
+  [ "${#SLUGS[@]}" -gt 0 ] || die "usage: run-spec-build.sh [--autopilot] [--require-judgment] [--tier <tier>] <NNN-slug> [<NNN-slug> ...] | --resume <NNN-slug>"
 }
 
 run_judgment_preflight() {
@@ -283,6 +287,7 @@ run_mutation_and_stage_5b() {
     LAST_STOP_REASON="stage 5b open-spec-pr.sh failed"
     return 1
   }
+  PR_OPENED=1
   return 0
 }
 
@@ -373,6 +378,40 @@ run_stage_5d() {
   }
 }
 
+# Green 30-report.md: same rule open-spec-pr.sh enforces (spec 056 decision 2).
+resume_report_green() {
+  local report="specs/$1/30-report.md" block
+  [ -s "$report" ] || { LAST_STOP_REASON="30-report.md missing or empty"; return 1; }
+  if grep -qE '(:[[:space:]]*(FAIL|BLOCK)\b|\|[[:space:]]*(FAIL|BLOCK)[[:space:]]*\||^(FAIL|BLOCK)\b)' "$report"; then
+    LAST_STOP_REASON="30-report.md contains a FAIL or BLOCK verdict"; return 1
+  fi
+  grep -q '^## Mutation testing' "$report" || { LAST_STOP_REASON="30-report.md lacks ## Mutation testing block"; return 1; }
+  block="$(awk '/^## Mutation testing/{f=1;next} f && /^## /{exit} f{print}' "$report")"
+  if printf '%s\n' "$block" | grep -qE '(^|[^A-Za-z])(FAIL|BLOCK)([^A-Za-z]|$)'; then
+    LAST_STOP_REASON="Mutation testing block contains FAIL/BLOCK"; return 1
+  fi
+}
+
+resume_spec() {
+  local slug="$1"
+  local deploy_cmd="${SPEC_DEPLOY_CMD:-$SCRIPT_DIR/verify-production-deploy.sh}"
+  LAST_STOP_REASON=""
+  LAST_PR_URL=""
+  PR_OPENED=1
+  resume_report_green "$slug" || return 1
+  if grep -qE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Verdict:[[:space:]]*ESCALATED' "specs/$slug/40-deploy.md" 2>/dev/null; then
+    LAST_STOP_REASON="40-deploy.md records Verdict: ESCALATED; deploy is the human's to resolve"
+    return 1
+  fi
+  if [ ! -f "specs/$slug/40-deploy.md" ]; then
+    "$deploy_cmd" "specs/$slug" || { LAST_STOP_REASON="resume: deploy verification failed"; return 1; }
+  elif [ -f "docs/changes/$slug.md" ]; then
+    echo "Spec $slug already complete (40-deploy.md and docs/changes/$slug.md exist)."
+    return 0
+  fi
+  run_stage_5d "$slug"
+}
+
 run_single_spec() {
   local slug="$1"
   LAST_STOP_REASON=""
@@ -409,7 +448,7 @@ main() {
 
   local overall_rc=0 slug
   for slug in "${SLUGS[@]}"; do
-    if run_single_spec "$slug"; then
+    if { [ "$RESUME" -eq 1 ] && resume_spec "$slug"; } || { [ "$RESUME" -eq 0 ] && run_single_spec "$slug"; }; then
       record_manifest_entry "$slug" "pr" "${LAST_PR_URL:-opened}"
     else
       record_manifest_entry "$slug" "stopped" "${LAST_STOP_REASON:-hard stop}"
@@ -419,6 +458,10 @@ main() {
   done
 
   write_autopilot_report
+  if [ "$overall_rc" -ne 0 ] && [ "$PR_OPENED" -eq 1 ]; then
+    echo "ERROR: ${LAST_STOP_REASON:-stopped}" >&2
+    echo "Resume with: scripts/run-spec-build.sh --resume $slug" >&2
+  fi
   exit "$overall_rc"
 }
 
