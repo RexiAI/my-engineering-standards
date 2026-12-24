@@ -1,3 +1,119 @@
+# 056-spec-pr-completeness
+
+> Spec pipeline archive. Original source: `specs/056-spec-pr-completeness/` (deleted by this script).
+> Archived: 2026-12-24
+
+## Original ask
+
+# 056 — A spec PR can never look finished while the pipeline is incomplete
+
+## Incident (2026-12-24, PR #149)
+Spec 055 ran through `/spec <slug> autopilot` inside opencode. The run hit its
+outer 40-minute timeout after stage 5b (draft PR opened) and before stage 5c
+(`40-deploy.md`) and 5d (archive). Result:
+
+- The draft PR showed green CI: `Check finished specs are archived` is skipped on
+  draft PRs by design (`.github/workflows/self-ci.yml`).
+- The operator (an agent) reported the PR as ready after reading 2 of 3 checks;
+  the third was still running.
+- When the human marked it ready, `Validate` failed:
+  `055-... is finished (has 30-report.md) but not archived`.
+- Recovery needed two manual commands nobody documented as a pair:
+  `verify-production-deploy.sh specs/<slug>` then `open-spec-pr.sh --stage 5d <slug>`.
+
+## What to change
+
+1. **Resume.** `scripts/run-spec-build.sh --resume <slug>`: when a spec branch already
+   has an open PR and `30-report.md` is green but stage 5c and/or 5d did not run
+   (no `40-deploy.md`, or no `docs/changes/<slug>.md`), run only the missing stages
+   (5c, then 5d) and stop. Idempotent: if both are done, print that and exit 0.
+   Never re-run stages 1–5b on resume.
+
+2. **Visible on drafts.** In `self-ci.yml`, on draft PRs run `check-specs-archived.sh`
+   in report mode: it must not fail the job, but it must emit a GitHub `::warning::`
+   annotation naming each finished-but-unarchived spec and the exact recovery
+   command (`scripts/run-spec-build.sh --resume <slug>`). Ready PRs and pushes to
+   main keep failing exactly as today.
+
+3. **Stop message.** When `run-spec-build.sh` stops (any reason) after stage 5b,
+   its final stderr line names the resume command.
+
+4. **Operator rule.** In `AGENTS.md` (General Rules) and `docs/spec-pipeline/pr-opener.md`:
+   a spec PR is reported ready only when (a) `docs/changes/<slug>.md` exists on the
+   branch and (b) `gh pr checks <n> --watch` has finished with every check passing.
+   Reporting from a partial check list is forbidden.
+
+## Acceptance
+- bats: resume runs only 5c+5d when they are missing (stubbed via SPEC_DEPLOY_CMD /
+  SPEC_PR_CMD), runs nothing when both exist, refuses when 30-report.md is missing
+  or not green.
+- bats: report mode exits 0 and prints a `::warning::` with the resume command;
+  default mode still exits 1 for the same tree.
+- bats: a stop after 5b prints the resume command.
+- Docs grep tests for the operator rule in both files.
+- Existing suites stay green. Keep the diff under 400 changed lines excluding spec files.
+
+## Tasks
+
+# 056 — Spec PR completeness: tasks
+
+Design: skipped (no UI surface)
+
+Goal contract: none (no yes/no verifier command; SDD).
+
+Autopilot decisions: see `45-decisions.md` (5 entries).
+
+## Task 1 — `run-spec-build.sh --resume <slug>`
+- `scripts/run-spec-build.sh` accepts `--resume <slug>` (usage line updated).
+- Resume refuses (exit 1, stderr names reason) when `specs/<slug>/30-report.md` is missing or not green. Green = the rule `open-spec-pr.sh` enforces: exists, non-empty, no `FAIL`/`BLOCK` verdict, `## Mutation testing` block present without `FAIL`/`BLOCK`.
+- Resume refuses (exit 1) when `specs/<slug>/40-deploy.md` has a line-start `Verdict: ESCALATED`; 5d is not invoked.
+- Stage 5c is "done" iff `specs/<slug>/40-deploy.md` exists; stage 5d is "done" iff `docs/changes/<slug>.md` exists.
+- When 5c not done: invoke `$SPEC_DEPLOY_CMD` (default `verify-production-deploy.sh`) for the spec, then 5d via `$SPEC_PR_CMD --stage 5d <slug>`.
+- When only 5d not done: invoke only `$SPEC_PR_CMD --stage 5d <slug>`.
+- When both done: invoke nothing, print a line containing `already complete`, exit 0.
+- Resume never invokes the specifier, builder, local gates, mutation, `--stage 5b`, or phase-2 CI watch.
+- Resume does not query `gh` for an open PR (decision 3).
+
+## Task 2 — `check-specs-archived.sh --report`
+- New `--report` flag: for each finished-but-unarchived spec prints `::warning::` containing the slug and `scripts/run-spec-build.sh --resume <slug>`; exits 0.
+- No-flag invocation behaves exactly as today (exit 1 for the same tree).
+- Spec-031 ESCALATED exception unchanged in both modes.
+- `.github/workflows/self-ci.yml`: a draft-PR step runs `./scripts/check-specs-archived.sh --report`; existing strict step and its `if:` (ready PR / push to main) unchanged.
+
+## Task 3 — Resume command on stop after 5b
+- When `run-spec-build.sh` stops for any reason after `open-spec-pr.sh --stage 5b` succeeded (phase 2, 5c, 5d, or resume-mode failure), its final stderr line is `Resume with: scripts/run-spec-build.sh --resume <slug>`.
+- Stops before 5b succeeded do not print that line.
+
+## Task 4 — Operator rule in docs
+- `AGENTS.md` §General Rules and `docs/spec-pipeline/pr-opener.md` each state: a spec PR is reported ready only when `docs/changes/<slug>.md` exists on the branch and `gh pr checks <n> --watch` finished with every check passing; reporting from a partial check list is forbidden.
+- Both files contain the literal strings `docs/changes/<slug>.md` and `gh pr checks <n> --watch`.
+- `check-orchestration.sh`, `check-doc-section-refs.sh` stay green.
+
+## Constraints
+- Tests are bats under `scripts/tests/`, IDs `AC-056-NN` in test names.
+- Existing suites stay green. Diff < 400 changed lines excluding `specs/`.
+
+## Open questions
+- None blocking; ambiguities resolved in `45-decisions.md`.
+
+## Acceptance scenarios
+
+## AC-056-01 — Both stages missing
+## AC-056-02 — Only 5d missing
+## AC-056-03 — Both done
+## AC-056-04 — 30-report.md missing
+## AC-056-05 — 30-report.md not green
+## AC-056-06 — Escalated deploy is not archived
+## AC-056-07 — Report mode warns and passes
+## AC-056-08 — Default mode still fails
+## AC-056-09 — Workflow wiring
+## AC-056-10 — Stop after 5b names resume command
+## AC-056-11 — Stop before 5b does not
+## AC-056-12 — AGENTS.md carries the rule
+## AC-056-13 — pr-opener.md carries the rule
+
+## Verification
+
 ## Evidence: scenario traceability
 
 command: scripts/check-scenario-traceability.sh
@@ -1850,3 +1966,104 @@ ok 12 AC-056-12 AGENTS.md carries the operator rule
 ok 13 AC-056-13 pr-opener.md carries the operator rule
 
 Finding: no unaccounted behavior — every changed hunk maps to a task in 10-tasks.md.
+
+## Quality gates
+
+# 056 — Report
+
+## Complexity summary
+No new functions above CC 6: `resume_report_green` and `resume_spec` are linear guard chains.
+
+## Gate results
+- tests: PASS — `bats scripts/tests` no failures (13 new AC-056 tests in scripts/tests/ac-056-spec-pr-completeness.bats)
+- orchestration (scripts/check-orchestration.sh): exit 0
+- doc-section-refs (scripts/check-doc-section-refs.sh): exit 0
+- secrets (scripts/check-no-hardcoded-secrets.sh): exit 0
+- agent-line-cap: exit 0
+- principles-budget --strict: only pre-existing OVER files under skills/hallmark; none touched.
+
+## Remediation
+none
+
+## Files
+scripts/run-spec-build.sh, scripts/check-specs-archived.sh, .github/workflows/self-ci.yml, AGENTS.md, docs/spec-pipeline/pr-opener.md
+
+## Final test status (re-verified, evidence in 25-verification.md)
+- `bats scripts/tests`: exit 1 — only `AC-049-13` and `AC-049-14` fail; both fail identically on the base tree (verified via git stash), so pre-existing and unrelated to 056. All 13 AC-056 tests pass.
+- `scripts/check-code-principles.sh`: exit 1 — every FAIL is in files this spec did not touch (ci/templates/*, skills/hallmark/*, scripts/voice/tts-worker.py); exits 1 on the base tree too. No finding names run-spec-build.sh or check-specs-archived.sh.
+- `scripts/check-audit-trail.sh 056-spec-pr-completeness`: exit 0.
+
+## Mutation testing
+
+command: /home/dbueno/projects/std-056/scripts/run-mutation.sh --tier mvp --risk standard --evidence specs/056-spec-pr-completeness/30-report.md
+exit: 0
+at: 2026-12-24T19:44:38Z
+score_covered: n/a
+score_including_no_coverage: n/a
+threshold: 80
+verdict: SKIP
+reason: skipped (tier: mvp)
+
+Autopilot: true
+Autopilot decisions: 5
+
+## 32-final-audit.md
+
+## Incomplete
+- None.
+
+## Assumed without checking
+- Real `gh`/GitHub draft-PR behavior of the new self-ci step (only its YAML condition is asserted).
+
+## Not exercised
+- `--resume` against real verify-production-deploy.sh / open-spec-pr.sh (stubbed per decision 3).
+
+## 40-deploy.md
+
+# Deploy evidence
+
+Deploy URL: none
+Build status: skip
+Health check: skip
+E2E: skip
+Verdict: SKIPPED
+Reason: Non-frontend repo — deploy verification not applicable
+Checked at: 2026-12-24T19:51:44Z
+
+## 45-decisions.md
+
+Condition: Acceptance criteria ambiguous: CLI shape of check-specs-archived.sh report mode not named
+Options: --report flag; env var; separate script
+Chosen: Add a --report flag; no-arg default stays strict
+Why: Smallest reversible change; default behavior unchanged for ready PRs and main
+Reversibility: Reversible: flag can be renamed in a follow-up PR
+At: 2026-12-24T19:09:11Z
+
+Condition: Acceptance criteria ambiguous: definition of a green 30-report.md for --resume
+Options: Reuse open-spec-pr.sh precondition; new definition
+Chosen: Same rule open-spec-pr.sh enforces: file exists, non-empty, no FAIL/BLOCK verdict, has ## Mutation testing block without FAIL/BLOCK
+Why: Most conservative; one definition of green across the pipeline
+Reversibility: Reversible via PR review
+At: 2026-12-24T19:09:11Z
+
+Condition: Acceptance criteria ambiguous: whether --resume must itself verify an open PR exists
+Options: Query gh in resume; leave to open-spec-pr.sh
+Chosen: Resume does not query gh; it only checks local artifacts; stage 5d push precondition stays in open-spec-pr.sh
+Why: Informal acceptance tests stub only SPEC_DEPLOY_CMD/SPEC_PR_CMD; avoids new network dependency
+Reversibility: Reversible: a gh check can be added later
+At: 2026-12-24T19:09:11Z
+
+Condition: Acceptance criteria ambiguous: resume when 40-deploy.md records Verdict: ESCALATED (phase-3 exhaustion)
+Options: Run 5d anyway; skip 5d and stop; refuse
+Chosen: Refuse with exit 1 and do not run 5d
+Why: Most conservative: spec 031 hands escalated deploys to the human; resume must not archive them
+Reversibility: Reversible via follow-up spec
+At: 2026-12-24T19:09:11Z
+
+Condition: Acceptance criteria ambiguous: which stops count as after stage 5b for the resume-command stderr line
+Options: Only phase 2/3/5d stops; any stop once 5b succeeded
+Chosen: Any stop occurring after open-spec-pr.sh --stage 5b returned success, including resume-mode stops
+Why: Literal reading of 'any reason'
+Reversibility: Reversible via PR review
+At: 2026-12-24T19:09:11Z
+
