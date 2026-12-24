@@ -55,6 +55,9 @@ A task is complete only when all of these hold for the task's own surface:
 ## Goal loop
 When `specs/NNN-slug/12-goal.md` exists, run its verifier once before edits to capture the baseline, then loop: change code, run the verifier, keep only when the primary metric improves and guard metrics stay green, otherwise discard and restore the pre-attempt state from that attempt's saved diff. Log every attempt at `specs/NNN-slug/50-attempts/NN-<slug>.md` (`Strategy:`, `Metric before:`, `Metric after:`, `Decision:` kept/discarded, `Files touched:`, `Diff:` fenced block). Stop on `GOAL MET`, after 30 attempts, or after 5 consecutive non-improving attempts, whichever comes first; exhaustion stops the loop and reports, never continues automatically. This budget is independent of and does not consume the max-3 remediation budgets. The builder never edits `12-goal.md`, the verifier command/script, fenced paths, or guard-metric tests; the verifier script must already exist on the base branch before the spec branch. When `12-goal.md` exists, `30-report.md` carries `## Goal`: baseline, final metric, attempt count, kept/discarded counts, and final verifier output.
 
+## Principles budget
+Run `scripts/principles-budget.sh` at task start and after each task (the driver also passes it as `SPEC_PRINCIPLES_BUDGET`). Never grow a file it marks `OVER`: put new code in a new module or split the file first. `scripts/principles-budget.sh --strict` exiting 1 means the `complexity-and-principles` gate will FAIL.
+
 ## Gates
 Name each gate by id and script path; never paraphrase a gate's verdict.
 - `traceability` — `scripts/check-scenario-traceability.sh`

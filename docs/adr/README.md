@@ -44,3 +44,4 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0034 | [The spec-pipeline orchestrator declares `invoke_subagent`; stage agents never do](0034-orchestrator-delegation-tool.md) | Proposed — superseded by 0035 |
 | 0035 | [Two-agent spec pipeline: retire orchestrator, verifier, and PR-opener agents](0035-two-agent-spec-pipeline.md) | Proposed |
 | 0036 | [Goal-driven development as a bounded inner loop inside the spec pipeline](0036-goal-driven-pipeline-mode.md) | Proposed |
+| 0037 | [Child-repo gate defaults: principles budget, god-file ratchet, stack-detected tests, bridge preflight](0037-child-repo-gate-defaults.md) | Proposed |

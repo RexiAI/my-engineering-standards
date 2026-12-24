@@ -34,6 +34,18 @@ on-demand procedure.
 Move to the next task only when the current task's full test suite is green and
 its completion criteria hold.
 
+## Principles budget (ADR 0037)
+
+Run `scripts/principles-budget.sh` (base defaults to the merge-base with
+origin's default branch) at task start and again after each task. The driver
+also hands its output to you as `SPEC_PRINCIPLES_BUDGET`. Any file marked
+`OVER` must not grow: put new code in a new module, or split the file first.
+Under `-BaseRef` the `complexity-and-principles` gate FAILs a pre-existing god
+file only when it grew — `scripts/principles-budget.sh --strict` predicts that
+verdict. Gate defaults (stack-detected test command, change-scoped principles
+gate, `opencode.json` bridge preflight) come from `scripts/spec-gate-defaults.sh`
+and `scripts/check-opencode-bridge.sh`; do not write per-machine overrides.
+
 ## Tier gates
 
 Per `docs/CONFORMANCE_TIERS.md`, lower tiers run a smaller set of gates instead
