@@ -593,7 +593,7 @@ if [ -f "$TRIGGER_WF" ]; then
   # with the job's secrets. A local `uses:` here would hand an author the
   # review tokens.
   verify_grep AC-024-03-03 "$TRIGGER_WF" "job calls the shared pr-review workflow, pinned to a commit SHA (not @main)" \
-    "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@ff8abc2226738d6addb7dda17c68e186dc199b33 # pinned; bump deliberately, never track a branch"
+    "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@0ce46b21618085d9034a64b4b1581f6d6df38ec1 # pinned; bump deliberately, never track a branch"
   verify_grep AC-024-03-03 "$TRIGGER_WF" "pr-number and head-sha passed from the PR event" \
     "pr-number: \${{ github.event.pull_request.number }}" \
     "head-sha: \${{ github.event.pull_request.head.sha }}"
@@ -635,7 +635,7 @@ echo ""
 
 # AC-024-03-07 — Self-hosting wiring is identical to child wiring (SHA-pinned).
 if [ -f "$TRIGGER_WF" ] && [ -f "$INIT_CI" ]; then
-  SHARED_URL='RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@ff8abc2226738d6addb7dda17c68e186dc199b33 # pinned; bump deliberately, never track a branch'
+  SHARED_URL='RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@0ce46b21618085d9034a64b4b1581f6d6df38ec1 # pinned; bump deliberately, never track a branch'
   if grep -qF -- "$SHARED_URL" "$TRIGGER_WF" && grep -qF -- "$SHARED_URL" "$INIT_CI"; then
     pass "AC-024-03-07: trigger workflow and init-ci.sh emit the same SHA-pinned shared pr-review workflow reference"
   else
@@ -670,7 +670,7 @@ if [ -f "$INIT_CI" ]; then
        --with-pr-review --platform github --backend go < /dev/null > /dev/null 2>&1 ); then
     if [ -f "$FIX/.github/workflows/ci.yml" ]; then
       verify_grep AC-024-04-02 "$FIX/.github/workflows/ci.yml" "generated ci.yml carries the pr-review job" \
-        "pr-review:" "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@ff8abc2226738d6addb7dda17c68e186dc199b33 # pinned; bump deliberately, never track a branch" \
+        "pr-review:" "RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@0ce46b21618085d9034a64b4b1581f6d6df38ec1 # pinned; bump deliberately, never track a branch" \
         "DEEPSEEK_API_KEY: \${{ secrets.DEEPSEEK_API_KEY }}" \
         "OPENCODE_API_KEY: \${{ secrets.OPENCODE_API_KEY }}"
     else
