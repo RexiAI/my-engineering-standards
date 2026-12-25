@@ -223,8 +223,14 @@ jobs:
           # ESC byte with a visible <ESC> token so the reviewer still sees the
           # change but no raw control sequence reaches the model or the log.
           if ! gh pr diff "$PR_NUMBER" > .pr-review/pr.diff 2>/dev/null; then
-            gh api -H "Accept: application/vnd.github.v3.diff" \
-              "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" > .pr-review/pr.diff
+            # On the runner `gh api` also refuses an escape-bearing response
+            # unless --allow-escape-sequences is passed; older gh builds lack
+            # that flag, so try with it and fall back without.
+            gh api --allow-escape-sequences \
+              -H "Accept: application/vnd.github.v3.diff" \
+              "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" > .pr-review/pr.diff 2>/dev/null \
+              || gh api -H "Accept: application/vnd.github.v3.diff" \
+                   "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" > .pr-review/pr.diff
           fi
           sed -i 's/\x1b/<ESC>/g' .pr-review/pr.diff
 
