@@ -1,3 +1,10 @@
+# [1.68.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.2...v1.68.0) (2026-12-25)
+
+
+### Features
+
+* **057-unattended-run-hygiene:** implement 057-unattended-run-hygiene ([#151](https://github.com/RexiAI/my-engineering-standards/issues/151)) ([4a4d260](https://github.com/RexiAI/my-engineering-standards/commit/4a4d260b6f8122ac1bdd4ecd6506b7278dc72ef1))
+
 ## [1.67.2](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.1...v1.67.2) (2026-12-25)
 
 
