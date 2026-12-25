@@ -219,11 +219,14 @@ jobs:
           # A diff may legitimately contain terminal escape bytes (e.g. a PR
           # that strips ANSI colour codes from archived docs). `gh pr diff`
           # refuses to print those, which failed this step on PR #150 and #151.
-          # Fetch the diff through the API instead (works on every gh version)
-          # and replace each ESC byte with a visible <ESC> token, so the
-          # reviewer still sees the change but no raw control sequence reaches
-          # the model or the log.
-          gh api -H "Accept: application/vnd.github.v3.diff" "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" | sed 's/\x1b/<ESC>/g' > .pr-review/pr.diff
+          # Fall back to the API (works on every gh version), then replace each
+          # ESC byte with a visible <ESC> token so the reviewer still sees the
+          # change but no raw control sequence reaches the model or the log.
+          if ! gh pr diff "$PR_NUMBER" > .pr-review/pr.diff 2>/dev/null; then
+            gh api -H "Accept: application/vnd.github.v3.diff" \
+              "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" > .pr-review/pr.diff
+          fi
+          sed -i 's/\x1b/<ESC>/g' .pr-review/pr.diff
 
           prompt="Review PR ${PR_NUMBER} at head ${HEAD_SHA}. Read .pr-review/context.json and .pr-review/pr.diff with the read tool. Return ONLY the review comment body, ending with: Reviewed-SHA: ${HEAD_SHA}"
 
