@@ -1038,7 +1038,7 @@ at: 2026-11-08T13:42:36Z
 
 Checking bats assertions are not vacuous...
 
-[0;32mPASS[0m check-bats-assertions: 104 bats file(s), no vacuous assertions.
+PASS check-bats-assertions: 104 bats file(s), no vacuous assertions.
 Running bats tests (TAP)...
 1..7
 ok 1 AC-031-06 — opencode.json agent block gains spec-deployer with an env reference, no literal model id

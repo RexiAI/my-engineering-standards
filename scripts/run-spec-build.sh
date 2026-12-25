@@ -154,9 +154,17 @@ ensure_spec_artifacts() {
     --chosen "Run Stage 1 (spec-specifier) from 00-informal.md" \
     --why "Autopilot disposition for missing 10-tasks.md when 00-informal.md exists" \
     --reversibility "Reversible via PR review"
-  invoke_specifier "$slug" || { LAST_STOP_REASON="spec-specifier failed"; return 1; }
-  [ -f "specs/$slug/10-tasks.md" ] && [ -d "specs/$slug/20-acceptance" ] || {
-    LAST_STOP_REASON="spec-specifier did not produce 10-tasks.md and 20-acceptance/"
+  local specifier_rc=0
+  invoke_specifier "$slug" || specifier_rc=$?
+  if [ ! -f "specs/$slug/10-tasks.md" ]; then
+    echo "ERROR: stage 1 (spec-specifier) ended without specs/$slug/10-tasks.md" >&2
+    LAST_STOP_REASON="spec-specifier ended without 10-tasks.md"
+    return 1
+  fi
+  [ "$specifier_rc" -eq 0 ] || { LAST_STOP_REASON="spec-specifier failed"; return 1; }
+  [ -d "specs/$slug/20-acceptance" ] || {
+    echo "ERROR: stage 1 (spec-specifier) ended without specs/$slug/20-acceptance/" >&2
+    LAST_STOP_REASON="spec-specifier did not produce 20-acceptance/"
     return 1
   }
 }

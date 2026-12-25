@@ -157,6 +157,11 @@ jobs:
       - name: Check agent prompt line cap
         run: ./scripts/check-agent-line-cap.sh
 
+      # ESC-byte gate (spec 057): tracked docs/changes/ and specs/ files must
+      # not carry ANSI escape bytes pasted in from coloured gate output.
+      - name: Check no escape bytes in archived specs
+        run: ./scripts/check-no-escape-bytes.sh
+
       # Finished-spec gate (docs/spec-pipeline/pr-opener.md §Archive in the PR): a spec
       # with a 30-report.md must be archived (docs/changes/NNN-slug.md) inside
       # its PR. No continue-on-error: a finished spec that would land scratch

@@ -853,121 +853,121 @@ at: 2026-11-28T16:19:23Z
 ---
 Checking design principles in: . (tier: mvp)
 
-[0;32mPASS[0m Complexity/KISS (java): no violations found
-[1;33mWARN[0m Method body >20 lines (go): ./ci/templates/go-saga-lint.go:45:71:main:KISS_LINES=28
-[1;33mWARN[0m Method body >20 lines (go): ./ci/templates/go-saga-lint.go:101:124:checkCompensationPairs:KISS_LINES=25
-[1;33mWARN[0m Method body >20 lines (node): ./skills/hallmark/site/examples/cobalt-01/script.js:111:242::KISS_LINES=38
-[0;32mPASS[0m Complexity/KISS (python): no violations found
+PASS Complexity/KISS (java): no violations found
+WARN Method body >20 lines (go): ./ci/templates/go-saga-lint.go:45:71:main:KISS_LINES=28
+WARN Method body >20 lines (go): ./ci/templates/go-saga-lint.go:101:124:checkCompensationPairs:KISS_LINES=25
+WARN Method body >20 lines (node): ./skills/hallmark/site/examples/cobalt-01/script.js:111:242::KISS_LINES=38
+PASS Complexity/KISS (python): no violations found
 
 --- DRY ---
-[1;33mWARN[0m Possible duplication (3x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:115): type: "problem", /docs: { /description: /meta: {
-[1;33mWARN[0m Possible duplication (3x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:132): schema: [], /}, /create(context) { /},
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:133): }, /create(context) { /return { /schema: [],
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:135): return { /CallExpression(node) { /if (!isSagaStepCall(node)) return; /create(context) {
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/archunit/OutboxArchRules.java:122): public boolean test(JavaClass javaClass) { /String name = javaClass.getSimpleName(); /return BROKER_SUFFIXES.stream().anyMatch(name::endsWith); /@Override
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:242): node, /messageId: "directBrokerCall", /data: { name }, /context.report({
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:243): messageId: "directBrokerCall", /data: { name }, /}); /node,
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/archunit/OutboxArchRules.java:4): import com.tngtech.archunit.lang.ArchRule; /import com.tngtech.archunit.lang.ConditionEvents; /import com.tngtech.archunit.lang.SimpleConditionEvent; /import com.tngtech.archunit.lang.ArchCondition;
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/go-saga-lint.go:182): for _, file := range pkg.Files { /for _, decl := range file.Decls { /fn, ok := decl.(*ast.FuncDecl) /violations := 0
-[1;33mWARN[0m Possible duplication (2x identical 4-line block, first at ./ci/templates/go-saga-lint.go:105): for _, decl := range file.Decls { /fn, ok := decl.(*ast.FuncDecl) /if !ok { /for _, file := range pkg.Files {
+WARN Possible duplication (3x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:115): type: "problem", /docs: { /description: /meta: {
+WARN Possible duplication (3x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:132): schema: [], /}, /create(context) { /},
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:133): }, /create(context) { /return { /schema: [],
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:135): return { /CallExpression(node) { /if (!isSagaStepCall(node)) return; /create(context) {
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/archunit/OutboxArchRules.java:122): public boolean test(JavaClass javaClass) { /String name = javaClass.getSimpleName(); /return BROKER_SUFFIXES.stream().anyMatch(name::endsWith); /@Override
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:242): node, /messageId: "directBrokerCall", /data: { name }, /context.report({
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/eslint-saga-rules/saga-compensation.js:243): messageId: "directBrokerCall", /data: { name }, /}); /node,
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/archunit/OutboxArchRules.java:4): import com.tngtech.archunit.lang.ArchRule; /import com.tngtech.archunit.lang.ConditionEvents; /import com.tngtech.archunit.lang.SimpleConditionEvent; /import com.tngtech.archunit.lang.ArchCondition;
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/go-saga-lint.go:182): for _, file := range pkg.Files { /for _, decl := range file.Decls { /fn, ok := decl.(*ast.FuncDecl) /violations := 0
+WARN Possible duplication (2x identical 4-line block, first at ./ci/templates/go-saga-lint.go:105): for _, decl := range file.Decls { /fn, ok := decl.(*ast.FuncDecl) /if !ok { /for _, file := range pkg.Files {
 
 --- YAGNI ---
-[1;33mWARN[0m Empty method body (java): ./ci/templates/archunit/OutboxArchRules.java:30
-[1;33mWARN[0m Empty method body (java): ./ci/templates/archunit/SagaArchRules.java:33
-[0;32mPASS[0m YAGNI (go): no premature abstractions detected
-[0;32mPASS[0m YAGNI (node): no premature abstractions detected
-[0;32mPASS[0m YAGNI (python): no premature abstractions detected
+WARN Empty method body (java): ./ci/templates/archunit/OutboxArchRules.java:30
+WARN Empty method body (java): ./ci/templates/archunit/SagaArchRules.java:33
+PASS YAGNI (go): no premature abstractions detected
+PASS YAGNI (node): no premature abstractions detected
+PASS YAGNI (python): no premature abstractions detected
 
 --- SOLID ---
-[0;32mPASS[0m SOLID-SRP (java): no oversized files
-[0;32mPASS[0m SOLID-SRP (go): no oversized files
-[0;32mPASS[0m SOLID-SRP (node): no oversized files
-[0;32mPASS[0m SOLID-SRP (python): no oversized files
-[0;32mPASS[0m SOLID-OCP (java): no large type-dispatch chains
-[0;32mPASS[0m SOLID-OCP (go): no large type-dispatch chains
-[0;32mPASS[0m SOLID-OCP (node): no large type-dispatch chains
-[0;32mPASS[0m SOLID-OCP (python): no large type-dispatch chains
-[0;32mPASS[0m SOLID-LSP (java): no heavy instanceof dispatch
-[0;32mPASS[0m SOLID-LSP (node): no heavy instanceof dispatch
-[0;32mPASS[0m SOLID-LSP (python): no heavy isinstance dispatch
-[0;32mPASS[0m SOLID-ISP (java): no fat interfaces
-[0;32mPASS[0m SOLID-ISP (node): no fat interfaces
-[0;32mPASS[0m SOLID-ISP (python): no fat interfaces
-[0;32mPASS[0m SOLID-DIP (java): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (go): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (node): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (python): no domain→infrastructure imports
-[0;32mPASS[0m SOLID-DIP (rust): no domain→infrastructure imports
+PASS SOLID-SRP (java): no oversized files
+PASS SOLID-SRP (go): no oversized files
+PASS SOLID-SRP (node): no oversized files
+PASS SOLID-SRP (python): no oversized files
+PASS SOLID-OCP (java): no large type-dispatch chains
+PASS SOLID-OCP (go): no large type-dispatch chains
+PASS SOLID-OCP (node): no large type-dispatch chains
+PASS SOLID-OCP (python): no large type-dispatch chains
+PASS SOLID-LSP (java): no heavy instanceof dispatch
+PASS SOLID-LSP (node): no heavy instanceof dispatch
+PASS SOLID-LSP (python): no heavy isinstance dispatch
+PASS SOLID-ISP (java): no fat interfaces
+PASS SOLID-ISP (node): no fat interfaces
+PASS SOLID-ISP (python): no fat interfaces
+PASS SOLID-DIP (java): no domain→infrastructure imports
+PASS SOLID-DIP (go): no domain→infrastructure imports
+PASS SOLID-DIP (node): no domain→infrastructure imports
+PASS SOLID-DIP (python): no domain→infrastructure imports
+PASS SOLID-DIP (rust): no domain→infrastructure imports
 
 --- Component-per-file ---
-[0;32mPASS[0m Component-per-file: no violations
+PASS Component-per-file: no violations
 
 --- Property tests ---
 Property tests: skipped (project tier is mvp — production+ required)
 
 --- Comments ---
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-code-principles.selftest.sh:641)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/check-code-principles.selftest.sh:639)
-[1;33mWARN[0m Comments: comment restates the following line (./scripts/tests/gate-telemetry.selftest.sh:150)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-bats-assertions.sh:21)
-[1;33mWARN[0m Comments: TODO/FIXME without an issue reference (./scripts/gate-clean-code-lib.sh:97)
-[1;33mWARN[0m Comments: commented-out code (./scripts/verify-production-deploy.sh:30)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-code-principles.sh:58)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-code-principles.sh:121)
-[1;33mWARN[0m Comments: TODO/FIXME without an issue reference (./scripts/check-code-principles.sh:57)
-[1;33mWARN[0m Comments: attribution comment (./scripts/check-code-principles.sh:59)
-[1;33mWARN[0m Comments: comment restates the following line (./scripts/check-remediation-budget.sh:139)
-[1;33mWARN[0m Comments: comment restates the following line (./scripts/check-remediation-budget.sh:209)
-[1;33mWARN[0m Comments: commented-out code (./scripts/pr-size-gate.sh:25)
-[1;33mWARN[0m Comments: commented-out code (./scripts/lint-outbox-schema.sh:13)
-[1;33mWARN[0m Comments: commented-out code (./scripts/lint-outbox-schema.sh:22)
-[1;33mWARN[0m Comments: TODO/FIXME without an issue reference (./scripts/check-saga-timeouts.sh:185)
-[1;33mWARN[0m Comments: commented-out code (./scripts/run-mutation.sh:29)
-[1;33mWARN[0m Comments: commented-out code (./scripts/run-mutation.sh:33)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:51)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:53)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:90)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:92)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:132)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:134)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:149)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/ci-smoke-test.sh:151)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-loop-files.sh:10)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/init-ci.sh:6)
-[1;33mWARN[0m Comments: section-divider comment (./scripts/init-ci.sh:45)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-loop-triage.sh:39)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-loop-triage.sh:49)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-loop-triage.sh:67)
-[1;33mWARN[0m Comments: commented-out code (./scripts/token-stats.sh:10)
-[1;33mWARN[0m Comments: commented-out code (./scripts/classify-spec-size.sh:28)
-[1;33mWARN[0m Comments: commented-out code (./scripts/agent-test-summary.sh:45)
-[1;33mWARN[0m Comments: commented-out code (./scripts/test-run-reuse.sh:41)
-[1;33mWARN[0m Comments: commented-out code (./scripts/guard-env.sh:21)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-ci-sweeper.sh:37)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-security-hardening.sh:39)
-[1;33mWARN[0m Comments: commented-out code (./scripts/judgment-preflight.sh:16)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-model-env.sh:30)
-[1;33mWARN[0m Comments: commented-out code (./scripts/gate-stats.sh:20)
-[1;33mWARN[0m Comments: commented-out code (./scripts/check-pr-babysitter.sh:56)
-[1;33mWARN[0m Comments: TODO/FIXME without an issue reference (./scripts/check-saga-tests.sh:85)
+WARN Comments: commented-out code (./scripts/check-code-principles.selftest.sh:641)
+WARN Comments: section-divider comment (./scripts/check-code-principles.selftest.sh:639)
+WARN Comments: comment restates the following line (./scripts/tests/gate-telemetry.selftest.sh:150)
+WARN Comments: commented-out code (./scripts/check-bats-assertions.sh:21)
+WARN Comments: TODO/FIXME without an issue reference (./scripts/gate-clean-code-lib.sh:97)
+WARN Comments: commented-out code (./scripts/verify-production-deploy.sh:30)
+WARN Comments: commented-out code (./scripts/check-code-principles.sh:58)
+WARN Comments: commented-out code (./scripts/check-code-principles.sh:121)
+WARN Comments: TODO/FIXME without an issue reference (./scripts/check-code-principles.sh:57)
+WARN Comments: attribution comment (./scripts/check-code-principles.sh:59)
+WARN Comments: comment restates the following line (./scripts/check-remediation-budget.sh:139)
+WARN Comments: comment restates the following line (./scripts/check-remediation-budget.sh:209)
+WARN Comments: commented-out code (./scripts/pr-size-gate.sh:25)
+WARN Comments: commented-out code (./scripts/lint-outbox-schema.sh:13)
+WARN Comments: commented-out code (./scripts/lint-outbox-schema.sh:22)
+WARN Comments: TODO/FIXME without an issue reference (./scripts/check-saga-timeouts.sh:185)
+WARN Comments: commented-out code (./scripts/run-mutation.sh:29)
+WARN Comments: commented-out code (./scripts/run-mutation.sh:33)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:51)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:53)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:90)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:92)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:132)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:134)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:149)
+WARN Comments: section-divider comment (./scripts/ci-smoke-test.sh:151)
+WARN Comments: commented-out code (./scripts/check-loop-files.sh:10)
+WARN Comments: section-divider comment (./scripts/init-ci.sh:6)
+WARN Comments: section-divider comment (./scripts/init-ci.sh:45)
+WARN Comments: commented-out code (./scripts/check-loop-triage.sh:39)
+WARN Comments: commented-out code (./scripts/check-loop-triage.sh:49)
+WARN Comments: commented-out code (./scripts/check-loop-triage.sh:67)
+WARN Comments: commented-out code (./scripts/token-stats.sh:10)
+WARN Comments: commented-out code (./scripts/classify-spec-size.sh:28)
+WARN Comments: commented-out code (./scripts/agent-test-summary.sh:45)
+WARN Comments: commented-out code (./scripts/test-run-reuse.sh:41)
+WARN Comments: commented-out code (./scripts/guard-env.sh:21)
+WARN Comments: commented-out code (./scripts/check-ci-sweeper.sh:37)
+WARN Comments: commented-out code (./scripts/check-security-hardening.sh:39)
+WARN Comments: commented-out code (./scripts/judgment-preflight.sh:16)
+WARN Comments: commented-out code (./scripts/check-model-env.sh:30)
+WARN Comments: commented-out code (./scripts/gate-stats.sh:20)
+WARN Comments: commented-out code (./scripts/check-pr-babysitter.sh:56)
+WARN Comments: TODO/FIXME without an issue reference (./scripts/check-saga-tests.sh:85)
 
 --- Naming ---
-[1;33mWARN[0m Naming: boolean flag parameter (hasDedupStore) (./ci/templates/archunit/OutboxArchRules.java:197)
-[1;33mWARN[0m Naming: boolean flag parameter (hasCompensation) (./ci/templates/archunit/SagaArchRules.java:147)
-[1;33mWARN[0m Naming: boolean flag parameter (hasStateStore) (./ci/templates/archunit/SagaArchRules.java:201)
-[1;33mWARN[0m Naming: more than three parameters (Fprintf) (./ci/templates/go-saga-lint.go:61)
-[1;33mWARN[0m Naming: more than three parameters (synthesise_silent) (./scripts/voice/tts-worker.py:66)
-[1;33mWARN[0m Naming: more than three parameters (run_engine) (./scripts/voice/tts-worker.py:87)
-[1;33mWARN[0m Naming: more than three parameters (synthesise_silent) (./scripts/voice/tts-worker.py:90)
-[1;33mWARN[0m Naming: more than three parameters (run_engine) (./scripts/voice/tts-worker.py:120)
-[1;33mWARN[0m Naming: more than three parameters (handle_line) (./scripts/voice/tts-worker.py:126)
-[1;33mWARN[0m Naming: more than three parameters (handle_line) (./scripts/voice/tts-worker.py:154)
+WARN Naming: boolean flag parameter (hasDedupStore) (./ci/templates/archunit/OutboxArchRules.java:197)
+WARN Naming: boolean flag parameter (hasCompensation) (./ci/templates/archunit/SagaArchRules.java:147)
+WARN Naming: boolean flag parameter (hasStateStore) (./ci/templates/archunit/SagaArchRules.java:201)
+WARN Naming: more than three parameters (Fprintf) (./ci/templates/go-saga-lint.go:61)
+WARN Naming: more than three parameters (synthesise_silent) (./scripts/voice/tts-worker.py:66)
+WARN Naming: more than three parameters (run_engine) (./scripts/voice/tts-worker.py:87)
+WARN Naming: more than three parameters (synthesise_silent) (./scripts/voice/tts-worker.py:90)
+WARN Naming: more than three parameters (run_engine) (./scripts/voice/tts-worker.py:120)
+WARN Naming: more than three parameters (handle_line) (./scripts/voice/tts-worker.py:126)
+WARN Naming: more than three parameters (handle_line) (./scripts/voice/tts-worker.py:154)
 
 --- Null discipline ---
-[1;33mWARN[0m Null-discipline: return null (./ci/templates/eslint-saga-rules/saga-compensation.js:65)
+WARN Null-discipline: return null (./ci/templates/eslint-saga-rules/saga-compensation.js:65)
 
 ---------------------------------------------
-[0;32m✔ Design-principles check: 0 FAIL(s), 70 WARN(s).[0m
+✔ Design-principles check: 0 FAIL(s), 70 WARN(s).
   WARNs are review hints — verify each before merging.
 
 One WARN is in code this spec introduces — `Comments: commented-out code
@@ -1028,7 +1028,7 @@ at: 2026-11-28T16:18:45Z
 
 Checking bats assertions are not vacuous...
 
-[0;32mPASS[0m check-bats-assertions: 109 bats file(s), no vacuous assertions.
+PASS check-bats-assertions: 109 bats file(s), no vacuous assertions.
 Running bats tests (TAP)...
 1..1347
 ok 1 AC-001-01: Harness runs a passing bats test (TAP ok)
@@ -2414,35 +2414,35 @@ Targeted re-check of the previously failing gate and tests (run directly, verbat
 
 ```
 $ bash scripts/check-stop-and-ask-matrix.sh
-[0;32mPASS[0m AC-009-01-01 — '## Stop-and-Ask decision matrix' heading present in docs/SPEC_PIPELINE.md
-[0;32mPASS[0m AC-009-01-02 — section declares the matrix authoritative for every pipeline agent
-[0;32mPASS[0m AC-009-01-03 — all 12 conditions present with their deterministic actions
-[0;32mPASS[0m AC-009-01-04 — no Confluence reference in the matrix section
-[0;32mPASS[0m AC-009-01-05 — dirty-tree row is STOP and report, never stash or auto-commit
+PASS AC-009-01-01 — '## Stop-and-Ask decision matrix' heading present in docs/SPEC_PIPELINE.md
+PASS AC-009-01-02 — section declares the matrix authoritative for every pipeline agent
+PASS AC-009-01-03 — all 12 conditions present with their deterministic actions
+PASS AC-009-01-04 — no Confluence reference in the matrix section
+PASS AC-009-01-05 — dirty-tree row is STOP and report, never stash or auto-commit
 
-[0;32mPASS[0m AC-009-02-01 — all 9 pipeline agents reference the matrix section title
-[0;32mPASS[0m AC-009-02-02 — every agent reference states the matrix is authoritative for that agent
-[0;32mPASS[0m AC-009-02-03 — no changed agent file outside the 9 pipeline agents
+PASS AC-009-02-01 — all 9 pipeline agents reference the matrix section title
+PASS AC-009-02-02 — every agent reference states the matrix is authoritative for that agent
+PASS AC-009-02-03 — no changed agent file outside the 9 pipeline agents
 
-[0;32mPASS[0m AC-009-03-01 — no agent may edit the gate script or a linter complexity config
-[0;32mPASS[0m AC-009-03-02 — check-code-principles.sh hard-codes the ≤6 complexity rule with no override flag
-[0;32mPASS[0m AC-009-03-03 — check-code-principles.sh threshold unchanged (no working-tree diff)
-[0;32mPASS[0m AC-009-03-04 — 'A design gate blocks' row reads: Fix the code, never the threshold — gate config is off-limits to agents
+PASS AC-009-03-01 — no agent may edit the gate script or a linter complexity config
+PASS AC-009-03-02 — check-code-principles.sh hard-codes the ≤6 complexity rule with no override flag
+PASS AC-009-03-03 — check-code-principles.sh threshold unchanged (no working-tree diff)
+PASS AC-009-03-04 — 'A design gate blocks' row reads: Fix the code, never the threshold — gate config is off-limits to agents
 
-[0;32mPASS[0m AC-035-30 — '## Autopilot mode' section present in docs/SPEC_PIPELINE.md
-[0;32mPASS[0m AC-035-31 — all 12 matrix conditions have an autopilot disposition
-[0;32mPASS[0m AC-035-32 — no pipeline agent carries an unconditional question instruction
+PASS AC-035-30 — '## Autopilot mode' section present in docs/SPEC_PIPELINE.md
+PASS AC-035-31 — all 12 matrix conditions have an autopilot disposition
+PASS AC-035-32 — no pipeline agent carries an unconditional question instruction
 
-[0;32mPASS[0m AC-009-04-01 — scripts/check-stop-and-ask-matrix.sh exists and is executable
-[0;32mPASS[0m AC-009-04-03 — matrix section present (a missing section FAILs with exit 1)
-[0;32mPASS[0m AC-009-04-04 — all agents reference the matrix (a missing reference FAILs naming the agent)
-[0;32mPASS[0m AC-009-04-05 — no agent may edit gate config (an allow FAILs naming the agent and path)
-[0;32mPASS[0m AC-009-04-06 — no Confluence row (a Confluence row FAILs naming the row)
-[0;32mPASS[0m AC-009-04-07 — every AC-009-NN-NN scenario ID is cited in this output (see PASS/FAIL lines)
-[0;32mPASS[0m AC-009-04-08 — script is read-only; it modifies no file
+PASS AC-009-04-01 — scripts/check-stop-and-ask-matrix.sh exists and is executable
+PASS AC-009-04-03 — matrix section present (a missing section FAILs with exit 1)
+PASS AC-009-04-04 — all agents reference the matrix (a missing reference FAILs naming the agent)
+PASS AC-009-04-05 — no agent may edit gate config (an allow FAILs naming the agent and path)
+PASS AC-009-04-06 — no Confluence row (a Confluence row FAILs naming the row)
+PASS AC-009-04-07 — every AC-009-NN-NN scenario ID is cited in this output (see PASS/FAIL lines)
+PASS AC-009-04-08 — script is read-only; it modifies no file
 
-[0;32mPASS[0m AC-009-04-02 — compliant repo passes all checks (exit 0)
-[0;32m✔ Stop-and-Ask matrix check: every matrix requirement verified.[0m
+PASS AC-009-04-02 — compliant repo passes all checks (exit 0)
+✔ Stop-and-Ask matrix check: every matrix requirement verified.
 exit=0
 
 $ bats --tap --filter 'AC-035-36' scripts/tests/autopilot-enforcement.bats
@@ -2509,7 +2509,7 @@ at: 2026-11-28T17:44:16Z
 
 Checking bats assertions are not vacuous...
 
-[0;32mPASS[0m check-bats-assertions: 109 bats file(s), no vacuous assertions.
+PASS check-bats-assertions: 109 bats file(s), no vacuous assertions.
 Running bats tests (TAP)...
 1..1347
 ok 1 AC-001-01: Harness runs a passing bats test (TAP ok)

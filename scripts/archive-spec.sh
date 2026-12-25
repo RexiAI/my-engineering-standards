@@ -155,6 +155,13 @@ fi
 # sections above — the verbatim-evidence loop must skip them, never re-embed.
 EMBEDDED_DOCS=" 00-informal.md 10-tasks.md 25-verification.md 30-report.md "
 
+# Remove ANSI CSI sequences (ESC [ params final-byte), then any lone ESC byte.
+# Input without ESC passes through byte-identical.
+strip_ansi() {
+  local esc=$'\033'
+  LC_ALL=C sed -E "s/${esc}\\[[0-9;?]*[ -\\/]*[@-~]//g" | LC_ALL=C tr -d '\033'
+}
+
 # --- Compose the one-pager ---------------------------------------------------
 {
   echo "# $SLUG"
@@ -226,7 +233,7 @@ EMBEDDED_DOCS=" 00-informal.md 10-tasks.md 25-verification.md 30-report.md "
     echo ""
     cat "$ev"
   done
-} > "$ARCHIVE"
+} | strip_ansi > "$ARCHIVE"
 
 # --- Cleanup ------------------------------------------------------------------
 # -f is deliberate and scoped to $SPEC_DIR only: the §Audit contract has the PR

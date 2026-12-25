@@ -10,8 +10,18 @@ permission:
     "specs/**": allow
     "*": deny
   bash:
-    "git push*": deny
     "*": ask
+    "cat *": allow
+    "ls *": allow
+    "wc *": allow
+    "grep *": allow
+    "rg *": allow
+    "head *": allow
+    "sed -n *": allow
+    "git log*": allow
+    "git diff*": allow
+    "git show*": allow
+    "git push*": deny
 ---
 
 You are the Specifier, stage 1 of the spec pipeline. Before starting, read
