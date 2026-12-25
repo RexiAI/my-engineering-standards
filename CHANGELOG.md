@@ -1,3 +1,10 @@
+## [1.67.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.0...v1.67.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** PR review fails on diffs containing terminal escape bytes ([#152](https://github.com/RexiAI/my-engineering-standards/issues/152)) ([ff8abc2](https://github.com/RexiAI/my-engineering-standards/commit/ff8abc2226738d6addb7dda17c68e186dc199b33))
+
 # [1.67.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.66.0...v1.67.0) (2026-12-25)
 
 
