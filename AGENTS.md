@@ -6,6 +6,7 @@ Before coding in any child repo, read the relevant docs from this submodule. The
 
 ## General Rules
 
+- Spec PR completeness: a spec PR is reported ready only when `docs/changes/<slug>.md` exists on the branch and `gh pr checks <n> --watch` has finished with every check passing; reporting from a partial check list is forbidden.
 - Prefer layered architecture: controller → service → repository. — *advisory* (see §Enforcement status)
 - Business logic belongs in services, never in controllers or repositories. — *advisory* (see §Enforcement status)
 - Use dependency injection; avoid service locator or static state.

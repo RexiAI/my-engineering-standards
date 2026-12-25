@@ -169,6 +169,10 @@ jobs:
         if: (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: ./scripts/check-specs-archived.sh
 
+      - name: Report unarchived specs (draft PR, non-blocking)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+        run: ./scripts/check-specs-archived.sh --report
+
       # Audit-trail gate (docs/spec-pipeline/audit-contract.md §Audit contract): only *finished*
       # spec folders — those carrying a 30-report.md, the pipeline's finished
       # signal (same convention as the check-specs-archived.sh step above) —
