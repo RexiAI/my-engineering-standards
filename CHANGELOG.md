@@ -1,3 +1,10 @@
+## [1.67.2](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.1...v1.67.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** pass --allow-escape-sequences to gh api diff fallback ([#154](https://github.com/RexiAI/my-engineering-standards/issues/154)) ([0ce46b2](https://github.com/RexiAI/my-engineering-standards/commit/0ce46b21618085d9034a64b4b1581f6d6df38ec1))
+
 ## [1.67.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.0...v1.67.1) (2026-12-25)
 
 
