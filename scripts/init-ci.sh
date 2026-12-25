@@ -585,7 +585,7 @@ _gh_pr_review_job() {
 
   pr-review:
     if: \${{ github.event_name == 'pull_request' && (secrets.DEEPSEEK_API_KEY != '' || secrets.OPENCODE_API_KEY != '') }}
-    uses: RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@5cb08938be47b79ac03e4bb055a06929247494a6 # pinned; bump deliberately, never track a branch
+    uses: RexiAI/my-engineering-standards/.github/workflows/ci-pr-review.yml@ff8abc2226738d6addb7dda17c68e186dc199b33 # pinned; bump deliberately, never track a branch
     with:
       pr-number: \${{ github.event.pull_request.number }}
       head-sha: \${{ github.event.pull_request.head.sha }}
