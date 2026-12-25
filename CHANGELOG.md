@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.66.0...v1.67.0) (2026-12-25)
+
+
+### Features
+
+* **056-spec-pr-completeness:** implement 056-spec-pr-completeness ([#150](https://github.com/RexiAI/my-engineering-standards/issues/150)) ([483e122](https://github.com/RexiAI/my-engineering-standards/commit/483e122e6fed2a2f303cdd1bd87bb17338c87f71))
+
 # [1.66.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.65.1...v1.66.0) (2026-12-24)
 
 
