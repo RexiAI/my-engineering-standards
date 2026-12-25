@@ -970,7 +970,7 @@ at: 2026-11-05T14:23:46Z
 
 Checking bats assertions are not vacuous...
 
-[0;32mPASS[0m check-bats-assertions: 87 bats file(s), no vacuous assertions.
+PASS check-bats-assertions: 87 bats file(s), no vacuous assertions.
 Running bats tests (TAP)...
 1..872
 ok 1 AC-001-01: Harness runs a passing bats test (TAP ok)

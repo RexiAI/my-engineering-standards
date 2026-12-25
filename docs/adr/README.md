@@ -45,3 +45,4 @@ Proposed → Accepted → Deprecated → Superseded.
 | 0035 | [Two-agent spec pipeline: retire orchestrator, verifier, and PR-opener agents](0035-two-agent-spec-pipeline.md) | Proposed |
 | 0036 | [Goal-driven development as a bounded inner loop inside the spec pipeline](0036-goal-driven-pipeline-mode.md) | Proposed |
 | 0037 | [Child-repo gate defaults: principles budget, god-file ratchet, stack-detected tests, bridge preflight](0037-child-repo-gate-defaults.md) | Proposed |
+| 0038 | [Unattended run hygiene: specifier read-only shell, stage-1 artifact check, ANSI-free archives](0038-unattended-run-hygiene.md) | Proposed |
