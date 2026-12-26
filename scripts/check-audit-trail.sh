@@ -133,11 +133,22 @@ check_acceptance_dir() { # check_acceptance_dir <specs_dir> <slug>
 
 check_design_if_present() { # check_design_if_present <specs_dir> <slug>
   local specs_dir="$1" slug="$2" f="$specs_dir/$slug/15-design.md"
+  local tasks="$specs_dir/$slug/10-tasks.md"
+  local root
+  root="$(dirname "$specs_dir")"
   if [ -f "$f" ]; then
-    if [ -s "$f" ]; then
-      pass "$slug: 15-design.md present and non-empty (AC-015-13)"
-    else
+    if [ ! -s "$f" ]; then
       fail "$slug: 15-design.md is present but empty (AC-015-13)"
+    elif ! grep -qE '^## Design Laws([[:space:]]|$)' "$f"; then
+      fail "$slug: 15-design.md is missing required '## Design Laws' section (AC-058-03)"
+    else
+      pass "$slug: 15-design.md present, non-empty, with Design Laws (AC-015-13/AC-058-03)"
+    fi
+  elif frontend_repo "$root"; then
+    if [ -f "$tasks" ] && grep -qE '^Design:[[:space:]]*skipped' "$tasks"; then
+      pass "$slug: 15-design.md explicitly skipped in 10-tasks.md (AC-058-02)"
+    else
+      fail "$slug: frontend repo missing 15-design.md and no 'Design: skipped' in 10-tasks.md (AC-058-01)"
     fi
   fi
 }

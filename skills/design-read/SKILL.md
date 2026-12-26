@@ -55,7 +55,9 @@ on without re-reading the brief:
 Every design law cited must carry a concrete consequence and a way for a
 reviewer to verify it. A law named without both is a defect in the artifact. A
 deliberate violation states the reason and the compensating control; silence is
-not an exclusion.
+not an exclusion. When the repo has Playwright/E2E tests, Fitts's Law touch
+targets and responsive layout checks must cite an executable E2E test — not
+static CSS inspection alone.
 
 # 15-design.md output contract
 
