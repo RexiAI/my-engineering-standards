@@ -1,3 +1,10 @@
+# [1.69.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.68.0...v1.69.0) (2026-12-26)
+
+
+### Features
+
+* **058-enforce-ux-and-e2e-gates:** implement 058-enforce-ux-and-e2e-gates ([#156](https://github.com/RexiAI/my-engineering-standards/issues/156)) ([21a3bc5](https://github.com/RexiAI/my-engineering-standards/commit/21a3bc5ac4b7690a68f1f9076bcbcf6d5f16150f))
+
 # [1.68.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.67.2...v1.68.0) (2026-12-25)
 
 
