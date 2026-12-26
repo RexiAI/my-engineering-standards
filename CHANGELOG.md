@@ -1,3 +1,10 @@
+## [1.69.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.69.0...v1.69.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **spec-build:** use origin/main for risk diff and stop no-change CI retries ([#157](https://github.com/RexiAI/my-engineering-standards/issues/157)) ([98be79c](https://github.com/RexiAI/my-engineering-standards/commit/98be79c9a3e0ca7a6ffaef9b2c1f69a39f8e47ad))
+
 # [1.69.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.68.0...v1.69.0) (2026-12-26)
 
 
