@@ -164,6 +164,10 @@ EOF
 }
 
 @test "AC-049-14 — Phase 2 post-PR CI failure caps at 3 rounds independent of Phase 1" {
+  setup_git_repo "$WORK" >/dev/null
+  git -C "$WORK" add -A
+  git -C "$WORK" commit -qm "initial"
+
   local p1_file="$BATS_TEST_TMPDIR/p1_count"
   echo 0 > "$p1_file"
   # Fail Phase 1 twice, succeed on 3rd check
@@ -190,12 +194,27 @@ exit 1
 EOF
   chmod +x "$STUBS/gh-ci-check"
 
+  # Each builder invocation changes the working tree; stage 5b/repush commit it.
   cat > "$STUBS/spec-builder" <<EOF
 #!/usr/bin/env bash
 echo "spec-builder \$* | PHASE=\${SPEC_FIX_PHASE:-init} ROUND=\${SPEC_FIX_ROUND:-0} GATES=\${SPEC_FAILING_GATES:-none}" >> "$CALL_LOG"
+echo "fix \${SPEC_FIX_PHASE:-init} \${SPEC_FIX_ROUND:-0}" >> "$WORK/ci-fix.txt"
 exit 0
 EOF
   chmod +x "$STUBS/spec-builder"
+
+  cat > "$STUBS/open-spec-pr.sh" <<EOF
+#!/usr/bin/env bash
+echo "open-spec-pr.sh \$*" >> "$CALL_LOG"
+case "\$*" in
+  *"--stage 5b"*|*"--stage repush"*)
+    git -C "$WORK" add -A
+    git -C "$WORK" commit -qm "pipeline commit" --allow-empty
+    ;;
+esac
+exit 0
+EOF
+  chmod +x "$STUBS/open-spec-pr.sh"
 
   run run_driver 049-sample
   [ "$status" -ne 0 ]
@@ -499,4 +518,66 @@ EOF
   local base; base="$(scripts/spec-gate-defaults.sh base-ref 2>/dev/null)" || skip "no base ref"
   local n; n="$(git diff --numstat "$base" -- scripts | awk '{s+=$1+$2} END{print s+0}')"
   [ "$n" -lt 400 ]
+}
+
+@test "risk detection uses origin/main when present, falls back to main, and honors SPEC_BASE_REF" {
+  setup_git_repo "$WORK" >/dev/null
+  git -C "$WORK" add -A
+  git -C "$WORK" commit -qm "initial"
+  local risk_args="$BATS_TEST_TMPDIR/risk-args"
+  cat > "$STUBS/detect-risk-stub" <<EOF
+#!/usr/bin/env bash
+echo "detect-risk-stub \$*" >> "$risk_args"
+echo "risk=standard"
+EOF
+  chmod +x "$STUBS/detect-risk-stub"
+
+  # No origin/main ref: fall back to local main.
+  run run_with "SPEC_RISK_CMD=$STUBS/detect-risk-stub" "SPEC_BASE_REF=" 049-sample
+  [ "$status" -eq 0 ]
+  grep -qx "detect-risk-stub --diff main" "$risk_args"
+  [[ "$output" == *"INFO: risk profile base ref: main"* ]]
+
+  # origin/main present: prefer it.
+  git -C "$WORK" update-ref refs/remotes/origin/main HEAD
+  : > "$risk_args"
+  run run_with "SPEC_RISK_CMD=$STUBS/detect-risk-stub" "SPEC_BASE_REF=" 049-sample
+  [ "$status" -eq 0 ]
+  grep -qx "detect-risk-stub --diff origin/main" "$risk_args"
+  [[ "$output" == *"INFO: risk profile base ref: origin/main"* ]]
+
+  # SPEC_BASE_REF still overrides both.
+  : > "$risk_args"
+  run run_with "SPEC_RISK_CMD=$STUBS/detect-risk-stub" "SPEC_BASE_REF=upstream/dev" 049-sample
+  [ "$status" -eq 0 ]
+  grep -qx "detect-risk-stub --diff upstream/dev" "$risk_args"
+  [[ "$output" == *"INFO: risk profile base ref: upstream/dev"* ]]
+}
+
+@test "phase 2 CI failure with a no-change builder stops after one attempt" {
+  setup_git_repo "$WORK" >/dev/null
+  git -C "$WORK" add -A
+  git -C "$WORK" commit -qm "initial"
+
+  cat > "$STUBS/gh-ci-check" <<EOF
+#!/usr/bin/env bash
+echo "gh-ci-check \$*" >> "$CALL_LOG"
+echo "CI billing failure" >&2
+exit 1
+EOF
+  chmod +x "$STUBS/gh-ci-check"
+
+  cat > "$STUBS/spec-builder" <<EOF
+#!/usr/bin/env bash
+echo "spec-builder \$* | PHASE=\${SPEC_FIX_PHASE:-init} ROUND=\${SPEC_FIX_ROUND:-0}" >> "$CALL_LOG"
+exit 0
+EOF
+  chmod +x "$STUBS/spec-builder"
+
+  run run_driver 049-sample
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"phase 2 CI still red and the builder made no changes — not retrying"* ]]
+  [ "$(grep -c 'PHASE=2 ' "$CALL_LOG")" -eq 1 ]
+  ! grep -q 'open-spec-pr.sh --stage repush' "$CALL_LOG"
+  [[ "$output" != *"phase 2 CI budget exhausted"* ]]
 }

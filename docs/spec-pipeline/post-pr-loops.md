@@ -29,9 +29,14 @@ opened, `scripts/run-spec-build.sh` queries its checks and records PASS/FAIL per
 On FAIL `scripts/run-spec-build.sh` routes the failing check IDs and logs to
 `spec-builder`, `scripts/open-spec-pr.sh --stage repush` commits and pushes the
 fix round — each re-push re-triggers CI — and the driver re-checks. The loop runs
-at most 3 fix-and-repush rounds (counter independent of Phase 1). On exhaustion
-the pipeline stops and escalates to the human with the failing check IDs and the
-last log evidence — never a silent green.
+at most 3 fix-and-repush rounds (counter independent of Phase 1). After each
+phase-2 builder invocation the driver compares the working tree and HEAD
+(`git status --porcelain` plus the HEAD sha) with the snapshot taken before the
+invocation: if the builder made no changes and CI is still red (for example a CI
+failure caused by external billing or infrastructure), the loop stops after
+that one attempt with an error instead of spending the remaining budget. On
+exhaustion the pipeline stops and escalates to the human with the failing check
+IDs and the last log evidence — never a silent green.
 
 The finished-spec archive gate (`scripts/check-specs-archived.sh`) is scoped to
 merge readiness: Self CI skips it on draft PRs and non-main branch pushes, and
