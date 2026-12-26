@@ -45,8 +45,9 @@ Gate ids and owners, recorded through `scripts/record-gate-run.sh`:
    the independent max-3 Phase 3 deploy verification via
    `scripts/verify-production-deploy.sh`, and archives via
    `scripts/open-spec-pr.sh --stage 5d`).
-2. Before stage 5b, `scripts/detect-risk-profile.sh --diff <base>` may flag `risk=high`;
-   high risk adds risk gates and mandatory human review, never an extra agent.
+2. Before stage 5b, `scripts/detect-risk-profile.sh --diff <base>` may flag `risk=high`
+   (`<base>` resolves to `origin/main` when present, else `main`; `SPEC_BASE_REF`
+   overrides); high risk adds risk gates and mandatory human review, never an extra agent.
 3. On any budget exhaustion (Phase 1, Phase 2, or Phase 3 — max 3 each, independent
    counters; see `docs/spec-pipeline/post-pr-loops.md` and
    `docs/SPEC_PIPELINE.md §Remediation budget`), relay the failing gate/check IDs and

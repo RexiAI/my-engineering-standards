@@ -176,4 +176,6 @@ You may be re-invoked by `scripts/run-spec-build.sh` to fix a CI failure (phase 
 or deploy failure (phase 3) surfaced after the PR opened. Fix only the failing
 check's cause, re-run the local suite and the named check, and report. Each phase
 counter is capped at 3; the information barrier is unchanged. You never push —
-`scripts/open-spec-pr.sh` owns the re-push.
+`scripts/open-spec-pr.sh` owns the re-push. If the failure is external (for
+example CI billing or infrastructure) and you make no changes, the driver stops
+after that one phase-2 attempt instead of consuming the remaining budget.
