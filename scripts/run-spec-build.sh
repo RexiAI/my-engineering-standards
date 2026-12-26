@@ -273,9 +273,20 @@ run_phase1_loop() {
   return 1
 }
 
+risk_base_ref() {
+  if [ -n "${SPEC_BASE_REF:-}" ]; then printf '%s' "$SPEC_BASE_REF"; return 0; fi
+  if git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then
+    printf '%s' "origin/main"
+    return 0
+  fi
+  printf '%s' "main"
+}
+
 detect_risk() {
-  local base_ref="${SPEC_BASE_REF:-main}"
+  local base_ref
+  base_ref="$(risk_base_ref)"
   local out="" parsed=""
+  echo "INFO: risk profile base ref: $base_ref" >&2
   if [ -n "${SPEC_RISK_CMD:-}" ] || [ -x "$SCRIPT_DIR/detect-risk-profile.sh" ]; then
     out="$(run_override "${SPEC_RISK_CMD:-}" "$SCRIPT_DIR/detect-risk-profile.sh" --diff "$base_ref" 2>/dev/null || true)"
     parsed="$(printf '%s\n' "$out" | sed -n 's/^risk=//p' | head -1)"
@@ -317,6 +328,13 @@ check_ci_status() {
   fi
 }
 
+workspace_fingerprint() {
+  local head dirty
+  head="$(git rev-parse HEAD 2>/dev/null || printf 'no-git')"
+  dirty="$(git status --porcelain 2>/dev/null || true)"
+  printf '%s|%s' "$head" "$dirty"
+}
+
 run_phase2_loop() {
   local slug="$1"
   local tmp_out
@@ -329,13 +347,21 @@ run_phase2_loop() {
 
   local round=1
   while [ "$round" -le 3 ]; do
-    local ci_log
+    local ci_log before after
     ci_log="$(cat "$tmp_out")"
+    before="$(workspace_fingerprint)"
     SPEC_FIX_PHASE=2 \
     SPEC_FIX_ROUND="$round" \
     SPEC_FAILING_GATES="ci" \
     SPEC_FIX_EVIDENCE="$ci_log" \
       invoke_builder "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 2 builder fix failed"; return 1; }
+    after="$(workspace_fingerprint)"
+    if [ "$before" = "$after" ]; then
+      rm -f "$tmp_out"
+      LAST_STOP_REASON="phase 2 CI still red and the builder made no changes — not retrying"
+      echo "ERROR: $LAST_STOP_REASON" >&2
+      return 1
+    fi
     pr_cmd --stage repush "$slug" || { rm -f "$tmp_out"; LAST_STOP_REASON="phase 2 repush failed"; return 1; }
     if check_ci_status "$slug" "$tmp_out"; then
       rm -f "$tmp_out"
