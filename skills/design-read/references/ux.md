@@ -103,7 +103,9 @@ frontend task must be checked against them (ADR 0019).
 must carry a concrete consequence for the implementation **and** a way for a
 reviewer to verify it. A law named without both is a defect in your artifact —
 drop it or make it checkable. Do not dump the catalogue; cite what actually
-governs a decision.
+governs a decision. When the repo has Playwright/E2E tests, Fitts's Law touch
+targets (44×44 CSS px) and responsive overflow checks must name an executable
+Playwright/E2E assertion rather than static CSS inspection alone.
 
 **Core set — apply to every frontend task unless it has no such surface:**
 

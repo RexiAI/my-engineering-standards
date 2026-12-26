@@ -24,7 +24,9 @@ on-demand procedure.
    conditions, internal state transitions, error paths implied by the task's
    acceptance criteria but not spelled out as a full scenario.
 3. **Implementation.** Only now write production code. Write the minimum that
-   makes every acceptance test and unit test pass. Follow
+   makes every acceptance test and unit test pass. When
+   `specs/NNN-slug/15-design.md` exists, read it before writing UI code and
+   verify every `Design Laws` consequence and `Watch item` for the task. Follow
    `docs/CODING_CONVENTIONS.md §Naming, §File Organization, §Design Principles, §Error Handling Philosophy, §Logging, §Exception Handling, §Imports Ordering`
    and the relevant `language-specific/<lang>/SKILL.md`.
 4. **Structure, in the same pass.** Run the complexity linter, remove genuine

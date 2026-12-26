@@ -217,6 +217,7 @@ run_one_local_gate() {
     tests)                     { echo "tests gate: $test_cmd"; run_override "$test_cmd" ""; } >"$out_file" 2>&1 ;;
     traceability)              run_override "${SPEC_TRACEABILITY_CMD:-}" "$SCRIPT_DIR/check-scenario-traceability.sh" --spec "$slug" >"$out_file" 2>&1 ;;
     complexity-and-principles) run_principles_gate >"$out_file" 2>&1 ;;
+    ux-laws)                   run_override "${SPEC_UX_LAWS_CMD:-}" "$SCRIPT_DIR/check-ux-laws.sh" >"$out_file" 2>&1 ;;
     secrets)                   run_override "${SPEC_SECRETS_CMD:-}" "$SCRIPT_DIR/check-no-hardcoded-secrets.sh" >"$out_file" 2>&1 ;;
     audit-trail)               run_override "${SPEC_AUDIT_CMD:-}" "$SCRIPT_DIR/check-audit-trail.sh" "$slug" >"$out_file" 2>&1 ;;
     goal-contract)             run_override "${SPEC_GOAL_CONTRACT_CMD:-}" "$SCRIPT_DIR/check-goal-contract.sh" "$slug" >"$out_file" 2>&1 ;;
@@ -249,7 +250,7 @@ run_phase1_loop() {
   export SPEC_PRINCIPLES_BUDGET
   invoke_builder "$slug" || { LAST_STOP_REASON="spec-builder failed"; return 1; }
 
-  local gates=(tests traceability complexity-and-principles secrets audit-trail goal-contract)
+  local gates=(tests traceability complexity-and-principles ux-laws secrets audit-trail goal-contract)
   if run_local_gates_subset "$slug" "${gates[@]}"; then
     return 0
   fi
