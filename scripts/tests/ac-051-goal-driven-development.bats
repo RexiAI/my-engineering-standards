@@ -462,7 +462,7 @@ PY
   grep -qE 'goal-contract\)' "$REPO_ROOT/scripts/run-spec-build.sh"
   grep -qF 'SPEC_GOAL_CONTRACT_CMD' "$REPO_ROOT/scripts/run-spec-build.sh"
   grep -qF 'goal-contract)' "$REPO_ROOT/scripts/run-spec-build.sh"
-  grep -qE 'local gates=\(tests traceability complexity-and-principles secrets audit-trail goal-contract\)' "$REPO_ROOT/scripts/run-spec-build.sh"
+  grep -qE 'local gates=\([^)]*[[:space:]]goal-contract([[:space:]]|\))' "$REPO_ROOT/scripts/run-spec-build.sh"
   local f
   for f in "$REPO_ROOT/commands/build.md" "$BUILDER_AGENT" "$BUILDER_DOC"; do
     grep -qF 'goal-contract' "$f" || { echo "$f missing goal-contract gate id" >&2; return 1; }

@@ -16,7 +16,7 @@ GATE="$REPO_ROOT/scripts/check-audit-trail.sh"
 seed_folder() {
   local d="$1"
   mkdir -p "$d/20-acceptance"
-  printf '# Fixture spec\n\n## Task 1 — a task\n\nAcceptance criteria.\n' > "$d/10-tasks.md"
+  printf '# Fixture spec\n\nDesign: skipped (deploy-contract fixture)\n\n## Task 1 — a task\n\nAcceptance criteria.\n' > "$d/10-tasks.md"
   printf '## AC-901-01 — an example scenario\n\nGiven/When/Then\n' > "$d/20-acceptance/AC-901-01-example.md"
   cat > "$d/25-verification.md" <<'EOF'
 # Verification
