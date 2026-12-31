@@ -190,6 +190,21 @@ fetched at runtime by the CLI, so their content is authoritative upstream and
 may move without a change here. Re-verify the CLI version and the package's
 published file list before claiming coverage.
 
+### Reverse Engineering Skill — `zhaoxuya520/reverse-skill`
+
+Source: <https://github.com/zhaoxuya520/reverse-skill> (MIT) ·
+Skills Directory: <https://www.skillsdirectory.com/skills/zhaoxuya520-reverse-engineering> ·
+Pinned commit: `b972ad0e90f26d8f044828f004da22a4a585da12` (retrieved 2026-12-31).
+
+Vendored under `skills/reverse-engineering/` (`SKILL.md`, `LICENSE`, `dsl-vm-reverse/SKILL.md`,
+`references/`, and supporting Markdown guides) and referenced from `AGENTS.md` and `README.md`.
+
+**Provenance note.** Vendored as static Markdown documentation only (no executable scripts,
+binaries, hooks, or symlinks). The leading UTF-8 BOM (`U+FEFF`) was stripped from
+`tools-advanced.md`. Default to offline local analysis; do not upload proprietary or
+confidential binaries to third-party web decompilers (such as `dogbolt.org`) mentioned in
+the reference notes.
+
 ### NestJS — `docs.nestjs.com`
 
 Consumed by `language-specific/javascript/` (NestJS lives in the JS/TS guide, not
