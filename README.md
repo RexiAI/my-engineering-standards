@@ -100,8 +100,13 @@ my-engineering-standards/
 │       │   ├── examples/        #   cobalt-01 canonical build
 │       │   └── _tests/          #   03-maple-bakery, 05-tracejam-saas worked examples
 │       └── docs/                # recipes.md, study-examples.md (human reading)
-│   └── modern-web-guidance/     # Modern web platform guidance (Apache-2.0, CLI-backed)
-│       └── SKILL.md             # search/retrieve 475 upstream guides + legacy-scan audit
+│   ├── modern-web-guidance/     # Modern web platform guidance (Apache-2.0, CLI-backed)
+│   │   └── SKILL.md             # search/retrieve 475 upstream guides + legacy-scan audit
+│   └── reverse-engineering/     # Binary/APK/WASM/firmware reverse engineering (vendored, MIT)
+│       ├── SKILL.md             # Triage, static/dynamic analysis, anti-analysis, CTF/VM guides
+│       ├── LICENSE              # Upstream MIT notice (github.com/zhaoxuya520/reverse-skill)
+│       ├── dsl-vm-reverse/      # Custom JS DSL/VM interpreter reversing sub-skill
+│       └── references/          # RE agent workflow, AI-assisted RE, OLLVM, non-PE cookbook
 ├── language-specific/           # One guide per stack; SKILL.md is the small entry
 │   ├── java/SKILL.md            # Spring Boot, Maven (+ TESTING, checkstyle/pmd/spotbugs)
 │   ├── go/SKILL.md              # Go, golangci (+ golangci.yml)
