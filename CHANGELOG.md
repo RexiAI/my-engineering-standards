@@ -1,3 +1,10 @@
+# [1.70.0](https://github.com/RexiAI/my-engineering-standards/compare/v1.69.1...v1.70.0) (2026-12-31)
+
+
+### Features
+
+* **059-reverse-engineering-skill:** implement 059-reverse-engineering-skill ([#158](https://github.com/RexiAI/my-engineering-standards/issues/158)) ([cf57ad5](https://github.com/RexiAI/my-engineering-standards/commit/cf57ad52c3361bb3bc9920b23607811dc3cd694a))
+
 ## [1.69.1](https://github.com/RexiAI/my-engineering-standards/compare/v1.69.0...v1.69.1) (2026-12-26)
 
 
