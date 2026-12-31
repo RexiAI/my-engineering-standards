@@ -136,7 +136,7 @@ Given this network packet sequence, infer the protocol structure:
 | 高精度反编译 | Constraint-Guided Multi-Agent | ~$0.05/二进制 |
 | 数学函数提取 | REMEND | 免费 |
 | 全平台 RE | Glaurung (Rust) | 免费开源 |
-| LLM 交互 | Claude API / GPT-4 / DeepSeek | ~$0.01-0.10/次 |
+| LLM 交互 | 通用 LLM API（云端或本地推理） | ~$0.01-0.10/次 |
 
 ## 局限性
 
